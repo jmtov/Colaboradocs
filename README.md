@@ -163,10 +163,10 @@ cd packages/review-worker && npx wrangler d1 migrations apply doc-review --local
 npm run pins -- add "Ana" "Luis" --admin      # imprime los PIN (desde packages/review-worker)
 npm run documents -- import ../../documents/example.json   # un documento para empezar
 cd ../.. && npm run build                     # compila la página a apps/web/dist
-npx wrangler dev --ip 0.0.0.0 --port 4216     # (en packages/review-worker) API + página en http://localhost:4216
+npx wrangler dev --port 4216                   # (en packages/review-worker) API + página en http://localhost:4216
 ```
 
-Con recarga en caliente: `npm run dev` levanta los dos (Ctrl+C los cierra) → http://localhost:4215. También puedes correrlos por separado: `npm run dev:api` y `npm run dev:web` (también por IP de la red, para el celular). Si `wrangler dev` corre en otro puerto: `API_ORIGIN=http://localhost:PUERTO npm run dev:web`.
+Con recarga en caliente: `npm run dev` levanta los dos (Ctrl+C los cierra) → http://localhost:4215. También puedes correrlos por separado: `npm run dev:api` y `npm run dev:web`. Ambos escuchan solo en local; para el celular, pásalos por un proxy https (en esta máquina, `dev-proxy` por Tailscale) o, a propósito y en una red de confianza, `DEV_HOST=0.0.0.0 npm run dev:web` para abrir la página por IP. Si `wrangler dev` corre en otro puerto: `API_ORIGIN=http://localhost:PUERTO npm run dev:web`.
 
 **Cuidado con el `database_id` de tu `wrangler.jsonc` local:** los datos de la base local están atados a ese id (en `.wrangler/state`). Si lo cambias (p. ej. volviendo a copiar `wrangler.example.jsonc`), la base local parecerá vacía y todo dará «no such table». Los datos no se pierden: restaura el id.
 

@@ -24,8 +24,9 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    // Accesible desde el celular en la misma red (http://<ip-del-mac>:4215).
-    host: true,
+    // Solo local: el celular entra por un proxy https que decide quién pasa (dev-proxy, por Tailscale).
+    // Para abrirlo a toda la red local, por IP: `DEV_HOST=0.0.0.0 npm run dev:web`.
+    host: process.env.DEV_HOST ?? '127.0.0.1',
     port: 4215,
     strictPort: true,
     // En dev el API corre en `wrangler dev` (puerto 4216, fijado en su package.json).

@@ -97,7 +97,7 @@ Todo lo que se toca para hacer algo es un `Button` (`packages/review-ui/src/Butt
 
 ```
 npm run dev:api          # raíz: Worker local en :4216
-npm run dev:web          # raíz: Vite en :4215 (host abierto, para el celular), /api con proxy a :4216
+npm run dev:web          # raíz: Vite en :4215 (solo local; `DEV_HOST=0.0.0.0` lo abre a la red, para el celular por IP), /api con proxy a :4216
 npm test -w @colaboradocs/web && npm run typecheck -w @colaboradocs/web
 ```
 
