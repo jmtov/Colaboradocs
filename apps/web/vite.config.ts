@@ -24,12 +24,12 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    // Accesible desde el celular en la misma red (http://<ip-del-mac>:5180).
+    // Accesible desde el celular en la misma red (http://<ip-del-mac>:4215).
     host: true,
-    port: 5180,
+    port: 4215,
     strictPort: true,
-    // En dev el API corre en `wrangler dev` (puerto 8800 por defecto).
-    proxy: { '/api': process.env.API_ORIGIN ?? 'http://localhost:8800' },
+    // En dev el API corre en `wrangler dev` (puerto 4216, fijado en su package.json).
+    proxy: { '/api': process.env.API_ORIGIN ?? 'http://localhost:4216' },
   },
   test: { environment: 'node' },
 });

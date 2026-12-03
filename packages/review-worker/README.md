@@ -104,7 +104,7 @@ El PIN no se puede volver a ver: solo se guarda el HMAC. Para entregar uno hay q
 
 ```
 npm test -w @colaboradocs/review-worker
-npm run dev:api                                  # wrangler dev en :8800 (desde la raíz)
+npm run dev:api                                  # wrangler dev en :4216 (desde la raíz)
 npm run pins -w @colaboradocs/review-worker -- add "Ana" --admin [--remote]   # también reissue, reset-devices, set-devices, revoke, list, import
 npm run deploy -w @colaboradocs/review-worker        # compila la página antes (npm run build en la raíz)
 ```
