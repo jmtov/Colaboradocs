@@ -26,6 +26,8 @@ export type MyDevices = {
 export type ReviewerLabel = {
   name: string;
   municipality: string | null;
+  /** Versión de su imagen de perfil (para pedirla); sin ella, no tiene. */
+  avatarAt?: string | null;
 };
 
 export type ReviewComment = {

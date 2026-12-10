@@ -12,7 +12,15 @@ import type { SourceSheetProps } from './SourceSheet.types';
 export default function SourceSheet(props: SourceSheetProps) {
   const [label, setLabel] = createSignal(props.label);
   const [url, setUrl] = createSignal(props.url);
-  const valid = () => label().trim() !== '';
+  const [tried, setTried] = createSignal(false);
+  const error = () =>
+    tried() && label().trim() === '' ? 'Escribe la referencia.' : undefined;
+
+  function apply() {
+    setTried(true);
+    if (label().trim() === '') return;
+    props.close({ label: label().trim(), url: url().trim() });
+  }
 
   return (
     <BottomSheet
@@ -27,7 +35,7 @@ export default function SourceSheet(props: SourceSheetProps) {
           title="Fuente"
           hint="La referencia es lo que se lee en el pie del documento. El enlace es opcional."
         >
-          <FieldRow label="Referencia">
+          <FieldRow label="Referencia" error={error()}>
             <textarea
               class={`${fieldStyles.input} ${styles.label}`}
               rows={1}
@@ -61,14 +69,7 @@ export default function SourceSheet(props: SourceSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button
-            icon={CheckIcon}
-            variant="primary"
-            disabled={!valid()}
-            onClick={() =>
-              props.close({ label: label().trim(), url: url().trim() })
-            }
-          >
+          <Button icon={CheckIcon} variant="primary" onClick={apply}>
             Aplicar
           </Button>
         </div>

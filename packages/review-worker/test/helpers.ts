@@ -91,6 +91,7 @@ export async function resetDatabase() {
     'decks',
     'theme_files',
     'themes',
+    'audit_events',
     'tasks',
     'item_labels',
     'labels',

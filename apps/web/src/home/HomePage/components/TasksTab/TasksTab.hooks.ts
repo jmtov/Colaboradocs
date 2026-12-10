@@ -8,7 +8,7 @@ import {
 } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
-import { useTaskActions } from '@/task/components/NewTaskSheet/TaskActions.hooks';
+import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import TaskFiltersSheet from './components/TaskFiltersSheet/TaskFiltersSheet';
 import type { TaskGrouping, TaskLayout, TaskScope } from './TasksTab.types';
@@ -196,6 +196,10 @@ export function useTasksTab(scope: () => TaskScope) {
     canChange: actions.canChange,
     canToggle: actions.canToggle,
     canRemove: actions.canRemove,
+    canAssignMe: actions.canAssignMe,
+    canReassign: actions.canReassign,
+    assignMe: actions.assignMe,
+    reassign: actions.reassign,
     edit: actions.edit,
     open: actions.open,
     openAssignee: actions.openAssignee,

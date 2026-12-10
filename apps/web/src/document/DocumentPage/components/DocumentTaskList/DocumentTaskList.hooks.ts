@@ -1,7 +1,7 @@
 import { compareTasks, type Task } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
 import { createMemo, createSignal, onMount } from 'solid-js';
-import { useTaskActions } from '@/task/components/NewTaskSheet/TaskActions.hooks';
+import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 
 type TaskGroup = { id: string; name: string; tasks: Task[] };
 
@@ -69,6 +69,10 @@ export function useDocumentTaskList(documentId: () => string) {
     canToggle: actions.canToggle,
     canChange: actions.canChange,
     canRemove: actions.canRemove,
+    canAssignMe: actions.canAssignMe,
+    canReassign: actions.canReassign,
+    assignMe: actions.assignMe,
+    reassign: actions.reassign,
     setStatus: actions.setStatus,
     toggle: actions.toggle,
     edit: actions.edit,

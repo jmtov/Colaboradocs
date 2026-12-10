@@ -1,18 +1,20 @@
-import { TASK_STATUSES } from '@colaboradocs/review-core';
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
-import ChoiceRow from '@/shared/ui/ChoiceRow/ChoiceRow';
+import { labelGroups, labelItems } from '@/label/label.utils';
 import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
 import PickRow from '@/shared/ui/FieldGroup/PickRow';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
+import { statusItems } from '@/task/task.utils';
 import { useTaskFiltersSheet } from './TaskFiltersSheet.hooks';
 import styles from './TaskFiltersSheet.module.css';
 import type { TaskFiltersSheetProps } from './TaskFiltersSheet.types';
 
 /** Filtros de las tareas: documentos, etiqueta y estado, y cómo se agrupan. Cada uno se elige en una hoja aparte (con buscador si son muchas opciones). Resuelve con lo elegido, o sin resultado si se cierra sin aplicar. */
 export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
+  const review = useReview();
   const sheet = useTaskFiltersSheet(props);
 
   return (
@@ -26,51 +28,61 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
-          <PickRow
+          <ItemSelectField
             label="Documentos"
-            value={sheet.summary()}
-            empty={sheet.documentCount() === 0}
-            onPick={() => void sheet.pickDocuments()}
+            kicker="Tareas"
+            placeholder="Todos"
+            selection="multiple"
+            items={sheet.documentItems()}
+            value={sheet.documentIds()}
+            onChange={sheet.setDocumentIds}
+            sheet={{
+              description:
+                'Marca los documentos de los que quieres ver tareas.',
+              searchLabel: 'Buscar documentos',
+            }}
           />
           <Show when={props.labels.length > 0}>
-            <ChoiceRow
+            <ItemSelectField
               label="Etiqueta"
               kicker="Tareas"
-              noneLabel="Todas"
-              placeholder="Buscar etiquetas"
-              value={sheet.labelId()}
+              placeholder="Todas"
+              selection="single"
+              items={labelItems(props.labels)}
+              groups={labelGroups(review.labels.groups())}
+              value={
+                sheet.labelId() === null ? [] : [sheet.labelId() as string]
+              }
               onChange={sheet.setLabelId}
-              options={props.labels.map((item) => ({
-                id: item.id,
-                label: item.name,
-              }))}
+              sheet={{ noneLabel: 'Todas', searchLabel: 'Buscar etiquetas' }}
             />
           </Show>
-          <ChoiceRow
+          <ItemSelectField
             label="Estado"
             kicker="Tareas"
-            noneLabel="Todos"
-            value={sheet.status()}
+            placeholder="Todos"
+            selection="single"
+            items={statusItems()}
+            value={sheet.status() === null ? [] : [sheet.status() as string]}
             onChange={sheet.setStatus}
-            options={TASK_STATUSES.map((value) => ({
-              id: value,
-              label: TASK_STATUS_LABELS[value],
-            }))}
+            sheet={{ noneLabel: 'Todos' }}
           />
         </FieldGroup>
         <FieldGroup title="Orden">
-          <ChoiceRow
+          <ItemSelectField
             label="Agrupar"
             kicker="Tareas"
-            value={sheet.grouping()}
-            onChange={sheet.setGrouping}
-            options={[
-              { id: 'date', label: 'Por fecha' },
-              { id: 'status', label: 'Por estado' },
+            placeholder="Por fecha"
+            selection="single"
+            items={[
+              { id: 'date', title: 'Por fecha' },
+              { id: 'status', title: 'Por estado' },
               ...(props.labels.length > 0
-                ? [{ id: 'label', label: 'Por etiqueta' }]
+                ? [{ id: 'label', title: 'Por etiqueta' }]
                 : []),
             ]}
+            value={[sheet.grouping()]}
+            onChange={sheet.setGrouping}
           />
           <Show when={sheet.grouping() === 'status'}>
             <PickRow
@@ -82,15 +94,17 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
               onPick={() => void sheet.pickOrder()}
             />
           </Show>
-          <ChoiceRow
+          <ItemSelectField
             label="Vista"
             kicker="Tareas"
-            value={sheet.layout()}
-            onChange={sheet.setLayout}
-            options={[
-              { id: 'list', label: 'Lista' },
-              { id: 'columns', label: 'Columnas' },
+            placeholder="Lista"
+            selection="single"
+            items={[
+              { id: 'list', title: 'Lista' },
+              { id: 'columns', title: 'Columnas' },
             ]}
+            value={[sheet.layout()]}
+            onChange={sheet.setLayout}
           />
         </FieldGroup>
         <div class={styles.row}>

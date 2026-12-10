@@ -51,6 +51,16 @@ export function useBottomSheet(options: BottomSheetOptions) {
     return Number.isFinite(seconds) ? seconds * 1000 : 0;
   }
 
+  /**
+   * ¿Hay otra hoja abierta además de esta, aunque también esté saliendo? Mientras alguna siga modal, esta también:
+   * si dejara de serlo, su fondo oscuro desaparecería de golpe en vez de desvanecerse con el de las demás.
+   */
+  function hasSheetBelow(): boolean {
+    return [...document.querySelectorAll('dialog[open]')].some(
+      (other) => other !== dialog,
+    );
+  }
+
   /** Sigue abierta y saliendo, pero sin bloquear la página: de modal a no modal. */
   function releaseModal() {
     // `close()` y `focus()` le devuelven el foco a quien abrió y pueden mover la página: WebKit
@@ -58,6 +68,8 @@ export function useBottomSheet(options: BottomSheetOptions) {
     const left = window.scrollX;
     const top = window.scrollY;
     modal = false;
+    // Ya sin `::backdrop`: el fondo oscuro lo da una sombra que se desvanece (ver el CSS).
+    dialog.dataset.released = 'true';
     dialog.close();
     dialog.show();
     // `show()` enfoca lo primero de la hoja: el foco vuelve a quien abrió.
@@ -73,6 +85,7 @@ export function useBottomSheet(options: BottomSheetOptions) {
     if (dialog.open) dialog.close();
     modal = false;
     delete dialog.dataset.state;
+    delete dialog.dataset.released;
     setRendered(false);
   }
 
@@ -96,7 +109,9 @@ export function useBottomSheet(options: BottomSheetOptions) {
       });
     } else if (dialog.open) {
       dialog.dataset.state = 'closing';
-      if (modal) releaseModal();
+      // Con otra hoja abierta debajo, esta sigue modal hasta terminar de salir: si dejara de serlo, quedaría
+      // fuera de la capa superior, por debajo de la otra, y su salida no se vería.
+      if (modal && !hasSheetBelow()) releaseModal();
       const ms = transitionMs();
       if (ms <= 0) finishClose();
       else closeTimer = setTimeout(finishClose, ms + CLOSE_GRACE_MS);

@@ -95,14 +95,6 @@
   white-space: nowrap;
 }
 
-.chip {
-  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- alineación fina de 1px con el texto */
-  padding: 0.0625rem 0.375rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--bg);
-  background: var(--fg);
-}
-
 /* «Vencida» u «Hoy»: una pestaña pegada a la esquina de abajo a la derecha, dentro del borde. */
 .tab {
   position: absolute;

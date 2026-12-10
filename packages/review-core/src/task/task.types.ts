@@ -18,8 +18,8 @@ export type Task = {
   assigneeMunicipality: string | null;
   /** Cuándo cambió la imagen de perfil de quien la tiene (sirve de versión para la caché); null si no tiene imagen o no hay asignado. */
   assigneeAvatarAt: string | null;
-  /** AAAA-MM-DD: un día, sin hora ni zona. */
-  dueDate: string;
+  /** AAAA-MM-DD: un día, sin hora ni zona; null si no tiene fecha (una tarea de backlog, por planear). */
+  dueDate: string | null;
   /** Cuándo se marcó hecha; null mientras no lo está. Va con `status`: `done` ⇔ hay fecha. */
   doneAt: string | null;
   status: TaskStatus;
@@ -36,7 +36,8 @@ export type Task = {
 
 export type NewTask = {
   title: string;
-  dueDate: string;
+  /** Sin esto o `null`, la tarea no tiene fecha. */
+  dueDate?: string | null;
   /** A quién se asigna; sin esto, a quien la crea; `null`, a nadie. Asignar a otra persona, o a nadie, es de admins. */
   assigneeId?: string | null;
   documentId?: string | null;
@@ -60,7 +61,8 @@ export type TaskPatch = {
   title?: string;
   /** La descripción nueva, o `null` para quitarla. */
   description?: RichDoc | null;
-  dueDate?: string;
+  /** La fecha nueva, o `null` para quitarla. */
+  dueDate?: string | null;
   /** Pasarla a otra persona, o `null` para dejarla sin asignar. Solo admins. */
   assigneeId?: string | null;
   /** Asociarla a un documento, o `null` para soltarla. Al cambiar de documento se suelta el bloque. */
@@ -74,10 +76,12 @@ export type TaskPerson = {
   id: string;
   name: string;
   municipality: string | null;
+  /** Versión de su imagen de perfil (para pedirla); sin ella, no tiene. */
+  avatarAt?: string | null;
 };
 
 /** Cómo se agrupan las tareas en pantalla. */
-export type TaskGroupKey = 'overdue' | 'week' | 'later' | 'done';
+export type TaskGroupKey = 'overdue' | 'week' | 'later' | 'undated' | 'done';
 
 export type TaskGroup = { key: TaskGroupKey; tasks: Task[] };
 
@@ -88,4 +92,10 @@ export type TaskStatusGroup = { status: TaskStatus; tasks: Task[] };
 export type TaskLabelGroup = { label: Label | null; tasks: Task[] };
 
 /** Qué tan cerca está una tarea de su fecha, para ordenarla y colorearla. */
-export type DueState = 'done' | 'overdue' | 'today' | 'soon' | 'later';
+export type DueState =
+  | 'done'
+  | 'overdue'
+  | 'today'
+  | 'soon'
+  | 'later'
+  | 'undated';

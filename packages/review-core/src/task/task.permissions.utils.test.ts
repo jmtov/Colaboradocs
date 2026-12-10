@@ -62,10 +62,13 @@ describe('canManageTask', () => {
     }
   });
 
-  it('pasarla a otra persona es solo de un admin', () => {
-    expect(canManageTask(ana, task, { assigneeId: 'ana' })).toBe(false);
-    expect(canManageTask(luis, task, { assigneeId: 'ana' })).toBe(false);
+  it('asignársela a sí misma vale para cualquiera; pasarla a otra persona, solo a quien la tiene o a un admin', () => {
+    // `task` la tiene Luis y la creó Ana.
+    expect(canManageTask(ana, task, { assigneeId: 'ana' })).toBe(true);
     expect(canManageTask(admin, task, { assigneeId: 'ana' })).toBe(true);
+    expect(canManageTask(luis, task, { assigneeId: 'ana' })).toBe(true);
+    expect(canManageTask(ana, task, { assigneeId: 'otra' })).toBe(false);
+    expect(canManageTask(luis, task, { assigneeId: 'otra' })).toBe(true);
   });
 
   it('un admin cambia lo que sea; una persona ajena, nada', () => {
@@ -104,8 +107,15 @@ describe('tarea sin asignado', () => {
     expect(canManageTask(luis, nobody, { done: true })).toBe(false);
   });
 
-  it('dejar a alguien sin tarea (assigneeId null) es de admins', () => {
+  it('dejarla sin asignar (assigneeId null) es de quien la tiene o de un admin', () => {
     expect(canManageTask(ana, task, { assigneeId: null })).toBe(false);
+    expect(canManageTask(luis, task, { assigneeId: null })).toBe(true);
     expect(canManageTask(admin, task, { assigneeId: null })).toBe(true);
+  });
+
+  it('una tarea sin asignado la puede tomar cualquiera, pero no pasarla a otra si no la creó', () => {
+    expect(canManageTask(luis, nobody, { assigneeId: 'luis' })).toBe(true);
+    expect(canManageTask(luis, nobody, { assigneeId: 'otra' })).toBe(false);
+    expect(canManageTask(ana, nobody, { assigneeId: 'otra' })).toBe(true);
   });
 });

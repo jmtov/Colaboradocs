@@ -1,10 +1,15 @@
 import {
+  canPublishAsAuthor,
+  canStartDraft,
+  canTouchDraft,
+  isLimitedAuthor,
   validateDocument,
   validateLabelIdsInput,
 } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
 import {
   archiveDocument,
+  documentExists,
   documentIsActive,
   saveDocument,
 } from '@/document/document.queries';
@@ -13,6 +18,8 @@ import {
   deleteDraftAtRevision,
   findDraft,
   findDraftAuthorId,
+  findDraftOwnerId,
+  listDrafts,
   saveDraft,
 } from '@/document/drafts.queries';
 import type { AppEnv } from '@/shared/env.types';
@@ -55,6 +62,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
       c.env.DB,
       c.req.param('id'),
       new Date().toISOString(),
+      c.get('reviewer').id,
     );
     return archived ? c.body(null, 204) : errorResponse(c, 'not_found');
   })
@@ -82,8 +90,26 @@ export const documentAdminRoute = new Hono<AppEnv>()
 
   // --- Borrador y publicación ---
 
+  // Quien crea documentos (sin ser admin ni agente) ve y toca solo los borradores que empezó; ver
+  // `document.permissions.utils.ts`. Un borrador ajeno responde igual que uno que no existe.
+  .get('/admin/drafts', async (c) => {
+    const reviewer = c.get('reviewer');
+    return c.json(
+      await listDrafts(
+        c.env.DB,
+        isLimitedAuthor(reviewer) ? reviewer.id : undefined,
+      ),
+    );
+  })
+
   .get('/admin/documents/:id/draft', async (c) => {
-    const draft = await findDraft(c.env.DB, c.req.param('id'));
+    const id = c.req.param('id');
+    if (
+      !canTouchDraft(c.get('reviewer'), await findDraftOwnerId(c.env.DB, id))
+    ) {
+      return errorResponse(c, 'not_found');
+    }
+    const draft = await findDraft(c.env.DB, id);
     return draft ? c.json(draft) : errorResponse(c, 'not_found');
   })
 
@@ -103,18 +129,43 @@ export const documentAdminRoute = new Hono<AppEnv>()
         'El id del documento no coincide con el de la ruta.',
       ]);
     }
+    const reviewer = c.get('reviewer');
+    if (body.expectedRevision === 0) {
+      // Empezar un borrador: quien crea no puede usar el id de un documento que ya existe.
+      if (
+        !canStartDraft(
+          reviewer,
+          await documentExists(c.env.DB, result.value.id),
+        )
+      ) {
+        return errorResponse(c, 'forbidden');
+      }
+    } else if (
+      !canTouchDraft(
+        reviewer,
+        await findDraftOwnerId(c.env.DB, result.value.id),
+      )
+    ) {
+      return errorResponse(c, 'forbidden');
+    }
     const saved = await saveDraft(
       c.env.DB,
       result.value,
       body.expectedRevision,
-      c.get('reviewer').id,
+      reviewer.id,
       new Date().toISOString(),
     );
     return saved ? c.json(saved) : errorResponse(c, 'conflict');
   })
 
   .delete('/admin/documents/:id/draft', async (c) => {
-    const discarded = await deleteDraft(c.env.DB, c.req.param('id'));
+    const id = c.req.param('id');
+    if (
+      !canTouchDraft(c.get('reviewer'), await findDraftOwnerId(c.env.DB, id))
+    ) {
+      return errorResponse(c, 'not_found');
+    }
+    const discarded = await deleteDraft(c.env.DB, id);
     return discarded ? c.body(null, 204) : errorResponse(c, 'not_found');
   })
 
@@ -129,6 +180,16 @@ export const documentAdminRoute = new Hono<AppEnv>()
       ]);
     }
     const caller = c.get('reviewer');
+    // Quien crea publica solo su borrador de un documento nuevo y sin forzar: reemplazar algo
+    // publicado lo hace un admin.
+    if (isLimitedAuthor(caller)) {
+      const allowed = canPublishAsAuthor(caller, {
+        authorId: await findDraftOwnerId(c.env.DB, id),
+        documentExists: await documentExists(c.env.DB, id),
+        force: body.force === true,
+      });
+      if (!allowed) return errorResponse(c, 'forbidden');
+    }
     // El agente publica solo lo que él mismo dejó como último guardado y sin forzar:
     // si un admin tocó el borrador después, o el documento cambió, decide un admin.
     if (!caller.isAdmin && body.force === true) {

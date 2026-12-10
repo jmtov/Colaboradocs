@@ -21,7 +21,8 @@ function holdsTask(viewer: TaskViewer, task: Task): boolean {
 }
 
 /**
- * Quién puede aplicar un cambio. Un admin, todos. Pasar la tarea a otra persona, solo un admin.
+ * Quién puede aplicar un cambio. Un admin, todos. Asignársela a sí misma, cualquiera; pasarla a otra persona
+ * o dejarla sin asignar, quien la tiene (sin asignado, quien la creó).
  * El estado (o `done`), solo quien la tiene asignada (sin asignado, quien la creó). Título, descripción, fecha, documento, bloque y etiqueta,
  * quien la creó. Quien no la ve, no la cambia.
  */
@@ -32,7 +33,15 @@ export function canManageTask(
 ): boolean {
   if (!canSeeTask(viewer, task)) return false;
   if (viewer.isAdmin) return true;
-  if (patch.assigneeId !== undefined) return false;
+  // Tomarla (asignársela a sí misma) vale para cualquier persona; pasarla a otra o dejarla sin
+  // asignar, solo quien la tiene a su cargo (o un admin, arriba).
+  if (
+    patch.assigneeId !== undefined &&
+    patch.assigneeId !== viewer.id &&
+    !holdsTask(viewer, task)
+  ) {
+    return false;
+  }
   // El estado lo cambia quien la tiene; sin nadie asignado, quien la creó (o un admin, arriba).
   if (statusOfPatch(patch) !== undefined && !holdsTask(viewer, task)) {
     return false;

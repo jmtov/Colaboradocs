@@ -88,9 +88,10 @@ beforeEach(async () => {
 });
 
 describe('borrador', () => {
-  it('solo los admins lo leen, lo guardan, lo descartan o lo publican', async () => {
+  it('una persona común no lee, guarda, descarta ni publica el borrador de un admin', async () => {
     await saveDraft(adminToken, sample(), 0);
-    expect((await getDraft(memberToken, 'mi-doc')).status).toBe(403);
+    // Para ella, el borrador de otra persona es como si no existiera.
+    expect((await getDraft(memberToken, 'mi-doc')).status).toBe(404);
     expect((await saveDraft(memberToken, sample(), 1)).status).toBe(403);
     expect(
       (
@@ -98,7 +99,7 @@ describe('borrador', () => {
           method: 'DELETE',
         })
       ).status,
-    ).toBe(403);
+    ).toBe(404);
     expect(
       (await publish(memberToken, 'mi-doc', { expectedRevision: 1 })).status,
     ).toBe(403);

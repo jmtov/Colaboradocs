@@ -130,6 +130,17 @@ export type DraftInfo = {
 
 export type DocumentDraft = DraftInfo & { content: DocumentContent };
 
+/** Un borrador en la lista «Mis borradores» (un admin las ve todas). */
+export type DraftListItem = {
+  id: string;
+  title: string;
+  /** Quién lo empezó; null si esa persona ya no existe. */
+  author: ReviewerLabel | null;
+  updatedAt: string;
+  /** Es de un documento que todavía no está publicado. */
+  isNew: boolean;
+};
+
 /** Cuerpo de `PUT /api/admin/documents/:id/draft`. */
 export type DraftSave = {
   content: DocumentContent;

@@ -3,7 +3,7 @@ import { documentDate, kindLabel } from '@colaboradocs/review-core';
 import CheckIcon from 'lucide-solid/icons/check';
 import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import { For, Show } from 'solid-js';
-import { documentPath } from '@/shared/router/router';
+import { documentPath, editPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import { timeAgo } from '../../time.utils';
 import AddCard from '../AddCard/AddCard';
@@ -106,9 +106,7 @@ export default function DocumentsTab(props: Props) {
               </Card>
             )}
           </For>
-          <Show when={props.documents.length === 0 && !props.isAdmin}>
-            <GridMessage>Todavía no hay documentos.</GridMessage>
-          </Show>
+
           <Show when={props.documents.length > 0 && tab.visible().length === 0}>
             <GridMessage>
               Ningún documento coincide.{' '}
@@ -121,15 +119,40 @@ export default function DocumentsTab(props: Props) {
               </button>
             </GridMessage>
           </Show>
-          <Show when={props.isAdmin}>
-            <AddCard
-              label="Nuevo documento"
-              hint="Desde cero, Word, Markdown o JSON"
-              onClick={tab.openUpload}
-            />
-          </Show>
+          <AddCard
+            label="Nuevo documento"
+            hint={
+              props.isAdmin ? 'Desde cero, Word, Markdown o JSON' : 'Desde cero'
+            }
+            onClick={tab.openUpload}
+          />
         </CardGrid>
       </section>
+      <Show when={tab.drafts().length > 0}>
+        <details class={styles.archived} open>
+          <summary class={styles.archivedSummary}>
+            {props.isAdmin ? 'Borradores' : 'Mis borradores'}
+            <span class={styles.count}>{tab.drafts().length}</span>
+          </summary>
+          <ul class={styles.archivedList}>
+            <For each={tab.drafts()}>
+              {(draft) => (
+                <li class={styles.archivedItem}>
+                  <a class={styles.draftLink} href={editPath(draft.id)}>
+                    {draft.title}
+                  </a>
+                  <span class={styles.meta}>
+                    {draft.isNew ? 'nuevo' : 'cambios sin publicar'}
+                    {props.isAdmin && draft.author
+                      ? ` · ${draft.author.name}`
+                      : ''}
+                  </span>
+                </li>
+              )}
+            </For>
+          </ul>
+        </details>
+      </Show>
       <Show when={tab.archived().length > 0}>
         <details class={styles.archived}>
           <summary class={styles.archivedSummary}>

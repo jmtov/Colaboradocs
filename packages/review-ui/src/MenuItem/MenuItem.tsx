@@ -7,6 +7,8 @@ type Props = {
   /** Una línea que explica qué hace, debajo de la etiqueta. */
   description?: string;
   icon?: Component<{ class?: string }>;
+  /** El tono del ícono; sin él, el del texto. */
+  iconTone?: 'muted' | 'ok' | 'success';
   /** Acción destructiva: va en rojo. */
   danger?: boolean;
   disabled?: boolean;
@@ -22,6 +24,7 @@ export default function MenuItem(props: Props) {
       type="button"
       class={styles.item}
       classList={{ [styles.danger]: props.danger }}
+      data-icon-tone={props.iconTone}
       data-flat
       disabled={props.disabled}
       onClick={() => props.onClick()}

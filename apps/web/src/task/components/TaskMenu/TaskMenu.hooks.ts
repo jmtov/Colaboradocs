@@ -4,6 +4,8 @@ import { createSignal } from 'solid-js';
 
 type Actions = {
   onEdit?: () => void;
+  onAssignMe?: () => void;
+  onReassign?: () => void;
   onDelete?: () => void;
   onSetStatus?: (status: TaskStatus) => void;
 };
@@ -13,6 +15,8 @@ export function useTaskMenu(actions: () => Actions) {
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
+  // El submenú «Cambiar estado»: se ve en el mismo panel, en lugar de las acciones.
+  const [choosingStatus, setChoosingStatus] = createSignal(false);
 
   function toggle() {
     toggleMenuBelow(refs.trigger, refs.menu);
@@ -20,7 +24,10 @@ export function useTaskMenu(actions: () => Actions) {
 
   function onToggle(event: ToggleEvent) {
     setOpen(event.newState === 'open');
-    if (event.newState === 'closed') setConfirming(false);
+    if (event.newState === 'closed') {
+      setConfirming(false);
+      setChoosingStatus(false);
+    }
   }
 
   function edit() {
@@ -34,6 +41,16 @@ export function useTaskMenu(actions: () => Actions) {
     actions().onSetStatus?.(status);
   }
 
+  function assignMe() {
+    refs.menu.hidePopover();
+    actions().onAssignMe?.();
+  }
+
+  function reassign() {
+    const onReassign = actions().onReassign;
+    if (onReassign) openAfterMenuCloses(refs.menu, onReassign);
+  }
+
   function remove() {
     refs.menu.hidePopover();
     actions().onDelete?.();
@@ -43,10 +60,15 @@ export function useTaskMenu(actions: () => Actions) {
     refs,
     open,
     confirming,
+    choosingStatus,
+    openStatus: () => setChoosingStatus(true),
+    closeStatus: () => setChoosingStatus(false),
     toggle,
     onToggle,
     edit,
     setStatus,
+    assignMe,
+    reassign,
     remove,
     askRemove: () => setConfirming(true),
     cancelRemove: () => setConfirming(false),

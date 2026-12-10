@@ -63,3 +63,9 @@
     padding-block: var(--space-6) var(--space-5);
   }
 }
+
+/* La barra de subpestañas del tab de tareas llega a los bordes (100vw); sin esto, una barra de scroll clásica la desbordaría.
+   Va en `main` (a todo el ancho), no en `.content`, que recortaría justo lo que sale de su caja. */
+.page {
+  overflow-x: clip;
+}

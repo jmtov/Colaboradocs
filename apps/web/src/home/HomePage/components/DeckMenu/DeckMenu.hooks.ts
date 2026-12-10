@@ -7,8 +7,8 @@ import {
   useSnackbar,
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
+import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { deckEditPath, navigate } from '@/shared/router/router';
-import LabelsSheet from '@/shared/ui/LabelsSheet/LabelsSheet';
 
 /** Estado y acciones del menú de una presentación (`id` llega como accessor: se lee al pulsar). */
 export function useDeckMenu(
@@ -20,6 +20,7 @@ export function useDeckMenu(
   const review = useReview();
   const snackbar = useSnackbar();
   const overlay = useOverlay();
+  const labelPicker = useLabelPicker();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -31,12 +32,9 @@ export function useDeckMenu(
   }
 
   async function chooseLabels() {
-    if (review.labels.labels().length === 0) await review.labels.load();
-    const ids = await overlay.sheet(LabelsSheet, {
+    const ids = await labelPicker.pick({
       kicker: 'Presentaciones',
       subject: title(),
-      labels: review.labels.labels(),
-      groups: review.labels.groups(),
       current: labels().map((label) => label.id),
     });
     if (!ids) return;

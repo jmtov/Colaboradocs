@@ -1,10 +1,11 @@
 import type { Field } from '@colaboradocs/deck-core';
 import { ICONS } from '@colaboradocs/deck-render';
-import { For, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
 import { toDisplayValue, toStoredValue } from '../FieldForm/FieldForm.utils';
 import styles from './FieldInput.module.css';
+import OptionButton from './OptionButton';
 
 interface FieldInputProps {
   field: Field;
@@ -12,7 +13,6 @@ interface FieldInputProps {
   path: Path;
 }
 
-const selectClass = `${styles.input} ${styles.select}`;
 const textareaClass = `${styles.input} ${styles.textarea}`;
 
 /** El control de un campo que guarda un solo valor (texto, número, opción, casilla…). */
@@ -64,45 +64,40 @@ export default function FieldInput(props: FieldInputProps) {
         />
       </Match>
       <Match when={props.field.type === 'select'}>
-        <select
-          class={selectClass}
+        <OptionButton
+          title={props.field.label}
+          items={[
+            ...(blank() ? [{ id: '', title: '—' }] : []),
+            ...options().map((o) => ({ id: o.value, title: o.label })),
+          ]}
           value={display()}
-          onChange={(e) => save(e.currentTarget.value)}
-        >
-          {blank() && <option value="">—</option>}
-          <For each={options()}>
-            {(o) => <option value={o.value}>{o.label}</option>}
-          </For>
-        </select>
+          onChange={save}
+        />
       </Match>
       <Match when={props.field.type === 'icon'}>
-        <select
-          class={selectClass}
+        <OptionButton
+          title={props.field.label}
+          items={[
+            { id: '', title: 'Sin icono' },
+            ...Object.keys(ICONS).map((name) => ({ id: name, title: name })),
+          ]}
           value={display()}
-          onChange={(e) => save(e.currentTarget.value)}
-        >
-          <option value="">Sin icono</option>
-          <For each={Object.keys(ICONS)}>
-            {(name) => <option value={name}>{name}</option>}
-          </For>
-        </select>
+          onChange={save}
+        />
       </Match>
       <Match when={props.field.type === 'category'}>
-        <select
-          class={selectClass}
+        <OptionButton
+          title={props.field.label}
+          items={[
+            { id: '', title: 'Ninguna' },
+            ...Array.from({ length: deckStore.categoryCount() }, (_, i) => ({
+              id: String(i),
+              title: String(i + 1),
+            })),
+          ]}
           value={display()}
-          onChange={(e) => save(e.currentTarget.value)}
-        >
-          <option value="">Ninguna</option>
-          <For
-            each={Array.from(
-              { length: deckStore.categoryCount() },
-              (_, i) => i,
-            )}
-          >
-            {(i) => <option value={i}>{i + 1}</option>}
-          </For>
-        </select>
+          onChange={save}
+        />
       </Match>
       <Match when={true}>
         <input

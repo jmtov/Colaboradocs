@@ -1,7 +1,9 @@
-import { type DocumentKind, KIND_GROUPS } from '@colaboradocs/review-core';
-import { For, Show } from 'solid-js';
+import type { DocumentKind } from '@colaboradocs/review-core';
+import { Show } from 'solid-js';
+import { kindItems } from '@/document/components/DocumentForm/DocumentForm.utils';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import { DATE_HINTS } from './EditorDetails.constants';
 import styles from './EditorDetails.module.css';
 import type { EditorDetailsProps } from './EditorDetails.types';
@@ -39,23 +41,17 @@ export default function EditorDetails(props: EditorDetailsProps) {
         </FieldRow>
       </FieldGroup>
       <FieldGroup hint={DATE_HINTS[props.details.type]}>
-        <FieldRow label="Tipo">
-          <select
-            class={fieldStyles.input}
-            value={props.details.type}
-            onChange={(event) =>
-              set('type', event.currentTarget.value as DocumentKind)
-            }
-          >
-            <For each={KIND_GROUPS}>
-              {(group) => (
-                <option value={group.kind}>
-                  {group.kind === 'other' ? 'Otro' : group.singular}
-                </option>
-              )}
-            </For>
-          </select>
-        </FieldRow>
+        <ItemSelectField
+          label="Tipo"
+          kicker="Documento"
+          placeholder="Otro"
+          selection="single"
+          items={kindItems('Otro')}
+          value={[props.details.type]}
+          onChange={(ids) =>
+            set('type', (ids[0] as DocumentKind | undefined) ?? 'other')
+          }
+        />
         <FieldRow label="Fecha">
           <input
             class={fieldStyles.input}

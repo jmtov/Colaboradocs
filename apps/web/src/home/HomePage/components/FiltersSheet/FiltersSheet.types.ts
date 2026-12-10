@@ -1,4 +1,4 @@
-import type { DocumentKind, Label } from '@colaboradocs/review-core';
+import type { CatalogLabel, DocumentKind } from '@colaboradocs/review-core';
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
 
 /** Lo que elige la hoja: el tipo de documento y la etiqueta a mostrar (`null`, todos). */
@@ -14,5 +14,5 @@ export type FiltersSheetProps = SheetLayerProps<DocumentFilters> & {
   /** Los tipos que hay y cuántos documentos de cada uno. */
   kinds: { kind: DocumentKind; title: string; count: number }[];
   /** Las etiquetas que se pueden elegir; sin ninguna, no se muestra ese grupo. */
-  labels: Label[];
+  labels: CatalogLabel[];
 };

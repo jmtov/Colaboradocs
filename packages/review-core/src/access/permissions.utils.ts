@@ -3,11 +3,14 @@ import type { Reviewer } from '../review/review.types';
 /**
  * Las acciones del sistema. Un nivel de acceso (rol) es un conjunto de ellas.
  * `labels:admin` es crear, renombrar y borrar las etiquetas (de tareas, documentos y presentaciones).
+ * `documents:create` es crear documentos propios: guardar y descartar sus borradores y publicar uno
+ * suyo **nuevo** (las rutas lo acotan por autor; ver `author.permissions.utils.ts`).
  * `documents:read`, `decks:read` y `tasks:own` no las exigen las rutas (basta el PIN);
  * existen para etiquetar las herramientas del manual UTCP y decidir cuáles ve cada rol.
  */
 export const PERMISSIONS = [
   'documents:read',
+  'documents:create',
   'documents:draft',
   'documents:publish',
   'documents:admin',
@@ -29,6 +32,7 @@ export type Role = 'member' | 'agent' | 'admin';
 
 const MEMBER: readonly Permission[] = [
   'documents:read',
+  'documents:create',
   'decks:read',
   'tasks:own',
 ];
@@ -40,8 +44,9 @@ const MEMBER: readonly Permission[] = [
  */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   member: MEMBER,
+  // El agente no tiene `documents:create`: tiene `documents:draft` y `documents:publish`, con sus propias condiciones.
   agent: [
-    ...MEMBER,
+    ...MEMBER.filter((permission) => permission !== 'documents:create'),
     'documents:draft',
     'documents:publish',
     'decks:draft',
@@ -66,6 +71,8 @@ type AdminRoute = {
   methods: string[] | '*';
   pattern: RegExp;
   permission: Permission;
+  /** Otro permiso que también deja pasar; la ruta luego acota lo que esa persona puede hacer (por autor). */
+  authorPermission?: Permission;
 };
 
 const READ_WRITE = ['GET', 'PUT'];
@@ -76,13 +83,6 @@ const READ_WRITE = ['GET', 'PUT'];
  * comprueba que ninguna ruta real quede sin listar.
  */
 const ADMIN_ROUTES: AdminRoute[] = [
-  {
-    methods: READ_WRITE,
-    pattern: /\/admin\/documents\/[^/]+\/draft$/,
-    permission: 'documents:draft',
-  },
-  {
-    methods: ['POST'],
   // Los borradores propios (lista, ver, guardar, descartar) y publicar uno nuevo: también quien crea.
   // Subir una imagen para un borrador: quien edita borradores (o crea documentos).
   {
@@ -97,8 +97,23 @@ const ADMIN_ROUTES: AdminRoute[] = [
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
+  {
+    methods: READ_WRITE,
+    pattern: /\/admin\/documents\/[^/]+\/draft$/,
+    permission: 'documents:draft',
+    authorPermission: 'documents:create',
+  },
+  {
+    methods: ['DELETE'],
+    pattern: /\/admin\/documents\/[^/]+\/draft$/,
+    permission: 'documents:admin',
+    authorPermission: 'documents:create',
+  },
+  {
+    methods: ['POST'],
     pattern: /\/admin\/documents\/[^/]+\/publish$/,
     permission: 'documents:publish',
+    authorPermission: 'documents:create',
   },
   {
     methods: '*',
@@ -143,13 +158,16 @@ export function permissionForAdminRoute(
   method: string,
   path: string,
 ): Permission | null {
+  return adminRoute(method, path)?.permission ?? null;
+}
+
+function adminRoute(method: string, path: string): AdminRoute | undefined {
   const verb = method.toUpperCase();
-  const route = ADMIN_ROUTES.find(
+  return ADMIN_ROUTES.find(
     (item) =>
       item.pattern.test(path) &&
       (item.methods === '*' || item.methods.includes(verb)),
   );
-  return route ? route.permission : null;
 }
 
 /** Si `reviewer` puede llamar a esa ruta `/admin/*`. Un admin, a todas. */
@@ -159,6 +177,11 @@ export function canUseAdminRoute(
   path: string,
 ): boolean {
   if (reviewer.isAdmin) return true;
-  const permission = permissionForAdminRoute(method, path);
-  return permission !== null && can(reviewer, permission);
+  const route = adminRoute(method, path);
+  if (!route) return false;
+  return (
+    can(reviewer, route.permission) ||
+    (route.authorPermission !== undefined &&
+      can(reviewer, route.authorPermission))
+  );
 }

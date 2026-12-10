@@ -13,6 +13,7 @@ import { SCOPE_ORDER } from '@/home/HomePage/HomePage.constants';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
+import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
 import TasksSkeleton from './components/TasksSkeleton/TasksSkeleton';
 import { useTasksTab } from './TasksTab.hooks';
 import styles from './TasksTab.module.css';
@@ -31,6 +32,10 @@ export default function TasksTab(props: Props) {
 
   return (
     <div class={styles.content}>
+      {/* Mías y Equipo van dentro del tab: al cambiar de tab se deslizan con la lista, sin aparecer solas en el marco. */}
+      <div class={styles.bleed}>
+        <TasksScopeTabs />
+      </div>
       <ListFilter
         summary={
           page.visibleCount() === page.totalCount()
@@ -111,7 +116,6 @@ export default function TasksTab(props: Props) {
                               <TaskRow
                                 task={task}
                                 today={page.today()}
-                                hideStatus={page.grouping() === 'status'}
                                 assignee={
                                   page.scope() === 'team'
                                     ? (task.assigneeName ?? 'Sin asignar')
@@ -134,6 +138,16 @@ export default function TasksTab(props: Props) {
                                 onSetStatus={
                                   page.canToggle(task)
                                     ? (status) => page.setStatusOf(task, status)
+                                    : undefined
+                                }
+                                onAssignMe={
+                                  page.canAssignMe(task)
+                                    ? () => page.assignMe(task)
+                                    : undefined
+                                }
+                                onReassign={
+                                  page.canReassign(task)
+                                    ? () => page.reassign(task)
                                     : undefined
                                 }
                                 onDelete={

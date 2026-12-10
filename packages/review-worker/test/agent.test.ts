@@ -64,8 +64,21 @@ describe('agente: borradores', () => {
     );
   });
 
-  it('una persona normal no guarda borradores', async () => {
-    expect((await saveDraft(anaToken)).status).toBe(403);
+  it('una persona normal no pisa el borrador del agente ni el de nadie', async () => {
+    // El agente ya guardó «mi-doc»: Ana no puede empezar otro con ese id ni tocar el suyo.
+    await saveDraft(agentToken);
+    expect((await saveDraft(anaToken)).status).toBe(409);
+    expect(
+      (
+        await authed(anaToken, '/admin/documents/mi-doc/draft', {
+          method: 'PUT',
+          body: JSON.stringify({
+            content: sample('mi-doc'),
+            expectedRevision: 1,
+          }),
+        })
+      ).status,
+    ).toBe(403);
   });
 });
 

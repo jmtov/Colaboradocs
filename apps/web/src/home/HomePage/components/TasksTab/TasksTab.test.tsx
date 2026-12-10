@@ -442,6 +442,7 @@ describe('Tareas', () => {
       'Vencidas',
       'Esta semana',
       'Más adelante',
+      'Sin fecha',
       'Hechas',
     ]);
     expect(host.textContent).toContain('Sin tareas');
@@ -518,7 +519,7 @@ describe('Tareas', () => {
         .filter((item) => item.textContent?.trim().startsWith(text))
         .at(-1)
         ?.click();
-    press('Guardar');
+    press('Aplicar');
     await wait(300);
     // Cerrado el cajón, la fila de la tarea ya muestra las dos.
     expect(dialogs()[0]?.textContent).toContain('Línea uno, Línea dos');
@@ -601,7 +602,7 @@ describe('Tareas', () => {
       expect(titles(host)).toEqual(['Escribir el acta']);
     });
 
-    it('los documentos se eligen en una hoja aparte, con buscador y casillas, y el botón de la barra los quita', async () => {
+    it('los documentos se eligen en una hoja aparte, con casillas, y el botón de la barra los quita', async () => {
       withDocuments();
       const host = mount();
       await wait(200);
@@ -632,24 +633,10 @@ describe('Tareas', () => {
         ),
       ];
       expect(checkboxes()).toHaveLength(3);
-      // El buscador de la hoja reduce la lista.
-      const search = [
-        ...document.querySelectorAll<HTMLInputElement>('input[type="search"]'),
-      ].at(-1);
-      if (!search) throw new Error('falta el buscador de la hoja');
-      search.value = 'votacion';
-      search.dispatchEvent(new Event('input', { bubbles: true }));
-      await wait();
-      expect(checkboxes()).toHaveLength(1);
-      search.value = '';
-      search.dispatchEvent(new Event('input', { bubbles: true }));
-      await wait();
       checkboxes()[0]?.click();
       checkboxes()[2]?.click();
       last('Aplicar')?.click();
       await wait(80);
-      // De vuelta en la hoja de filtros, la fila dice cuántos hay.
-      expect(document.body.textContent).toContain('2 documentos');
       last('Aplicar')?.click();
       await wait(80);
       expect(titles(host)).toHaveLength(2);
@@ -721,7 +708,7 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     expect(sectionTitles(host)).toEqual(['En curso', 'Por hacer']);
   });
 
-  it('la fila no muestra etiquetas; la marca «En curso» sí, salvo agrupando por estado', async () => {
+  it('la fila no muestra etiquetas ni el estado (el estado se ve en el menú y al agrupar por estado)', async () => {
     fakeApi([
       task('a', 'Con etiqueta', '2099-01-01', { labels: [LABELS[0]] }),
       task('b', 'En marcha', '2099-01-02', { status: 'doing' }),
@@ -730,18 +717,9 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     await wait(200);
     const rows = [...host.querySelectorAll('li')];
     expect(rows[0]?.textContent).not.toContain('Línea uno');
-    expect(rows[0]?.textContent).not.toContain('En curso');
-    expect(rows[1]?.textContent).toContain('En curso');
-    // agrupada por estado, el título de la sección ya lo dice
-    await groupBy(host, 'Por estado');
-    expect(
-      [...host.querySelectorAll('li')].some((row) =>
-        row.textContent?.includes('En curso'),
-      ),
-    ).toBe(false);
+    expect(rows[1]?.textContent).not.toContain('En curso');
   });
-
-  it('«Pasar a en curso» manda solo el estado, y la tarea sube al grupo En curso (por estado)', async () => {
+  it('«Cambiar estado» → «En curso» manda solo el estado, y la tarea sube al grupo En curso (por estado)', async () => {
     const calls = fakeApi([
       task('a', 'Una', '2099-01-01'),
       task('b', 'Otra', '2099-01-02'),
@@ -751,7 +729,11 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     await groupBy(host, 'Por estado');
     expect(sectionTitles(host)).toEqual(['Por hacer']);
     openMenus(host);
-    byText('Pasar a en curso', host)[0]?.click();
+    byText('Cambiar estado', host)[0]?.click();
+    await wait(50);
+    byText('En curso', host)
+      .find((b) => b.closest('[popover]'))
+      ?.click();
     await wait(200);
     expect(calls.patches[0]).toEqual({
       url: '/api/tasks/a',
@@ -793,12 +775,12 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     await wait(200);
     expect(titles(host)).toEqual(['Mía', 'De Luis']);
     expect(host.textContent).toContain('Luis');
-    // La de otra persona se ve, pero la marca no responde y no tiene menú.
+    // La de otra persona se ve, pero la marca no responde; su menú solo ofrece «Asignármela».
     const checks = [
       ...host.querySelectorAll<HTMLButtonElement>('li button[aria-pressed]'),
     ];
     expect(checks.map((item) => item.disabled)).toEqual([false, true]);
-    expect(menus(host)).toHaveLength(1);
+    expect(menus(host)).toHaveLength(2);
   });
 
   it('Equipo es la misma ruta con ?vista=equipo: el enlace la pone, y entrar con ella abre el equipo', async () => {

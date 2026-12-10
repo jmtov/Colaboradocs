@@ -9,6 +9,7 @@ import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildProse } from '@/document/prose/buildProse';
 import { openMenus } from '@/shared/test/openMenus';
+import { pickOption, visibleText } from '@/shared/test/pickOption';
 import EditorPage from './EditorPage';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -294,10 +295,6 @@ async function openSettings(host: HTMLElement, sectionId: string) {
 // Los campos de una hoja: la página (`main`) tiene los suyos a la vista (título, descripción, tipo).
 const sheetInputs = (label: string) =>
   inputs(document.body, label).filter((item) => !item.closest('main'));
-const sheetSelect = () =>
-  [...document.body.querySelectorAll('select')].find(
-    (item) => !item.closest('main'),
-  ) as HTMLSelectElement;
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/d/doc/editar');
@@ -426,10 +423,7 @@ describe('EditorPage', () => {
     await editorOf(host);
     await openSettings(host, 'dos');
     expect(document.body.textContent).toContain('Sección 2');
-    const select = sheetSelect();
-    expect(select.value).toBe('borrador');
-    select.value = 'listo';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await pickOption('Estado', 'Listo');
     write(sheetInputs('Descripción')[0] as HTMLInputElement, 'Qué hay aquí');
     button(document.body, 'Aplicar').click();
     await wait(300);
@@ -485,26 +479,18 @@ describe('EditorPage', () => {
     expect(host.textContent).not.toContain('Editar detalles');
     write(inputs(host, 'Título')[0] as HTMLInputElement, 'Otro título');
     write(inputs(host, 'Descripción')[0] as HTMLInputElement, 'Una línea');
-    const select = host.querySelector(
-      'select[class*="input"]',
-    ) as HTMLSelectElement;
-    select.value = 'initiative';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await pickOption('Tipo', 'Iniciativa', host);
     await wait(100);
-    // El responsable es una sola persona, elegida en una hoja: la segunda reemplaza a la primera.
+    // El responsable es una sola persona, elegida en una hoja: tocarla la elige y cierra.
     button(host, 'Elegir…').click();
     await wait(300);
-    const person = (name: string) =>
-      [...document.body.querySelectorAll('button')].find(
-        (item) =>
-          item.hasAttribute('aria-pressed') &&
-          item.textContent?.startsWith(name),
-      );
-    person('Luis')?.click();
-    await wait(50);
-    person('Ana')?.click();
-    await wait(50);
-    button(document.body, 'Aplicar').click();
+    [
+      ...document.body.querySelectorAll<HTMLButtonElement>(
+        '[data-select-list] button',
+      ),
+    ]
+      .find((item) => visibleText(item).startsWith('Ana'))
+      ?.click();
     await wait(300);
     expect(host.querySelector('h1')?.textContent).toBe('Otro título');
     expect(host.textContent).toContain('Cambios sin guardar');
@@ -527,19 +513,14 @@ describe('EditorPage', () => {
     });
     const host = mount();
     await editorOf(host);
-    const select = host.querySelector(
-      'select[class*="input"]',
-    ) as HTMLSelectElement;
-    select.value = 'minutes';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await pickOption('Tipo', 'Acta', host);
     await wait(100);
     button(host, 'Elegir…').click();
     await wait(300);
-    const luis = [...document.body.querySelectorAll('button')].find(
-      (item) =>
-        item.hasAttribute('aria-pressed') && item.textContent === 'Luis',
+    const luis = [...document.body.querySelectorAll('dialog[open] label')].find(
+      (item) => visibleText(item).startsWith('Luis'),
     );
-    luis?.click();
+    luis?.querySelector('input')?.click();
     await wait(50);
     button(document.body, 'Aplicar').click();
     await wait(300);
@@ -560,20 +541,18 @@ describe('EditorPage', () => {
     });
     const host = mount();
     await editorOf(host);
-    const select = host.querySelector(
-      'select[class*="input"]',
-    ) as HTMLSelectElement;
-    select.value = 'minutes';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await pickOption('Tipo', 'Acta', host);
     await wait(100);
     button(host, 'Elegir…').click();
     await wait(300);
-    const pressed = [...document.body.querySelectorAll('button')]
-      .filter((item) => item.getAttribute('aria-pressed') === 'true')
+    const checked = [
+      ...document.body.querySelectorAll<HTMLElement>('dialog[open] label'),
+    ]
+      .filter((item) => item.querySelector<HTMLInputElement>('input')?.checked)
       .map((item) => item.textContent);
-    expect(pressed.join(' ')).toContain('Ana');
-    expect(pressed.join(' ')).not.toContain('Luis');
-    expect(document.body.textContent).toContain('en el documento');
+    expect(checked.join(' ')).toContain('Ana');
+    expect(checked.join(' ')).not.toContain('Luis');
+    expect(document.body.textContent).toContain('En el documento');
     button(document.body, 'Aplicar').click();
     await wait(300);
     button(host, 'Guardar borrador').click();
@@ -600,7 +579,7 @@ describe('EditorPage', () => {
     const group = (label: string) => {
       const found = [...host.querySelectorAll('label > span:first-child')].find(
         (item) => item.textContent === label,
-      )?.parentElement?.parentElement?.parentElement;
+      )?.parentElement?.parentElement?.parentElement?.parentElement;
       if (!found) throw new Error(`falta la fila «${label}»`);
       return found;
     };
@@ -614,21 +593,31 @@ describe('EditorPage', () => {
     expect(group('Título').querySelector('h2')).toBeNull();
     expect(group('Tipo').querySelector('h2')).toBeNull();
     // En singular: es el tipo de un solo documento.
-    const select = group('Tipo').querySelector('select') as HTMLSelectElement;
-    expect([...select.options].map((item) => item.textContent)).toEqual([
+    group('Tipo')
+      .querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+      ?.click();
+    await wait(80);
+    const options = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        'dialog[open] [data-select-list] button',
+      ),
+    ];
+    expect(options.map((item) => item.textContent?.trim())).toEqual([
       'Iniciativa',
       'Acta',
       'Guía',
       'Otro',
     ]);
-    for (const [kind, hint] of [
-      ['initiative', 'las iniciativas se ordenan por título'],
-      ['minutes', 'La fecha de la reunión ordena las actas'],
-      ['guide', 'ordena las guías'],
+    options[0]?.click();
+    await wait(50);
+    expect(group('Tipo').querySelector('p')?.textContent).toContain(
+      'las iniciativas se ordenan por título',
+    );
+    for (const [label, hint] of [
+      ['Acta', 'La fecha de la reunión ordena las actas'],
+      ['Guía', 'ordena las guías'],
     ] as const) {
-      select.value = kind;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      await wait(20);
+      await pickOption('Tipo', label, host);
       expect(group('Tipo').querySelector('p')?.textContent).toContain(hint);
     }
     expect(labels('Tipo')).toEqual(['Tipo', 'Fecha']);
@@ -971,9 +960,11 @@ describe('EditorPage', () => {
     button(host, 'Agregar término').click();
     await wait(300);
     write(sheetInputs('Término')[0] as HTMLInputElement, 'Solo término');
-    expect(
-      (button(document.body, 'Aplicar') as HTMLButtonElement).disabled,
-    ).toBe(true);
+    // El botón no se deshabilita: al pulsarlo dice qué falta y la hoja sigue abierta.
+    button(document.body, 'Aplicar').click();
+    await wait(50);
+    expect(document.body.textContent).toContain('Escribe la definición.');
+    expect(document.body.textContent).toContain('Agregar un término');
   });
 
   it('un enlace a un término que ya no existe se ve aparte y se puede quitar', async () => {
@@ -1029,8 +1020,6 @@ describe('EditorPage', () => {
       'Rehacer',
       'Negrilla',
       'Cursiva',
-      'Imagen',
-      'Tabla',
       'Sección',
       'Encabezado 1',
       'Encabezado 2',
@@ -1040,6 +1029,8 @@ describe('EditorPage', () => {
       'Nota',
       'Enlace',
       'Mencionar',
+      'Imagen',
+      'Tabla',
       'Cita',
     ]);
   });
@@ -1119,8 +1110,6 @@ describe('EditorPage', () => {
         text: ' aquí',
         marks: [{ type: 'link', attrs: { href: 'https://example.org' } }],
       })
-      'Imagen',
-      'Tabla',
       .setTextSelection(editor.state.selection.from + 2)
       .run();
     await wait(20);
@@ -1130,6 +1119,8 @@ describe('EditorPage', () => {
       'Editar enlace',
       'Mención',
       'Cita',
+      'Imagen',
+      'Tabla',
       'Ir a la nota',
     ]);
     pick('Ir a la nota');
@@ -1253,7 +1244,12 @@ describe('EditorPage', () => {
     cursorAtEndOf(editor, 'Hola');
     button(host, 'Enlace').click();
     await wait(300);
-    expect(button(document.body, 'Aplicar').disabled).toBe(true);
+    button(document.body, 'Aplicar').click();
+    await wait(50);
+    expect(document.body.textContent).toContain(
+      'Escribe cómo se lee el enlace.',
+    );
+    expect(document.body.textContent).toContain('Escribe la dirección.');
     const [text, address] = [
       ...document.body.querySelectorAll('dialog[open] input'),
     ] as HTMLInputElement[];
@@ -1284,13 +1280,12 @@ describe('EditorPage', () => {
     cursorAtEndOf(editor, 'Hola');
     button(host, 'Mencionar').click();
     await wait(300);
-    expect(button(document.body, 'Insertar').disabled).toBe(true);
-    const option = [...document.body.querySelectorAll('button')].find((item) =>
-      item.textContent?.startsWith('Ana López'),
-    );
-    if (!option) throw new Error('falta la persona en la lista');
-    option.click();
-    await wait(20);
+    // Sin elegir a nadie, «Insertar» no se deshabilita: al pulsarlo dice qué falta.
+    expect(button(document.body, 'Insertar').disabled).toBe(false);
+    button(document.body, 'Insertar').click();
+    await wait(50);
+    expect(document.body.textContent).toContain('Elige a la persona.');
+    await pickOption('Persona', 'Ana López');
     button(document.body, 'Insertar').click();
     await wait(300);
     button(host, 'Guardar borrador').click();
@@ -1331,12 +1326,7 @@ describe('EditorPage', () => {
     await wait(20);
     button(host, 'Mencionar').click();
     await wait(300);
-    const option = [...document.body.querySelectorAll('button')].find((item) =>
-      item.textContent?.startsWith('Ana López'),
-    );
-    if (!option) throw new Error('falta la persona en la lista');
-    option.click();
-    await wait(20);
+    await pickOption('Persona', 'Ana López');
     const written = () => inputs(document.body, 'Se escribe')[0];
     const finish = async () => {
       button(document.body, 'Insertar').click();
@@ -1400,12 +1390,7 @@ describe('EditorPage', () => {
     mark?.click();
     await wait(300);
     expect(document.body.textContent).toContain('Editar la mención');
-    const other = [...document.body.querySelectorAll('button')].find((item) =>
-      item.textContent?.startsWith('Ana María Ruiz'),
-    );
-    if (!other) throw new Error('falta la otra persona');
-    other.click();
-    await wait(20);
+    await pickOption('Persona', 'Ana María Ruiz');
     button(document.body, 'Aplicar').click();
     await wait(300);
     button(host, 'Guardar borrador').click();
@@ -1655,7 +1640,11 @@ describe('EditorPage', () => {
     write(field, '1.0');
     await wait(20);
     expect(document.body.textContent).toContain('posterior a la actual');
-    expect(button(document.body, 'Publicar').disabled).toBe(true);
+    // No se deshabilita: al pulsarlo no publica y la hoja sigue abierta.
+    button(document.body, 'Publicar').click();
+    await wait(50);
+    expect(calls.puts).toHaveLength(0);
+    expect(document.body.textContent).toContain('Publicar cambios');
     write(field, '2.0');
     await wait(20);
     button(document.body, 'Publicar').click();

@@ -3,10 +3,9 @@ import {
   type LabelGroup,
   matchesSearch,
 } from '@colaboradocs/review-core';
-import { ConfirmSheet, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
 import { createMemo, createSignal, onMount } from 'solid-js';
-import LabelGroupSheet from '@/shared/ui/LabelGroupSheet/LabelGroupSheet';
-import LabelSheet from '@/shared/ui/LabelSheet/LabelSheet';
+import { useLabelActions } from '@/label/hooks/useLabelActions.hooks';
 
 /** Una sección de la lista: un grupo (o `null`, las que no tienen) con sus etiquetas. A diferencia del selector, un grupo vacío también se ve: hay que poder renombrarlo o borrarlo. */
 export type PanelSection = {
@@ -20,7 +19,7 @@ export const LABELS_SEARCH_THRESHOLD = 5;
 /** Las etiquetas y sus grupos (los mismos para tareas, documentos y presentaciones) y lo que un admin hace con ellos: crear, editar, mover de grupo y borrar. */
 export function useLabelsPanel() {
   const review = useReview();
-  const overlay = useOverlay();
+  const actions = useLabelActions();
 
   onMount(() => void review.labels.load());
 
@@ -52,72 +51,6 @@ export function useLabelsPanel() {
   const visibleCount = () =>
     sections().reduce((sum, section) => sum + section.labels.length, 0);
 
-  async function report(
-    outcome: Promise<{ ok: boolean; message?: string }>,
-  ): Promise<void> {
-    const result = await outcome;
-    if (!result.ok && result.message) review.flash(result.message);
-  }
-
-  async function create(groupId: string | null) {
-    const result = await overlay.sheet(LabelSheet, {
-      groups: review.labels.groups(),
-      groupId,
-    });
-    if (result) await report(review.labels.create(result.name, result.groupId));
-  }
-
-  async function edit(label: CatalogLabel) {
-    const result = await overlay.sheet(LabelSheet, {
-      label,
-      groups: review.labels.groups(),
-    });
-    if (!result) return;
-    // Solo lo que cambió: renombrar no toca el grupo ni al revés.
-    const change = {
-      ...(result.name !== label.name ? { name: result.name } : {}),
-      ...(result.groupId !== label.groupId ? { groupId: result.groupId } : {}),
-    };
-    if (Object.keys(change).length > 0) {
-      await report(review.labels.update(label.id, change));
-    }
-  }
-
-  async function remove(label: CatalogLabel) {
-    const confirmed = await overlay.sheet(ConfirmSheet, {
-      title: `Eliminar «${label.name}»`,
-      message:
-        'Las tareas, documentos y presentaciones que la llevan no se borran: se quedan sin ella.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (confirmed === true) await report(review.labels.remove(label.id));
-  }
-
-  async function createGroup() {
-    const name = await overlay.sheet(LabelGroupSheet, {});
-    if (name) await report(review.labels.createGroup(name));
-  }
-
-  async function renameGroup(group: LabelGroup) {
-    const name = await overlay.sheet(LabelGroupSheet, { group });
-    if (name && name !== group.name) {
-      await report(review.labels.renameGroup(group.id, name));
-    }
-  }
-
-  async function removeGroup(group: LabelGroup) {
-    const confirmed = await overlay.sheet(ConfirmSheet, {
-      title: `Eliminar el grupo «${group.name}»`,
-      message: 'Sus etiquetas no se borran: se quedan sin grupo.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (confirmed === true) {
-      await report(review.labels.removeGroup(group.id));
-    }
-  }
-
   return {
     sections,
     query,
@@ -129,11 +62,11 @@ export function useLabelsPanel() {
     isEmpty: () =>
       review.labels.labels().length === 0 &&
       review.labels.groups().length === 0,
-    create: (groupId: string | null) => void create(groupId),
-    edit: (label: CatalogLabel) => void edit(label),
-    remove: (label: CatalogLabel) => void remove(label),
-    createGroup: () => void createGroup(),
-    renameGroup: (group: LabelGroup) => void renameGroup(group),
-    removeGroup: (group: LabelGroup) => void removeGroup(group),
+    create: (groupId: string | null) => void actions.createLabel(groupId),
+    edit: (label: CatalogLabel) => void actions.editLabel(label.id),
+    remove: (label: CatalogLabel) => void actions.removeLabel(label.id),
+    createGroup: () => void actions.createGroup(),
+    renameGroup: (group: LabelGroup) => void actions.renameGroup(group.id),
+    removeGroup: (group: LabelGroup) => void actions.removeGroup(group.id),
   };
 }

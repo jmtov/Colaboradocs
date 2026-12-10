@@ -146,9 +146,30 @@ describe('canUseAdminRoute', () => {
     }
   });
 
-  it('una persona normal no entra a nada', () => {
-    expect(
-      canUseAdminRoute(person, 'GET', '/api/admin/documents/x/draft'),
-    ).toBe(false);
+  it('una persona normal solo entra a los borradores y a publicar (las rutas los acotan por autor)', () => {
+    for (const [method, path] of [
+      ['GET', '/api/admin/drafts'],
+      ['GET', '/api/admin/documents/x/draft'],
+      ['PUT', '/api/admin/documents/x/draft'],
+      ['DELETE', '/api/admin/documents/x/draft'],
+      ['POST', '/api/admin/documents/x/publish'],
+    ] as const) {
+      expect(canUseAdminRoute(person, method, path), `${method} ${path}`).toBe(
+        true,
+      );
+    }
+    for (const [method, path] of [
+      ['PUT', '/api/admin/documents/x'],
+      ['DELETE', '/api/admin/documents/x'],
+      ['PUT', '/api/admin/documents/x/labels'],
+      ['PUT', '/api/admin/decks/d/draft'],
+      ['POST', '/api/admin/decks/d/publish'],
+      ['GET', '/api/admin/reviewers'],
+      ['PUT', '/api/admin/space'],
+    ] as const) {
+      expect(canUseAdminRoute(person, method, path), `${method} ${path}`).toBe(
+        false,
+      );
+    }
   });
 });

@@ -96,15 +96,13 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('con un solo documento, / lleva directo a él', async () => {
-    const calls = fakeApi(['uno']);
+  it('con un solo documento, / sigue siendo la home: ahí se crea uno nuevo', async () => {
+    fakeApi(['uno']);
     const host = mount();
     await wait(120);
-    expect(window.location.pathname).toBe('/d/uno');
-    expect(host.textContent).toContain('Título de uno');
-    expect(host.textContent).toContain('Un párrafo de prueba.');
-    expect(calls).toContain('/api/documents/uno/content');
-    expect(document.title).toBe('Mi espacio');
+    expect(window.location.pathname).toBe('/');
+    expect(host.textContent).toContain('Nuevo documento');
+    expect(host.querySelector('a[href="/d/uno"]')).not.toBeNull();
   });
 
   it('con varios documentos, / es la home y cada tarjeta abre el suyo', async () => {
@@ -120,7 +118,7 @@ describe('App', () => {
     ).toEqual(['/d/uno', '/d/dos']);
   });
 
-  it('con un solo documento, /tareas y /presentaciones no redirigen: solo / va directo a él', async () => {
+  it('con un solo documento, /tareas no redirige', async () => {
     fakeApi(['uno']);
     go('/tareas');
     const host = mount();

@@ -1,0 +1,161 @@
+.content {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  max-height: 24rem;
+  overflow: auto;
+  border: var(--border-w) solid var(--line);
+}
+
+.heading {
+  padding: var(--space-3) var(--space-4);
+  margin: 0;
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--tint);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.entry {
+  display: flex;
+  align-items: stretch;
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.entry > .option {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-inline: var(--space-2);
+}
+
+.option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-md);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  background: var(--bg);
+  border: 0;
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.option:hover {
+  background: var(--tint);
+}
+
+.option[aria-pressed="true"] .title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.icon[data-tone="muted"] {
+  color: var(--muted);
+}
+
+.icon[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.icon[data-tone="success"] {
+  color: var(--success);
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-tight);
+  color: var(--muted);
+}
+
+.tag {
+  flex: none;
+  font: var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+}
+
+.check {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.checkbox {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--fg);
+}
+
+.checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.empty {
+  padding: var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+/* El pie: según su ancho, el conteo va a la izquierda de los botones o arriba, centrado. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  container-type: inline-size;
+}
+
+.count {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}

@@ -1,15 +1,18 @@
 import {
   descriptionToText,
+  diffTask,
   type Label,
   type NewTask,
   parseDescription,
   type RichDoc,
   statusOfPatch,
   type Task,
+  type TaskChange,
   type TaskPatch,
   type TaskPerson,
   type TaskStatus,
 } from '@colaboradocs/review-core';
+import { auditStatements } from '@/shared/audit.queries';
 import { labelsByItem, setItemLabelsStatements } from '@/shared/label.queries';
 
 type TaskRow = {
@@ -23,7 +26,7 @@ type TaskRow = {
   assignee_name: string | null;
   assignee_municipality: string | null;
   assignee_avatar_at: string | null;
-  due_date: string;
+  due_date: string | null;
   done_at: string | null;
   status: TaskStatus;
   created_by: string;
@@ -125,7 +128,7 @@ export async function listTasks(
   const { results } = await db
     .prepare(
       `${TASK_SELECT} ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
-       ORDER BY (t.done_at IS NOT NULL), t.due_date, t.created_at`,
+       ORDER BY (t.done_at IS NOT NULL), (t.due_date IS NULL), t.due_date, t.created_at`,
     )
     .bind(...values)
     .all<TaskRow>();
@@ -188,7 +191,18 @@ export async function documentExists(
   return row !== null;
 }
 
-/** Insertar la tarea y, en el mismo lote, sus etiquetas. */
+/** El historial de una tarea, en el mismo lote que el cambio. */
+function eventStatements(
+  db: D1Database,
+  taskId: string,
+  actorId: string,
+  nowIso: string,
+  changes: TaskChange[],
+): D1PreparedStatement[] {
+  return auditStatements(db, 'task', taskId, actorId, nowIso, changes);
+}
+
+/** Insertar la tarea y, en el mismo lote, sus etiquetas y su primera entrada del historial. */
 function insertStatements(
   db: D1Database,
   task: NewTask & { assigneeId: string | null },
@@ -210,7 +224,7 @@ function insertStatements(
         task.documentId ?? null,
         task.blockId ?? null,
         task.assigneeId,
-        task.dueDate,
+        task.dueDate ?? null,
         status,
         status === 'done' ? nowIso : null,
         createdBy,
@@ -219,6 +233,9 @@ function insertStatements(
     ...(task.labelIds && task.labelIds.length > 0
       ? setItemLabelsStatements(db, 'task', id, task.labelIds)
       : []),
+    ...eventStatements(db, id, createdBy, nowIso, [
+      { field: 'created', from: null, to: task.title },
+    ]),
   ];
 }
 
@@ -254,6 +271,9 @@ export async function updateTask(
   id: string,
   patch: TaskPatch,
   nowIso: string,
+  /** Quién lo cambia y cómo estaba la tarea antes: de ahí sale el historial. */
+  actorId: string,
+  before: Task,
 ): Promise<void> {
   const sets: string[] = [];
   const values: (string | null)[] = [];
@@ -307,11 +327,23 @@ export async function updateTask(
   if (patch.labelIds !== undefined) {
     statements.push(...setItemLabelsStatements(db, 'task', id, patch.labelIds));
   }
+  statements.push(
+    ...eventStatements(db, id, actorId, nowIso, diffTask(before, patch)),
+  );
   if (statements.length > 0) await db.batch(statements);
 }
 
-export async function deleteTask(db: D1Database, id: string): Promise<void> {
+export async function deleteTask(
+  db: D1Database,
+  task: Task,
+  actorId: string,
+  nowIso: string,
+): Promise<void> {
+  const id = task.id;
   await db.batch([
+    ...eventStatements(db, id, actorId, nowIso, [
+      { field: 'deleted', from: task.title, to: null },
+    ]),
     db
       .prepare("DELETE FROM item_labels WHERE kind = 'task' AND item_id = ?")
       .bind(id),
@@ -325,7 +357,9 @@ export async function listAssignablePeople(
 ): Promise<TaskPerson[]> {
   const { results } = await db
     .prepare(
-      'SELECT id, name, municipality FROM reviewers WHERE revoked_at IS NULL ORDER BY name',
+      `SELECT r.id, r.name, r.municipality, av.updated_at AS avatarAt
+       FROM reviewers r LEFT JOIN avatars av ON av.reviewer_id = r.id
+       WHERE r.revoked_at IS NULL ORDER BY r.name`,
     )
     .all<TaskPerson>();
   return results;

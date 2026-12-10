@@ -1,16 +1,18 @@
 import type { DocumentKind } from '@colaboradocs/review-core';
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
-import ChoiceRow from '@/shared/ui/ChoiceRow/ChoiceRow';
+import { labelGroups, labelItems } from '@/label/label.utils';
 import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import { useFiltersSheet } from './FiltersSheet.hooks';
 import styles from './FiltersSheet.module.css';
 import type { FiltersSheetProps } from './FiltersSheet.types';
 
 /** Filtros de la lista de documentos: tipo y etiqueta. Resuelve con lo elegido, o sin resultado si se cierra sin aplicar. */
 export default function FiltersSheet(props: FiltersSheetProps) {
+  const review = useReview();
   const sheet = useFiltersSheet(props);
 
   return (
@@ -24,32 +26,35 @@ export default function FiltersSheet(props: FiltersSheetProps) {
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
-          <ChoiceRow
+          <ItemSelectField
             label="Tipo"
             kicker="Documentos"
-            noneLabel="Todos"
-            value={sheet.kind()}
-            onChange={(selected) =>
-              sheet.setKind(selected as DocumentKind | null)
-            }
-            options={props.kinds.map((entry) => ({
+            placeholder="Todos"
+            selection="single"
+            items={props.kinds.map((entry) => ({
               id: entry.kind,
-              label: entry.title,
-              hint: String(entry.count),
+              title: entry.title,
+              tag: String(entry.count),
             }))}
+            value={sheet.kind() === null ? [] : [sheet.kind() as string]}
+            onChange={(ids) =>
+              sheet.setKind((ids[0] as DocumentKind | undefined) ?? null)
+            }
+            sheet={{ noneLabel: 'Todos' }}
           />
           <Show when={props.labels.length > 0}>
-            <ChoiceRow
+            <ItemSelectField
               label="Etiqueta"
               kicker="Documentos"
-              noneLabel="Todas"
-              placeholder="Buscar etiquetas"
-              value={sheet.labelId()}
-              onChange={sheet.setLabelId}
-              options={props.labels.map((item) => ({
-                id: item.id,
-                label: item.name,
-              }))}
+              placeholder="Todas"
+              selection="single"
+              items={labelItems(props.labels)}
+              groups={labelGroups(review.labels.groups())}
+              value={
+                sheet.labelId() === null ? [] : [sheet.labelId() as string]
+              }
+              onChange={(ids) => sheet.setLabelId(ids[0] ?? null)}
+              sheet={{ noneLabel: 'Todas', searchLabel: 'Buscar etiquetas' }}
             />
           </Show>
         </FieldGroup>

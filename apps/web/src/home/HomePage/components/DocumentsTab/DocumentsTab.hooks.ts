@@ -2,11 +2,13 @@ import {
   countKinds,
   type DocumentKind,
   type DocumentListItem,
+  type DraftListItem,
   filterDocuments,
   sortDocuments,
 } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
+import DocumentFormSheet from '@/document/components/DocumentFormSheet/DocumentFormSheet';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import FiltersSheet from '../FiltersSheet/FiltersSheet';
 
@@ -18,6 +20,7 @@ export function useDocumentsTab(
   const review = useReview();
   const overlay = useOverlay();
   const [archived, setArchived] = createSignal<DocumentListItem[]>([]);
+  const [drafts, setDrafts] = createSignal<DraftListItem[]>([]);
   const [query, setQuery] = createSignal('');
   const [kind, setKind] = createSignal<DocumentKind | null>(null);
   const [labelId, setLabelId] = createSignal<string | null>(null);
@@ -62,7 +65,16 @@ export function useDocumentsTab(
       .catch(() => setArchived([]));
   });
 
+  // Los borradores se piden al entrar; quien crea ve los suyos, un admin todos.
+  onMount(() => {
+    review
+      .fetchDrafts()
+      .then(setDrafts)
+      .catch(() => setDrafts([]));
+  });
+
   return {
+    drafts,
     query,
     setQuery,
     setKind,
@@ -99,6 +111,10 @@ export function useDocumentsTab(
       setLabelId(null);
     },
     archived,
-    openUpload: () => void overlay.sheet(UploadSheet, { target: {} }),
+    /** Los admins pueden además subir un archivo; el resto, solo crear desde cero. */
+    openUpload: () =>
+      void (isAdmin()
+        ? overlay.sheet(UploadSheet, { target: {} })
+        : overlay.sheet(DocumentFormSheet, {})),
   };
 }

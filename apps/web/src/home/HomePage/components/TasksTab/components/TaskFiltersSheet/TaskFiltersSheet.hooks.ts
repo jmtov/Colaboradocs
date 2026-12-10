@@ -3,7 +3,6 @@ import { useOverlay } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import type { TaskGrouping, TaskLayout } from '../../TasksTab.types';
 import ColumnOrderSheet from '../ColumnOrderSheet/ColumnOrderSheet';
-import DocumentPickerSheet from '../DocumentPickerSheet/DocumentPickerSheet';
 import type { TaskFiltersSheetProps } from './TaskFiltersSheet.types';
 
 /** Lo elegido en la hoja (parte de lo que ya estaba aplicado) y cómo terminarla. */
@@ -17,40 +16,31 @@ export function useTaskFiltersSheet(props: TaskFiltersSheetProps) {
   const [statusOrder, setStatusOrder] = createSignal(props.current.statusOrder);
 
   return {
-    /** Lo que dice la fila: «Todos», el título del documento o «3 documentos». */
-    summary: () => {
-      const chosen = documentIds();
-      if (chosen.length === 0) return 'Todos';
-      if (chosen.length > 1) return `${chosen.length} documentos`;
-      return (
-        props.documents.find((item) => item.id === chosen[0])?.title ??
-        '1 documento'
-      );
-    },
+    documentIds,
+    setDocumentIds,
+    /** Los documentos como elementos de la hoja de selección, con cuántas tareas tiene cada uno. */
+    documentItems: () =>
+      props.documents.map((item) => ({
+        id: item.id,
+        title: item.title,
+        tag: String(item.count),
+      })),
     labelId,
     status,
-    documentCount: () => documentIds().length,
     grouping,
     layout,
-    setLayout: (value: string | null) =>
-      setLayout((value ?? 'list') as TaskLayout),
-    setLabelId,
-    setStatus: (value: string | null) => setStatus(value as TaskStatus | null),
-    setGrouping: (value: string | null) =>
-      setGrouping((value ?? 'date') as TaskGrouping),
+    setLayout: (ids: string[]) => setLayout((ids[0] ?? 'list') as TaskLayout),
+    setLabelId: (ids: string[]) => setLabelId(ids[0] ?? null),
+    setStatus: (ids: string[]) =>
+      setStatus((ids[0] ?? null) as TaskStatus | null),
+    setGrouping: (ids: string[]) =>
+      setGrouping((ids[0] ?? 'date') as TaskGrouping),
     statusOrder,
     pickOrder: async () => {
       const result = await overlay.sheet(ColumnOrderSheet, {
         order: statusOrder(),
       });
       if (result) setStatusOrder(result);
-    },
-    pickDocuments: async () => {
-      const result = await overlay.sheet(DocumentPickerSheet, {
-        documents: props.documents,
-        selected: documentIds(),
-      });
-      if (result) setDocumentIds(result);
     },
     apply: () =>
       props.close({

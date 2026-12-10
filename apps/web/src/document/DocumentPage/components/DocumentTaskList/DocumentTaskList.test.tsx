@@ -196,7 +196,7 @@ describe('Tareas al pie del documento', () => {
     ]);
   });
 
-  it('el menú solo aparece en las tareas que la persona puede cambiar', async () => {
+  it('la tarea de otra persona solo ofrece «Asignármela»; la propia, además editar', async () => {
     fakeApi([
       task('a', 'Creada por mí', 'r2', { createdById: 'r1' }),
       task('b', 'De otra persona', 'r2'),
@@ -206,8 +206,13 @@ describe('Tareas al pie del documento', () => {
     const menus = host.querySelectorAll(
       '#tareas button[aria-label^="Acciones de la tarea"]',
     );
-    expect(menus).toHaveLength(1);
-    expect(menus[0]?.getAttribute('aria-label')).toContain('Creada por mí');
+    expect(menus).toHaveLength(2);
+    openMenus(host);
+    const labels = [
+      ...host.querySelectorAll<HTMLButtonElement>('#tareas [popover] button'),
+    ].map((element) => element.textContent?.trim() ?? '');
+    expect(labels.filter((l) => l.startsWith('Asignármela'))).toHaveLength(2);
+    expect(labels.filter((l) => l.startsWith('Editar'))).toHaveLength(1);
   });
 
   it('«Editar» cambia el título y la fecha, y envía solo lo que cambió', async () => {

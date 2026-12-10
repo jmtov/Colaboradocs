@@ -55,6 +55,11 @@
   color: var(--muted);
 }
 
+.draftLink {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
 .meta {
   font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
   color: var(--muted);

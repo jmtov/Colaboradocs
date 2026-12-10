@@ -16,3 +16,14 @@ export function idFromTitle(title: string): string {
 export function isValidId(id: string): boolean {
   return /^[a-z0-9-]{1,64}$/.test(id);
 }
+
+/** Qué está mal con un id escrito (vacío no es un problema: lo dice quien lo exige). `taken` es el mensaje si ya existe. */
+export function idProblem(
+  id: string,
+  exists: boolean,
+  taken: string,
+): string | undefined {
+  if (!id) return undefined;
+  if (!isValidId(id)) return 'Solo minúsculas, números y guiones.';
+  return exists ? taken : undefined;
+}

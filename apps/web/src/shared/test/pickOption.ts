@@ -1,5 +1,13 @@
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** El texto de un elemento sin lo decorativo (`aria-hidden`: las iniciales de una imagen de persona). */
+export function visibleText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+    hidden.remove();
+  return copy.textContent?.trim() ?? '';
+}
+
 /** La hoja abierta más arriba. */
 const topSheet = () => [...document.querySelectorAll('dialog[open]')].at(-1);
 
@@ -7,9 +15,14 @@ const topSheet = () => [...document.querySelectorAll('dialog[open]')].at(-1);
  * En una prueba: abre la fila de una hoja de formulario (por su rótulo) y elige una opción de la hoja
  * de opciones que se abre (por el principio de su texto).
  */
-export async function pickOption(row: string, option: string): Promise<void> {
+export async function pickOption(
+  row: string,
+  option: string,
+  /** Dónde está la fila; por omisión, la hoja abierta más arriba (un formulario que no está en una hoja pasa su contenedor). */
+  root: ParentNode | undefined = topSheet(),
+): Promise<void> {
   const rowButton = [
-    ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
+    ...(root?.querySelectorAll<HTMLButtonElement>(
       'button[aria-haspopup="dialog"]',
     ) ?? []),
   ].find((button) =>
@@ -19,8 +32,10 @@ export async function pickOption(row: string, option: string): Promise<void> {
   rowButton.click();
   await wait(80);
   const choice = [
-    ...(topSheet()?.querySelectorAll<HTMLButtonElement>('ul button') ?? []),
-  ].find((button) => button.textContent?.trim().startsWith(option));
+    ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
+      'ul button, [data-select-list] button',
+    ) ?? []),
+  ].find((button) => visibleText(button).startsWith(option));
   if (!choice) throw new Error(`no hay una opción «${option}» en «${row}»`);
   choice.click();
   await wait(80);

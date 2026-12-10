@@ -159,6 +159,7 @@ describe('municipio del revisor', () => {
     expect(reviewers[eva.id]).toEqual({
       name: 'EvaMun',
       municipality: 'Cocorná',
+      avatarAt: null,
     });
   });
 });
@@ -183,6 +184,7 @@ describe('OK por bloque', () => {
     expect(reviewers[ana.id]).toEqual({
       name: 'AnaOk',
       municipality: 'La Ceja',
+      avatarAt: null,
     });
     // Cada OK trae cuándo se dio (ISO): la hoja de OK lo muestra.
     for (const approval of forBlock) {

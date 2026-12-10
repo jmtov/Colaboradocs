@@ -19,6 +19,19 @@ export default function PublishSheet(props: PublishSheetProps) {
       ? version().trim() !== ''
       : isLaterVersion(version(), props.published);
 
+  const [tried, setTried] = createSignal(false);
+  const error = () => {
+    if (valid() || (!tried() && version().trim() === '')) return undefined;
+    return props.published === null
+      ? 'Escribe la versión.'
+      : `Tiene que ser posterior a la actual (${props.published}).`;
+  };
+
+  function publish() {
+    setTried(true);
+    if (valid()) props.close(version().trim());
+  }
+
   const totals = () => ({
     comments: props.affected.reduce((sum, item) => sum + item.comments, 0),
     approvals: props.affected.reduce((sum, item) => sum + item.approvals, 0),
@@ -41,21 +54,16 @@ export default function PublishSheet(props: PublishSheetProps) {
               </FieldRow>
             )}
           </Show>
-          <FieldRow label="Nueva">
+          <FieldRow label="Nueva" error={error()}>
             <input
               class={fieldStyles.input}
               value={version()}
               maxLength={40}
-              aria-invalid={!valid()}
+              aria-invalid={error() ? 'true' : undefined}
               onInput={(event) => setVersion(event.currentTarget.value)}
             />
           </FieldRow>
         </FieldGroup>
-        <Show when={!valid() && version().trim() !== ''}>
-          <p class={styles.error} role="alert">
-            Tiene que ser posterior a la actual ({props.published}).
-          </p>
-        </Show>
 
         <Show when={props.affected.length > 0}>
           <div class={styles.warn}>
@@ -87,12 +95,7 @@ export default function PublishSheet(props: PublishSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button
-            icon={UploadIcon}
-            variant="primary"
-            disabled={!valid()}
-            onClick={() => props.close(version().trim())}
-          >
+          <Button icon={UploadIcon} variant="primary" onClick={publish}>
             Publicar
           </Button>
         </div>

@@ -1,6 +1,6 @@
 import type { TaskStatus } from '@colaboradocs/review-core';
 
-/** Por hacer pasa a en curso y en curso vuelve a por hacer; una hecha se reabre con la marca de la fila. */
+/** Cambiar el estado desde el menú vale para cualquier tarea con estado: por hacer, en curso o hecha. */
 export function canSetStatusFrom(status: TaskStatus | undefined): boolean {
-  return status === 'todo' || status === 'doing';
+  return status !== undefined;
 }

@@ -11,7 +11,6 @@ import {
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
-import TasksScopeTabs from './components/TasksScopeTabs/TasksScopeTabs';
 import { TAB_ORDER } from './HomePage.constants';
 import { useHomePage } from './HomePage.hooks';
 
@@ -34,7 +33,6 @@ export default function HomePage(props: Props) {
       name={props.name}
       tab={props.tab}
       hasDecks={props.decks.length > 0}
-      sub={props.tab === 'tasks' ? <TasksScopeTabs /> : undefined}
       alwaysShowDecks={home.isAdmin()}
       offline={home.offline()}
     >
@@ -55,7 +53,7 @@ export default function HomePage(props: Props) {
               />
             </Match>
             <Match when={shown() === 'tasks'}>
-              {/* Mías y Equipo: la barra se queda y solo se desliza la lista. */}
+              {/* Mías y Equipo van dentro del tab: la barra se queda al cambiar de vista y solo se desliza la lista. */}
               <TasksTab scope={tasksScopeFromSearch(search())} />
             </Match>
           </Switch>

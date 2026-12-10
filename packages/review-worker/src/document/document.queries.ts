@@ -6,6 +6,7 @@ import {
   migrateLegacyKeys,
   type SpaceInfo,
 } from '@colaboradocs/review-core';
+import { auditStatements } from '@/shared/audit.queries';
 import { labelsByItem } from '@/shared/label.queries';
 
 type ListRow = {
@@ -104,6 +105,18 @@ export async function documentIsActive(
   return row !== null;
 }
 
+/** Si hay un documento con ese id, publicado o archivado (no se reutiliza el id de ninguno). */
+export async function documentExists(
+  db: D1Database,
+  id: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS found FROM documents WHERE id = ?')
+    .bind(id)
+    .first();
+  return row !== null;
+}
+
 /** El contenido de un documento no archivado, o null. */
 export async function findDocument(
   db: D1Database,
@@ -129,30 +142,34 @@ export async function saveDocument(
   now: string,
 ): Promise<{ created: boolean }> {
   const existing = await db
-    .prepare('SELECT content FROM documents WHERE id = ?')
+    .prepare('SELECT content, version FROM documents WHERE id = ?')
     .bind(document.id)
-    .first<{ content: string }>();
+    .first<{ content: string; version: string }>();
   const content = JSON.stringify(document);
   const description = document.description ?? null;
 
   if (!existing) {
-    await db
-      .prepare(
-        `INSERT INTO documents (id, title, description, version, updated, content, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        document.id,
-        document.title,
-        description,
-        document.version,
-        document.updated,
-        content,
-        reviewerId,
-        now,
-        now,
-      )
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO documents (id, title, description, version, updated, content, created_by, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          document.id,
+          document.title,
+          description,
+          document.version,
+          document.updated,
+          content,
+          reviewerId,
+          now,
+          now,
+        ),
+      ...auditStatements(db, 'document', document.id, reviewerId, now, [
+        { field: 'created', from: null, to: document.title },
+      ]),
+    ]);
     return { created: true };
   }
 
@@ -177,6 +194,9 @@ export async function saveDocument(
         now,
         document.id,
       ),
+    ...auditStatements(db, 'document', document.id, reviewerId, now, [
+      { field: 'published', from: existing.version, to: document.version },
+    ]),
   ]);
   return { created: false };
 }
@@ -186,14 +206,23 @@ export async function archiveDocument(
   db: D1Database,
   id: string,
   now: string,
+  actorId: string,
 ): Promise<boolean> {
-  const result = await db
-    .prepare(
-      'UPDATE documents SET archived_at = ? WHERE id = ? AND archived_at IS NULL',
-    )
-    .bind(now, id)
-    .run();
-  return (result.meta.changes ?? 0) > 0;
+  const [result] = await db.batch([
+    db
+      .prepare(
+        'UPDATE documents SET archived_at = ? WHERE id = ? AND archived_at IS NULL',
+      )
+      .bind(now, id),
+    // Solo deja rastro si de verdad se archivó (el UPDATE de arriba ya corrió en el mismo lote).
+    db
+      .prepare(
+        `INSERT INTO audit_events (id, entity_kind, entity_id, actor_id, at, field, from_value, to_value)
+         SELECT ?, 'document', id, ?, ?, 'archived', NULL, NULL FROM documents WHERE id = ? AND archived_at = ?`,
+      )
+      .bind(crypto.randomUUID(), actorId, now, id, now),
+  ]);
+  return (result?.meta.changes ?? 0) > 0;
 }
 
 const DEFAULT_SPACE: SpaceInfo = { name: 'Documentos' };

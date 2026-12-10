@@ -23,7 +23,10 @@ export function taskTools(api: string): ToolEntry[] {
     title: string(
       `Qué hay que hacer (máx. ${MAX_TASK_TITLE_LENGTH} caracteres).`,
     ),
-    dueDate: string(`Fecha límite. ${DATE}`),
+    dueDate: {
+      type: ['string', 'null'],
+      description: `Fecha límite, opcional: sin ella (o null) la tarea queda sin fecha, para planearla después. ${DATE}`,
+    },
     assigneeId: {
       type: ['string', 'null'],
       description:
@@ -87,7 +90,7 @@ export function taskTools(api: string): ToolEntry[] {
     tool(
       'create_task',
       'tasks:own',
-      'Crea una tarea con fecha límite y la asigna a una persona.',
+      'Crea una tarea, con fecha límite o sin ella, y la asigna a una persona (o a nadie).',
       ['tareas'],
       {
         inputs: inputs(
@@ -95,7 +98,7 @@ export function taskTools(api: string): ToolEntry[] {
             task: {
               type: 'object',
               properties: taskFields,
-              required: ['title', 'dueDate'],
+              required: ['title'],
             },
           },
           ['task'],
@@ -126,7 +129,7 @@ export function taskTools(api: string): ToolEntry[] {
                   items: {
                     type: 'object',
                     properties: taskFields,
-                    required: ['title', 'dueDate'],
+                    required: ['title'],
                   },
                 },
               },

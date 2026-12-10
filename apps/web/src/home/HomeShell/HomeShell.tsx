@@ -19,7 +19,7 @@ export default function HomeShell(props: HomeShellProps) {
           </div>
         </div>
       </header>
-      <main>
+      <main class={styles.page}>
         <section class={`${styles.inner} ${styles.intro}`}>
           <h1 class={styles.title}>{props.name}</h1>
         </section>
@@ -29,7 +29,6 @@ export default function HomeShell(props: HomeShellProps) {
             props.alwaysShowDecks || props.hasDecks || props.tab === 'decks'
           }
         />
-        {props.sub}
         <div class={`${styles.inner} ${styles.content}`}>{props.children}</div>
       </main>
     </>

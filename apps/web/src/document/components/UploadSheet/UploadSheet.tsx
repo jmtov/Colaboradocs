@@ -9,7 +9,7 @@ import {
 } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
-import NewDocumentForm from '../../DocumentsPage/components/NewDocumentForm/NewDocumentForm';
+import DocumentForm from '../DocumentForm/DocumentForm';
 import FormatDownloads from './components/FormatDownloads/FormatDownloads';
 import { useUploadSheet } from './UploadSheet.hooks';
 import styles from './UploadSheet.module.css';
@@ -40,7 +40,7 @@ export default function UploadSheet(props: UploadSheetProps) {
       <div class={styles.content}>
         {/* Sin archivo y sin reemplazar nada, también se puede crear uno desde cero. */}
         <Show when={!upload.replaceId() && !upload.parsed()}>
-          <NewDocumentForm onCreated={props.close} />
+          <DocumentForm onSaved={props.close} />
           <FieldTitle>Subir documento</FieldTitle>
         </Show>
         <FilePicker

@@ -27,8 +27,9 @@
 .on:hover {
   color: var(--bg);
   background: var(--fg);
-  border-color: var(--fg);
-  --lift-color: var(--fg);
+  /* El borde y la sombra larga llevan el mismo color, un toque más claro que la cara (más oscuro en el tema oscuro): así la sombra se distingue de ella. */
+  border-color: var(--fg-soft);
+  --lift-color: var(--fg-soft);
 }
 
 .icon {

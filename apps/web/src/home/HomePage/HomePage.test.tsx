@@ -61,7 +61,9 @@ function mount(
       async (url: string) =>
         new Response(
           JSON.stringify(
-            String(url).includes('archived=1') || String(url) === '/api/labels'
+            String(url).includes('archived=1') ||
+              String(url) === '/api/labels' ||
+              String(url) === '/api/admin/drafts'
               ? []
               : documents,
           ),
@@ -374,11 +376,12 @@ describe('HomePage', () => {
     expect(host.textContent).not.toContain('Versión');
   });
 
-  it('solo los admins ven el menú de cada documento y el bloque para subir', async () => {
+  it('solo los admins ven el menú de cada documento y subir archivos; todas las personas crean desde cero', async () => {
     signIn(false);
     const member = mount([item('a'), item('b')]);
     await wait();
-    expect(member.textContent).not.toContain('Nuevo documento');
+    expect(member.textContent).toContain('Nuevo documento');
+    expect(member.textContent).not.toContain('Word, Markdown o JSON');
     expect(
       member.querySelectorAll('button[aria-label^="Acciones de"]'),
     ).toHaveLength(0);
@@ -440,12 +443,11 @@ describe('HomePage', () => {
     expect(host.textContent).toContain('Nuevo documento');
   });
 
-  it('sin documentos, los demás ven que no hay nada', async () => {
+  it('sin documentos, cualquiera puede crear el primero', async () => {
     signIn(false);
     const host = mount([]);
     await wait();
-    expect(host.textContent).toContain('Todavía no hay documentos');
-    expect(host.textContent).not.toContain('Nuevo documento');
+    expect(host.textContent).toContain('Nuevo documento');
   });
 
   it('el selector de tema vive en el menú de la sesión, no en la página', async () => {

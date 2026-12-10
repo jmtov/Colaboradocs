@@ -75,7 +75,11 @@ export function validateNewTask(input: unknown): TaskValidation<NewTask> {
   const raw = input as Record<string, unknown>;
   const errors: string[] = [];
   const title = checkTitle(raw.title, errors);
-  if (!isIsoDate(raw.dueDate))
+  if (
+    raw.dueDate !== undefined &&
+    raw.dueDate !== null &&
+    !isIsoDate(raw.dueDate)
+  )
     errors.push('La fecha tiene que ser AAAA-MM-DD.');
   const documentId = checkId(
     raw.documentId,
@@ -103,14 +107,14 @@ export function validateNewTask(input: unknown): TaskValidation<NewTask> {
   if (raw.status !== undefined && !isTaskStatus(raw.status)) {
     errors.push('«status» tiene que ser todo, doing o done.');
   }
-  if (errors.length > 0 || title === undefined || !isIsoDate(raw.dueDate)) {
+  if (errors.length > 0 || title === undefined) {
     return { ok: false, errors };
   }
   return {
     ok: true,
     value: {
       title,
-      dueDate: raw.dueDate,
+      dueDate: isIsoDate(raw.dueDate) ? raw.dueDate : null,
       ...(raw.assigneeId === null ? { assigneeId: null } : {}),
       ...(typeof raw.assigneeId === 'string' && raw.assigneeId
         ? { assigneeId: raw.assigneeId }
@@ -190,7 +194,8 @@ export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
     if (description !== undefined) patch.description = description;
   }
   if (raw.dueDate !== undefined) {
-    if (isIsoDate(raw.dueDate)) patch.dueDate = raw.dueDate;
+    if (raw.dueDate === null) patch.dueDate = null;
+    else if (isIsoDate(raw.dueDate)) patch.dueDate = raw.dueDate;
     else errors.push('La fecha tiene que ser AAAA-MM-DD.');
   }
   if (raw.assigneeId !== undefined) {
@@ -237,6 +242,7 @@ export function dueState(
   today: string,
 ): DueState {
   if (task.doneAt !== null) return 'done';
+  if (task.dueDate === null) return 'undated';
   if (task.dueDate < today) return 'overdue';
   if (task.dueDate === today) return 'today';
   const days =
@@ -254,8 +260,13 @@ export function compareTasks(a: Task, b: Task): number {
   if (a.doneAt !== null && b.doneAt !== null) {
     return b.doneAt.localeCompare(a.doneAt);
   }
+  // Sin fecha, al final de las pendientes.
+  if ((a.dueDate === null) !== (b.dueDate === null)) {
+    return a.dueDate === null ? 1 : -1;
+  }
   return (
-    a.dueDate.localeCompare(b.dueDate) || a.createdAt.localeCompare(b.createdAt)
+    (a.dueDate ?? '').localeCompare(b.dueDate ?? '') ||
+    a.createdAt.localeCompare(b.createdAt)
   );
 }
 
@@ -264,9 +275,16 @@ const GROUP_OF: Record<DueState, TaskGroupKey> = {
   today: 'week',
   soon: 'week',
   later: 'later',
+  undated: 'undated',
   done: 'done',
 };
-const GROUP_ORDER: TaskGroupKey[] = ['overdue', 'week', 'later', 'done'];
+const GROUP_ORDER: TaskGroupKey[] = [
+  'overdue',
+  'week',
+  'later',
+  'undated',
+  'done',
+];
 
 /** `keepEmpty`: devuelve también los grupos sin tareas (las columnas de un tablero se ven aunque estén vacías). */
 export type GroupOptions = {

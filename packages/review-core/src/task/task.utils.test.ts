@@ -411,7 +411,7 @@ describe('keepEmpty (columnas visibles aunque estén vacías)', () => {
   it('por fecha, por estado y por etiqueta devuelven todos los grupos, en su orden', () => {
     expect(
       groupTasks([], '2026-12-10', { keepEmpty: true }).map((g) => g.key),
-    ).toEqual(['overdue', 'week', 'later', 'done']);
+    ).toEqual(['overdue', 'week', 'later', 'undated', 'done']);
     expect(
       groupTasksByStatus([], { keepEmpty: true }).map((g) => g.status),
     ).toEqual(['doing', 'todo', 'done']);
@@ -440,5 +440,34 @@ describe('groupTasksByStatus con orden propio', () => {
       { order: ['todo', 'doing', 'done'] },
     );
     expect(groups.map((g) => g.status)).toEqual(['todo', 'doing', 'done']);
+  });
+});
+
+describe('tareas sin fecha', () => {
+  it('se crean sin dueDate o con null, y se les puede quitar la fecha', () => {
+    for (const input of [{ title: 'A' }, { title: 'A', dueDate: null }]) {
+      const checked = validateNewTask(input);
+      expect(checked.ok && checked.value.dueDate).toBeNull();
+    }
+    expect(validateNewTask({ title: 'A', dueDate: 'mañana' }).ok).toBe(false);
+    const patch = validateTaskPatch({ dueDate: null });
+    expect(patch.ok && patch.value.dueDate).toBeNull();
+  });
+
+  it('no está vencida ni cercana: es «undated», va al final de las pendientes y en su grupo', () => {
+    const today = '2026-12-10';
+    const none = task({ id: 'n', dueDate: null });
+    expect(dueState(none, today)).toBe('undated');
+    const later = task({ id: 'l', dueDate: '2027-03-01' });
+    expect([none, later].sort(compareTasks).map((t) => t.id)).toEqual([
+      'l',
+      'n',
+    ]);
+    expect(
+      groupTasks([none, later], today).map((g) => [g.key, g.tasks.length]),
+    ).toEqual([
+      ['later', 1],
+      ['undated', 1],
+    ]);
   });
 });

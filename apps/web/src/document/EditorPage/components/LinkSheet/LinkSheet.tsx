@@ -16,11 +16,23 @@ export default function LinkSheet(props: LinkSheetProps) {
   const normalized = () => normalizeLinkUrl(url());
   // Una selección de varios renglones se enlaza como está: no tiene un solo texto.
   const askText = () => !props.state.multiline;
-  const valid = () => normalized() !== null && (!askText() || text().trim());
+  const [tried, setTried] = createSignal(false);
+  const textError = () =>
+    tried() && askText() && text().trim() === ''
+      ? 'Escribe cómo se lee el enlace.'
+      : undefined;
+  const urlError = () => {
+    if (url().trim() === '')
+      return tried() ? 'Escribe la dirección.' : undefined;
+    return normalized() === null
+      ? 'Esa dirección no sirve como enlace.'
+      : undefined;
+  };
 
   function apply() {
     const finalUrl = normalized();
-    if (!finalUrl || !valid()) return;
+    setTried(true);
+    if (!finalUrl || (askText() && text().trim() === '')) return;
     props.close({ url: finalUrl, text: text().trim() });
   }
 
@@ -38,7 +50,7 @@ export default function LinkSheet(props: LinkSheetProps) {
           hint="Una página web, un correo o un documento de este espacio (por ejemplo /d/acta-2026-11-18)."
         >
           <Show when={askText()}>
-            <FieldRow label="Texto">
+            <FieldRow label="Texto" error={textError()}>
               <input
                 class={fieldStyles.input}
                 value={text()}
@@ -48,7 +60,7 @@ export default function LinkSheet(props: LinkSheetProps) {
               />
             </FieldRow>
           </Show>
-          <FieldRow label="Dirección">
+          <FieldRow label="Dirección" error={urlError()}>
             <input
               class={fieldStyles.input}
               value={url()}
@@ -59,9 +71,6 @@ export default function LinkSheet(props: LinkSheetProps) {
             />
           </FieldRow>
         </FieldGroup>
-        <Show when={url().trim() !== '' && normalized() === null}>
-          <p class={styles.problem}>Esa dirección no sirve como enlace.</p>
-        </Show>
 
         <div class={styles.row}>
           <Show when={props.state.active}>
@@ -77,12 +86,7 @@ export default function LinkSheet(props: LinkSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button
-            icon={CheckIcon}
-            variant="primary"
-            disabled={!valid()}
-            onClick={apply}
-          >
+          <Button icon={CheckIcon} variant="primary" onClick={apply}>
             Aplicar
           </Button>
         </div>

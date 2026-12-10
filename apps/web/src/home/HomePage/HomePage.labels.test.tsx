@@ -73,7 +73,9 @@ function mount(
       }
       if (url === '/api/labels') return new Response(JSON.stringify(CATALOG));
       if (url === '/api/label-groups') return new Response('[]');
-      if (url.includes('archived=1')) return new Response('[]');
+      if (url.includes('archived=1') || url === '/api/admin/drafts') {
+        return new Response('[]');
+      }
       return new Response(JSON.stringify(documents));
     }),
   );

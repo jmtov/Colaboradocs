@@ -2,7 +2,7 @@ import type { DeckListItem } from '@colaboradocs/deck-core';
 import { matchesQuery } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
-import NewDeckSheet from '@/deck/components/NewDeckSheet/NewDeckSheet';
+import DeckFormSheet from '@/deck/components/DeckFormSheet/DeckFormSheet';
 import LabelFiltersSheet from '../LabelFiltersSheet/LabelFiltersSheet';
 
 /** Estado y acciones del tab de presentaciones: la búsqueda, el filtro por etiqueta y crear una nueva. */
@@ -57,6 +57,6 @@ export function useDecksTab(decks: () => DeckListItem[]) {
       setQuery('');
       setLabelId(null);
     },
-    openNewDeck: () => void overlay.sheet(NewDeckSheet, {}),
+    openNewDeck: () => void overlay.sheet(DeckFormSheet, {}),
   };
 }

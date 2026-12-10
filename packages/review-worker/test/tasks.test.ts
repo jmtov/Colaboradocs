@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:test';
 import type { Task } from '@colaboradocs/review-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -292,10 +293,10 @@ describe('cambiar y borrar tareas', () => {
     expect(changed).toMatchObject({ title: 'Nuevo', dueDate: '2026-12-15' });
   });
 
-  it('pasar la tarea a otra persona es solo de admins', async () => {
+  it('pasar la tarea a otra persona es de quien la tiene o de un admin', async () => {
     const task = await made(anaToken);
     expect(
-      (await patch(anaToken, task.id, { assigneeId: luis.id })).status,
+      (await patch(luisToken, task.id, { assigneeId: admin.id })).status,
     ).toBe(403);
     const moved = (await (
       await patch(adminToken, task.id, { assigneeId: luis.id })
@@ -516,5 +517,93 @@ describe('tareas sin asignado', () => {
       ).json()) as Task;
       expect(free.assigneeAvatarAt).toBeNull();
     });
+  });
+});
+
+describe('sin fecha, tomarla, reasignar e historial', () => {
+  const patch = (token: string, id: string, body: Record<string, unknown>) =>
+    authed(token, `/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  const events = async (taskId: string) =>
+    (
+      await env.DB.prepare(
+        "SELECT actor_id, field, from_value, to_value FROM audit_events WHERE entity_kind = 'task' AND entity_id = ? ORDER BY rowid",
+      )
+        .bind(taskId)
+        .all<{
+          actor_id: string;
+          field: string;
+          from_value: string | null;
+          to_value: string | null;
+        }>()
+    ).results;
+
+  it('se crea sin fecha, sale al final y se le puede poner o quitar la fecha', async () => {
+    const undated = (await (
+      await createTask(anaToken, { dueDate: undefined, title: 'Sin fecha' })
+    ).json()) as Task;
+    expect(undated.dueDate).toBeNull();
+    await createTask(anaToken, { title: 'Con fecha' });
+    expect((await list(anaToken)).tasks.map((t) => t.title)).toEqual([
+      'Con fecha',
+      'Sin fecha',
+    ]);
+    const dated = await patch(anaToken, undated.id, { dueDate: FUTURE });
+    expect(((await dated.json()) as Task).dueDate).toBe(FUTURE);
+    const cleared = await patch(anaToken, undated.id, { dueDate: null });
+    expect(((await cleared.json()) as Task).dueDate).toBeNull();
+  });
+
+  it('cualquiera toma una tarea sin asignado; no puede pasarla a otra persona si no la tiene', async () => {
+    const task = (await (
+      await createTask(adminToken, { assigneeId: null })
+    ).json()) as Task;
+    expect(
+      (await patch(luisToken, task.id, { assigneeId: ana.id })).status,
+    ).toBe(403);
+    const taken = await patch(luisToken, task.id, { assigneeId: luis.id });
+    expect(taken.status).toBe(200);
+    expect(((await taken.json()) as Task).assigneeId).toBe(luis.id);
+    // Ahora la tiene Luis: la puede pasar a Ana; Ana ya no la mueve a un tercero.
+    expect(
+      (await patch(luisToken, task.id, { assigneeId: ana.id })).status,
+    ).toBe(200);
+    expect(
+      (await patch(luisToken, task.id, { assigneeId: luis.id })).status,
+    ).toBe(200);
+    expect(
+      (await patch(anaToken, task.id, { assigneeId: ana.id })).status,
+    ).toBe(200);
+  });
+
+  it('cada cambio queda en el historial, con quién lo hizo, y lo que no cambia no', async () => {
+    const task = (await (await createTask(anaToken, {})).json()) as Task;
+    await patch(adminToken, task.id, {
+      assigneeId: luis.id,
+      title: task.title,
+    });
+    await patch(luisToken, task.id, { status: 'doing' });
+    await patch(luisToken, task.id, { assigneeId: ana.id });
+    const log = await events(task.id);
+    expect(log.map((e) => [e.field, e.actor_id])).toEqual([
+      ['created', ana.id],
+      ['assigneeId', admin.id],
+      ['status', luis.id],
+      ['assigneeId', luis.id],
+    ]);
+    expect(log[3]).toMatchObject({ from_value: luis.id, to_value: ana.id });
+  });
+
+  it('un cambio rechazado no deja rastro; borrar la tarea deja su historial', async () => {
+    const task = (await (await createTask(anaToken, {})).json()) as Task;
+    await patch(luisToken, task.id, { title: 'Otro' });
+    expect((await events(task.id)).map((e) => e.field)).toEqual(['created']);
+    await authed(anaToken, `/tasks/${task.id}`, { method: 'DELETE' });
+    expect((await events(task.id)).map((e) => e.field)).toEqual([
+      'created',
+      'deleted',
+    ]);
   });
 });

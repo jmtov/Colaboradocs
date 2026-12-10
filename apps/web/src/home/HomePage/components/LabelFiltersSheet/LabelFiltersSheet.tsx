@@ -1,14 +1,16 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
-import ChoiceRow from '@/shared/ui/ChoiceRow/ChoiceRow';
+import { labelGroups, labelItems } from '@/label/label.utils';
 import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import styles from './LabelFiltersSheet.module.css';
 import type { LabelFiltersSheetProps } from './LabelFiltersSheet.types';
 
 /** Filtrar una lista que solo se filtra por etiqueta (las presentaciones). Resuelve con lo elegido, o sin resultado si se cierra sin aplicar. */
 export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
+  const review = useReview();
   const [labelId, setLabelId] = createSignal(props.labelId);
 
   return (
@@ -22,17 +24,16 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
-          <ChoiceRow
+          <ItemSelectField
             label="Etiqueta"
             kicker={props.kicker}
-            noneLabel="Todas"
-            placeholder="Buscar etiquetas"
-            value={labelId()}
-            onChange={setLabelId}
-            options={props.labels.map((item) => ({
-              id: item.id,
-              label: item.name,
-            }))}
+            placeholder="Todas"
+            selection="single"
+            items={labelItems(props.labels)}
+            groups={labelGroups(review.labels.groups())}
+            value={labelId() === null ? [] : [labelId() as string]}
+            onChange={(ids) => setLabelId(ids[0] ?? null)}
+            sheet={{ noneLabel: 'Todas', searchLabel: 'Buscar etiquetas' }}
           />
         </FieldGroup>
         <div class={styles.row}>

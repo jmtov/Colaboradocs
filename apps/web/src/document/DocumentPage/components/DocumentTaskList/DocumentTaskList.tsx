@@ -54,6 +54,16 @@ export default function DocumentTaskList(props: Props) {
                             ? () => list.edit(task)
                             : undefined
                         }
+                        onAssignMe={
+                          list.canAssignMe(task)
+                            ? () => list.assignMe(task)
+                            : undefined
+                        }
+                        onReassign={
+                          list.canReassign(task)
+                            ? () => list.reassign(task)
+                            : undefined
+                        }
                         onDelete={
                           list.canRemove(task)
                             ? () => list.remove(task)

@@ -1,5 +1,6 @@
+import AlertIcon from 'lucide-solid/icons/circle-exclamation-point';
 import type { JSX } from 'solid-js';
-import { Show } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 import styles from './FieldGroup.module.css';
 
 type GroupProps = {
@@ -29,18 +30,37 @@ type RowProps = {
   label: string;
   /** La etiqueta arriba y el campo debajo, a todo el ancho: para textos largos. */
   stacked?: boolean;
+  /** Qué está mal en este campo; sin esto, el campo está bien. El mensaje se despliega bajo la fila. */
+  error?: string;
   /** El campo (normalmente un `<input>` con `class={fieldStyles.input}`) y lo que lo acompañe. */
   children: JSX.Element;
 };
 
-/** Una fila del grupo: tocar la etiqueta lleva al campo. */
+/**
+ * Una fila del grupo: tocar la etiqueta lleva al campo. Con `error`, la fila se tiñe de rojo, la etiqueta
+ * lleva un ícono de alerta y el mensaje se despliega debajo con una animación (la fila de abajo no salta).
+ */
 export function FieldRow(props: RowProps) {
+  // El mensaje se queda mientras la fila se pliega: si no, el texto desaparecería antes de acabar de cerrarse.
+  const [message, setMessage] = createSignal(props.error ?? '');
+  createEffect(() => {
+    if (props.error) setMessage(props.error);
+  });
+
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: el campo llega como `children`
-    <label class={styles.row} classList={{ [styles.stacked]: props.stacked }}>
-      <span class={styles.label}>{props.label}</span>
-      {props.children}
-    </label>
+    <div class={styles.item} data-invalid={props.error ? '' : undefined}>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: el campo llega como `children` */}
+      <label class={styles.row} classList={{ [styles.stacked]: props.stacked }}>
+        <span class={styles.label}>{props.label}</span>
+        {props.children}
+      </label>
+      <div class={styles.errorWrap} data-open={props.error ? '' : undefined}>
+        <div class={styles.error} role={props.error ? 'alert' : undefined}>
+          <AlertIcon class={styles.alert} aria-hidden="true" />
+          {message()}
+        </div>
+      </div>
+    </div>
   );
 }
 

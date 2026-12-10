@@ -63,13 +63,13 @@ function NotFound() {
   );
 }
 
-/** La home (documentos, presentaciones o tareas, según el tab). Con un solo documento no hay nada que elegir: `/` va directo a él. */
+/** La home (documentos, presentaciones o tareas, según el tab). */
 function HomeRoute(props: { name: string; tab: HomeTab }) {
   const home = useHomeRoute(() => props.tab);
 
   return (
     <Show
-      when={home.documents() && home.decks() && !home.single()}
+      when={home.documents() && home.decks()}
       fallback={
         <Show when={home.failed()} fallback={<HomeSkeleton />}>
           <Loading>

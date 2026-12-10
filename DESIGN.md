@@ -19,7 +19,7 @@ Los filtros y el botón de agregar no dependen del umbral del buscador.
 
 ## Formularios
 
-- Cuando se puede elegir **uno o varios elementos de un listado** (documentos, etiquetas, personas…), el campo es una fila que resume lo elegido y abre un **bottom sheet con buscador y listado** (casillas si son varios). Así sirve con pocos y con muchos elementos, y se ve igual en todas partes. Ejemplos: `LabelsSheet` (etiquetas) y `DocumentPickerSheet` (documentos).
-- Con 5 elementos o menos el buscador del sheet puede omitirse, con la misma regla de arriba.
+- **Nada abre el selector del navegador:** no se usa `<select>`. Elegir uno o varios elementos de una lista (personas, documentos, etiquetas, grupos, estados, tipos…) es siempre una fila (`ItemSelectField`) que resume lo elegido y abre un **bottom sheet** (`SelectSheet`): título, descripción opcional, buscador con más de 5 elementos, lista con grupos, casilla si son varios y visto a la derecha si es uno, y cada elemento con título, descripción, etiqueta e ícono opcionales. Se ve igual en todas partes, con pocos o con muchos elementos.
+- Desde esa lista se puede **agregar** un elemento más (abre el formulario de la entidad, que a su vez puede abrir otras hojas) y, si quien mira puede, **editar o borrar** cada uno con su botón de opciones.
 - Cerrar el sheet sin guardar no cambia nada.
-- Para elegir **uno** entre unas pocas opciones fijas (estado, responsable) basta un `<select>`.
+- **Formularios de entidad** (tarea, etiqueta, grupo…): el formulario (`XxxForm`) no sabe dónde se muestra; la hoja (`XxxFormSheet`, sobre `FormSheet`) es solo su marco. Así, mostrarlo en una pantalla es cambiar el envoltorio. Comparten `useForm`: el botón de guardar **nunca se deshabilita**; al pulsarlo, cada campo inválido se pone en rojo con su mensaje y el cursor va al primero; un fallo del guardado (servidor, red, permiso) sale en una caja roja del formulario y la hoja **no se cierra**.

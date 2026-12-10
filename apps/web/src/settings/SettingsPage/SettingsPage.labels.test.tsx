@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
 import { openMenus } from '@/shared/test/openMenus';
+import { pickOption } from '@/shared/test/pickOption';
 
 const admin = {
   id: 'r1',
@@ -269,22 +271,16 @@ describe('Configuración: etiquetas', () => {
     );
     const host = mount(admin);
     await wait(200);
-    const change = async (value: string) => {
+    const change = async (option: string) => {
       openMenus(host);
       buttons('Editar', host)[0]?.click();
       await wait(300);
-      const select = document.body.querySelector<HTMLSelectElement>(
-        'dialog[open] select',
-      );
-      if (!select) throw new Error('falta el grupo');
-      select.value = value;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      await wait(20);
+      await pickOption('Grupo', option);
       buttons('Guardar').at(-1)?.click();
       await wait(300);
     };
-    await change('g2');
-    await change('');
+    await change('Proyectos');
+    await change('Sin grupo');
     expect(calls).toEqual([
       { method: 'PATCH', url: '/api/admin/labels/l1', body: { groupId: 'g2' } },
       { method: 'PATCH', url: '/api/admin/labels/l1', body: { groupId: null } },

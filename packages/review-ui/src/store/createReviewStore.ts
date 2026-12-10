@@ -356,6 +356,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     /** La sala de la llamada del documento. */
     fetchCall: (id: string) => api.fetchCall(id),
     loadDocuments,
+    /** Los borradores propios (todos, si eres admin). */
+    fetchDrafts: () => api.fetchDrafts(),
     /** Los documentos archivados (admins). */
     fetchArchivedDocuments: () => api.fetchArchivedDocuments(),
     publishDocument,

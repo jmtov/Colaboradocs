@@ -9,6 +9,8 @@ type Props = {
   value: string;
   /** Nada elegido: el valor («Ninguna», «Nadie») se ve como un placeholder. */
   empty?: boolean;
+  /** Qué está mal en este campo; la fila se tiñe de rojo y lo dice. */
+  error?: string;
   /** Abre la hoja con las opciones. */
   onPick: () => void;
 };
@@ -16,13 +18,14 @@ type Props = {
 /** Una fila de un grupo cuyo valor se elige en una hoja inferior (con un botón plano: sin la sombra larga). */
 export default function PickRow(props: Props) {
   return (
-    <FieldRow label={props.label}>
+    <FieldRow label={props.label} error={props.error}>
       <button
         type="button"
         data-flat
         data-empty={props.empty ? '' : undefined}
         class={`${fieldStyles.input} ${styles.pick}`}
         aria-haspopup="dialog"
+        aria-invalid={props.error ? 'true' : undefined}
         onClick={() => props.onPick()}
       >
         {props.value}

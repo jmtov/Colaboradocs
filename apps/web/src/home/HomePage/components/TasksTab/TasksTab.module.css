@@ -3,6 +3,13 @@
   gap: var(--list-gap);
 }
 
+/* La barra de Mías / Equipo sale del contenedor hasta los bordes de la pantalla: su línea va de lado a lado, como la de los tabs
+   de arriba, y sus tabs siguen alineados con el contenido. */
+.bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
 /* Sin esto, las columnas más anchas que la pantalla ensanchan la página en vez de deslizarse. */
 .content > * {
   min-width: 0;

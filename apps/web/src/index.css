@@ -94,6 +94,8 @@
   --warn-bg: #fdeedd;
   /* Lo destructivo o con error: botón de eliminar, mensajes de error, bordes de un campo inválido. */
   --danger: #b3261e;
+  /* Lo terminado (una tarea hecha): su ícono y su color. */
+  --success: #1a7f4b;
 
   /* Tipografía.
      Familia, tamaño y peso salen siempre de estas variables.
@@ -181,6 +183,11 @@
      destello de una definición, el brillo del skeleton.
   */
   --tint-strong: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  /* Borde y sombra larga de un botón relleno: el mismo color, un toque más claro que la cara (más oscuro en el tema oscuro), para que la sombra se distinga. */
+  --fg-soft: color-mix(in srgb, var(--fg) 70%, var(--bg));
+  --danger-soft: color-mix(in srgb, var(--danger) 70%, var(--bg));
+  /* Fondo tenue de lo que tiene un error (un campo inválido, el aviso de un formulario). */
+  --danger-tint: color-mix(in srgb, var(--danger) 10%, var(--bg));
   /* 14 %. Un relleno neutro y visible: el lienzo gris tras una vista previa, el botón activado, un
      interruptor, el brillo del skeleton.
   */
@@ -303,6 +310,7 @@
   --warn: #f0b070;
   --warn-bg: #2c1d0e;
   --danger: #ff8a80;
+  --success: #7fd6a0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -315,6 +323,7 @@
     --warn: #f0b070;
     --warn-bg: #2c1d0e;
     --danger: #ff8a80;
+    --success: #7fd6a0;
   }
 }
 
@@ -325,6 +334,9 @@
     --muted: #656565;
     --faint: #8f8f8f;
     --tint: #f3f3f3;
+    --danger-tint: rgb(179 38 30 / 10%);
+    --fg-soft: #515151;
+    --danger-soft: #ca6762;
     --line: #e1e1e1;
     --scrim: rgb(0 0 0 / 45%);
     --scrim-strong: rgb(0 0 0 / 55%);
@@ -346,6 +358,8 @@
     --muted: #9b9b9b;
     --faint: #727272;
     --tint: #131313;
+    --fg-soft: #aeaeae;
+    --danger-soft: #b5635c;
     --line: #242424;
     --tint-strong: #1a1a1a;
     --fill: #282828;
@@ -362,6 +376,9 @@
       --muted: #9b9b9b;
       --faint: #727272;
       --tint: #131313;
+      --danger-tint: rgb(255 138 128 / 12%);
+      --fg-soft: #aeaeae;
+      --danger-soft: #b5635c;
       --line: #242424;
       --tint-strong: #1a1a1a;
       --fill: #282828;
@@ -564,6 +581,7 @@ button {
     --warn: #92480a;
     --warn-bg: #fdeedd;
     --danger: #b3261e;
+    --success: #1a7f4b;
     /* El papel ya tiene sus márgenes (@page). */
     --gutter-left: 0px;
     --gutter-right: 0px;

@@ -2,6 +2,7 @@ import type {
   DocumentContent,
   DocumentDraft,
   DraftInfo,
+  DraftListItem,
 } from '@colaboradocs/review-core';
 import { readStoredDocument } from './document.queries';
 
@@ -42,6 +43,65 @@ const SELECT_DRAFT = `
   LEFT JOIN reviewers r ON r.id = g.updated_by
   LEFT JOIN documents d ON d.id = g.document_id
   WHERE g.document_id = ?`;
+
+/** Quién empezó el borrador (su id); null si no hay borrador o esa persona ya no existe. */
+export async function findDraftOwnerId(
+  db: D1Database,
+  documentId: string,
+): Promise<string | null> {
+  const row = await db
+    .prepare('SELECT created_by FROM document_drafts WHERE document_id = ?')
+    .bind(documentId)
+    .first<{ created_by: string | null }>();
+  return row?.created_by ?? null;
+}
+
+/** Si hay un borrador de ese documento (de quien sea). */
+export async function draftExists(
+  db: D1Database,
+  documentId: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS found FROM document_drafts WHERE document_id = ?')
+    .bind(documentId)
+    .first();
+  return row !== null;
+}
+
+/** Los borradores, los más recientes primero; con `authorId`, solo los que empezó esa persona. */
+export async function listDrafts(
+  db: D1Database,
+  authorId?: string,
+): Promise<DraftListItem[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT g.document_id AS id, json_extract(g.content, '$.title') AS title, g.updated_at,
+              r.name, r.municipality, (d.id IS NULL) AS is_new
+       FROM document_drafts g
+       LEFT JOIN reviewers r ON r.id = g.created_by
+       LEFT JOIN documents d ON d.id = g.document_id
+       ${authorId ? 'WHERE g.created_by = ?' : ''}
+       ORDER BY g.updated_at DESC`,
+    )
+    .bind(...(authorId ? [authorId] : []))
+    .all<{
+      id: string;
+      title: string | null;
+      updated_at: string;
+      name: string | null;
+      municipality: string | null;
+      is_new: number;
+    }>();
+  return results.map((row) => ({
+    id: row.id,
+    title: row.title ?? row.id,
+    author: row.name
+      ? { name: row.name, municipality: row.municipality }
+      : null,
+    updatedAt: row.updated_at,
+    isNew: row.is_new === 1,
+  }));
+}
 
 /** Quién guardó por última vez el borrador (su id); null si no hay borrador o esa persona ya no existe. */
 export async function findDraftAuthorId(
@@ -84,10 +144,10 @@ export async function saveDraft(
   if (expectedRevision === 0) {
     const result = await db
       .prepare(
-        `INSERT OR IGNORE INTO document_drafts (document_id, content, revision, base_updated_at, updated_by, updated_at)
-         VALUES (?, ?, 1, (SELECT updated_at FROM documents WHERE id = ?), ?, ?)`,
+        `INSERT OR IGNORE INTO document_drafts (document_id, content, revision, base_updated_at, updated_by, updated_at, created_by)
+         VALUES (?, ?, 1, (SELECT updated_at FROM documents WHERE id = ?), ?, ?, ?)`,
       )
-      .bind(content.id, json, content.id, reviewerId, now)
+      .bind(content.id, json, content.id, reviewerId, now, reviewerId)
       .run();
     changes = result.meta.changes ?? 0;
   } else {

@@ -16,7 +16,8 @@
 .bar .group [aria-pressed="true"] {
   color: var(--bg);
   background: var(--fg);
-  --edge: var(--fg);
+  /* El borde y la sombra larga llevan el mismo color, un toque más claro que la cara (más oscuro en el tema oscuro): así la sombra se distingue de ella. */
+  --edge: var(--fg-soft);
 }
 
 .compact {

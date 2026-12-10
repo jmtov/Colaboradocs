@@ -14,6 +14,7 @@ import type {
   DocumentListItem,
   DocumentVersionItem,
   DraftInfo,
+  DraftListItem,
   DraftPublish,
   IssuedPin,
   Label,
@@ -137,6 +138,11 @@ export function createReviewApi(options: ApiOptions) {
     async fetchArchivedDocuments(): Promise<DocumentListItem[]> {
       const response = await request('?archived=1', {}, '/documents');
       return (await response.json()) as DocumentListItem[];
+    },
+    /** Los borradores: los propios, o todos si eres admin. */
+    async fetchDrafts(): Promise<DraftListItem[]> {
+      const response = await request('/drafts', {}, '/admin');
+      return (await response.json()) as DraftListItem[];
     },
     async fetchContent(id: string): Promise<DocumentContent> {
       const response = await request(`/${id}/content`, {}, '/documents');
@@ -385,12 +391,6 @@ export function createReviewApi(options: ApiOptions) {
         throw error;
       }
     },
-    /** Sube mi imagen de perfil (ya reducida). */
-    async putMyAvatar(image: Blob): Promise<void> {
-      await request(
-        '',
-        { method: 'PUT', body: image, headers: { 'Content-Type': image.type } },
-        '/me/avatar',
     /** Una imagen adjunta de un documento, por su `src` (`/api/images/<id>`). */
     async fetchImage(src: string): Promise<Blob> {
       const response = await request('', {}, src.replace(/^\/api/, ''));
@@ -409,6 +409,12 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as { id: string; src: string };
     },
+    /** Sube mi imagen de perfil (ya reducida). */
+    async putMyAvatar(image: Blob): Promise<void> {
+      await request(
+        '',
+        { method: 'PUT', body: image, headers: { 'Content-Type': image.type } },
+        '/me/avatar',
       );
     },
     async deleteMyAvatar(): Promise<void> {

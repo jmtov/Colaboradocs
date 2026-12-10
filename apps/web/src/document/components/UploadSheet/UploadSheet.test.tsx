@@ -6,6 +6,7 @@ import {
 } from '@colaboradocs/review-ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '@/shared/test/pickOption';
 import UploadSheet from './UploadSheet';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -192,11 +193,8 @@ describe('UploadSheet', () => {
       if (!title) throw new Error('falta el título');
       title.value = 'Plan de trabajo';
       title.dispatchEvent(new Event('input', { bubbles: true }));
-      const kind = host.querySelector('select');
-      if (!kind) throw new Error('falta el tipo');
-      kind.value = 'minutes';
-      kind.dispatchEvent(new Event('change', { bubbles: true }));
       await wait(30);
+      await pickOption('Tipo', 'Acta');
       button(host, 'Crear')?.click();
       await wait();
       expect(drafts).toEqual(['/api/admin/documents/plan-de-trabajo/draft']);

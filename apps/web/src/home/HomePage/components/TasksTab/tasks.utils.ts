@@ -5,6 +5,7 @@ export const GROUP_TITLES: Record<TaskGroupKey, string> = {
   overdue: 'Vencidas',
   week: 'Esta semana',
   later: 'Más adelante',
+  undated: 'Sin fecha',
   done: 'Hechas',
 };
 

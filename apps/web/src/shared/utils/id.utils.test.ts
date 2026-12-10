@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idFromTitle, isValidId } from './id.utils';
+import { idFromTitle, idProblem, isValidId } from './id.utils';
 
 describe('idFromTitle', () => {
   it('quita tildes y signos y une con guiones', () => {
@@ -30,4 +30,15 @@ describe('isValidId', () => {
       expect(isValidId(id)).toBe(false);
     },
   );
+});
+
+describe('idProblem', () => {
+  it('vacío no es un problema; inválido y repetido sí, con su mensaje', () => {
+    expect(idProblem('', false, 'repetido')).toBeUndefined();
+    expect(idProblem('Mal Id', false, 'repetido')).toBe(
+      'Solo minúsculas, números y guiones.',
+    );
+    expect(idProblem('bien', true, 'repetido')).toBe('repetido');
+    expect(idProblem('bien', false, 'repetido')).toBeUndefined();
+  });
 });

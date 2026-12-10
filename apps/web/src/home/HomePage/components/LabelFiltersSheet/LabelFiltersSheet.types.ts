@@ -1,4 +1,4 @@
-import type { Label } from '@colaboradocs/review-core';
+import type { CatalogLabel } from '@colaboradocs/review-core';
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
 
 /** Lo que elige la hoja: la etiqueta a mostrar (`null`, todas). */
@@ -10,5 +10,5 @@ export type LabelFiltersSheetProps = SheetLayerProps<LabelFilter> & {
   /** El filtro que está aplicado ahora. */
   labelId: string | null;
   /** Las etiquetas que se pueden elegir. */
-  labels: Label[];
+  labels: CatalogLabel[];
 };

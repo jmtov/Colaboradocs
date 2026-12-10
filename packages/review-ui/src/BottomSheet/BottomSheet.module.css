@@ -31,6 +31,11 @@
    enorme alrededor de la hoja, que tampoco recibe clics. */
 .sheet[data-state="closing"] {
   pointer-events: none;
+}
+
+/* Solo si ya no es modal: mientras lo es, el fondo es su `::backdrop`, que se desvanece con la transición
+   (con la sombra además, se oscurecería el doble al empezar a salir). */
+.sheet[data-state="closing"][data-released] {
   animation: scrim-out var(--sheet-duration, var(--duration-sheet))
     var(--sheet-ease, var(--ease-smooth)) both;
 }

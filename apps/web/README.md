@@ -39,7 +39,7 @@ src/
   document/   DocumentPage, EditorPage, DocumentsPage, components/ (UploadSheet),
               editor/ (Tiptap), prose/, content/
   deck/       DeckPage, DeckEditorPage, components/ (NewDeckSheet)
-  task/       components/ (TaskRow, TaskMenu, NewTaskSheet)
+  task/       components/ (TaskRow, TaskMenu, TaskForm, TaskFormSheet), hooks/
   shared/     ui/, icons/, router/, utils/, test/
 ```
 

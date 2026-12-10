@@ -9,7 +9,7 @@ import Avatar from '@/shared/ui/Avatar/Avatar';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import TaskMenu from '@/task/components/TaskMenu/TaskMenu';
 import { canSetStatusFrom } from '@/task/components/TaskMenu/TaskMenu.utils';
-import { TASK_STATUS_LABELS } from '@/task/task.constants';
+import { TASK_STATUS_ICONS, TASK_STATUS_LABELS } from '@/task/task.constants';
 import styles from './TaskRow.module.css';
 import { dueLabel, formatDueDate } from './task.utils';
 
@@ -21,14 +21,16 @@ type Props = {
   assignee?: string;
   /** La imagen de perfil de quien la tiene (una dirección `blob:`); sin ella, sus iniciales. */
   assigneeAvatar?: string | null;
-  /** Sin la marca «En curso» (la lista ya está agrupada por estado). */
-  hideStatus?: boolean;
   /** Abre la información de quien la tiene; sin esto, su nombre es solo texto. */
   onOpenAssignee?: () => void;
   /** Abre el detalle (la descripción completa); sin esto, el título no es un botón. */
   onOpen?: () => void;
   /** Sin esto no hay «Editar» en el menú. */
   onEdit?: () => void;
+  /** Sin esto no hay «Asignármela» en el menú. */
+  onAssignMe?: () => void;
+  /** Sin esto no hay «Reasignar» en el menú. */
+  onReassign?: () => void;
   /** Sin esto no hay «Eliminar» en el menú. */
   onDelete?: () => void;
   /** Si quien mira puede marcarla; por defecto sí. Sin permiso, el botón se ve pero no responde. */
@@ -43,9 +45,10 @@ export default function TaskRow(props: Props) {
   const state = () => dueState(props.task, props.today);
   const done = () => props.task.doneAt !== null;
   const label = () => dueLabel(state());
-  const doing = () => props.task.status === 'doing';
   const hasMenu = () =>
     props.onEdit !== undefined ||
+    props.onAssignMe !== undefined ||
+    props.onReassign !== undefined ||
     props.onDelete !== undefined ||
     (props.onSetStatus !== undefined && canSetStatusFrom(props.task.status));
 
@@ -104,9 +107,6 @@ export default function TaskRow(props: Props) {
         </Show>
         <span class={styles.meta}>
           <span class={styles.date}>{formatDueDate(props.task.dueDate)}</span>
-          <Show when={doing() && !props.hideStatus}>
-            <span class={styles.chip}>{TASK_STATUS_LABELS.doing}</span>
-          </Show>
         </span>
       </div>
       <Show when={hasMenu()}>
@@ -114,6 +114,8 @@ export default function TaskRow(props: Props) {
           title={props.task.title}
           status={props.task.status}
           onEdit={props.onEdit}
+          onAssignMe={props.onAssignMe}
+          onReassign={props.onReassign}
           onDelete={props.onDelete}
           onSetStatus={props.onSetStatus}
         />

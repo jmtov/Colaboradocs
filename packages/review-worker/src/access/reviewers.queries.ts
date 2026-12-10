@@ -142,12 +142,24 @@ export async function listReviewerLabels(
   db: D1Database,
 ): Promise<Record<string, ReviewerLabel>> {
   const { results } = await db
-    .prepare('SELECT id, name, municipality FROM reviewers')
-    .all<{ id: string; name: string; municipality: string | null }>();
+    .prepare(
+      `SELECT r.id, r.name, r.municipality, av.updated_at AS avatar_at
+       FROM reviewers r LEFT JOIN avatars av ON av.reviewer_id = r.id`,
+    )
+    .all<{
+      id: string;
+      name: string;
+      municipality: string | null;
+      avatar_at: string | null;
+    }>();
   return Object.fromEntries(
     results.map((row) => [
       row.id,
-      { name: row.name, municipality: row.municipality },
+      {
+        name: row.name,
+        municipality: row.municipality,
+        avatarAt: row.avatar_at,
+      },
     ]),
   );
 }

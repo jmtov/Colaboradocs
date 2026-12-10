@@ -1,4 +1,4 @@
-import type { Label, TaskStatus } from '@colaboradocs/review-core';
+import type { CatalogLabel, TaskStatus } from '@colaboradocs/review-core';
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
 import type { TaskGrouping, TaskLayout } from '../../TasksTab.types';
 
@@ -19,5 +19,5 @@ export type TaskFiltersSheetProps = SheetLayerProps<TaskFilters> & {
   /** Los documentos que tienen tareas, con cuántas. */
   documents: { id: string; title: string; count: number }[];
   /** Las etiquetas que se pueden elegir; sin ninguna, no se muestra ese grupo. */
-  labels: Label[];
+  labels: CatalogLabel[];
 };

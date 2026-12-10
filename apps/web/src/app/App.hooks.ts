@@ -34,8 +34,7 @@ export function useDocumentRoute(id: () => string) {
   return { content, refetch, notFound, multiple };
 }
 
-/** La home. Con un solo documento no hay nada que elegir: va directo a él. */
-/** La lista de la home. Con un solo documento (y sin presentaciones) la ruta `/` va directo a él, salvo para admins; los otros tabs no. */
+/** La lista de la home (documentos, presentaciones y tareas). */
 export function useHomeRoute(tab: () => HomeTab) {
   const review = useReview();
   // Sin presentaciones que mostrar; si falla la lista (un servidor sin decks), es como no tener.
@@ -46,30 +45,12 @@ export function useHomeRoute(tab: () => HomeTab) {
   createEffect(
     on(review.labels.revision, () => void refetchDecks(), { defer: true }),
   );
-  const isAdmin = () =>
-    (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
-  const single = () => {
-    const list = review.documents();
-    // Quien administra ve la home aunque haya un solo documento: ahí crea y sube lo demás.
-    return !isAdmin() &&
-      tab() === 'documents' &&
-      list?.length === 1 &&
-      decks()?.length === 0
-      ? list[0]
-      : undefined;
-  };
-  createEffect(() => {
-    const only = single();
-    if (only) navigate(documentPath(only.id), { replace: true });
-  });
-
   return {
     documents: () => review.documents(),
     failed: () => review.status() === 'error' && !review.documents(),
     retry: () => void review.refresh(),
     decks,
     refetchDecks,
-    single,
   };
 }
 

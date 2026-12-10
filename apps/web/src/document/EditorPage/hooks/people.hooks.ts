@@ -1,12 +1,23 @@
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect } from 'solid-js';
 import { selectedText } from '@/document/editor/selection.utils';
-import PeopleSheet from '../components/PeopleSheet/PeopleSheet';
-import PersonSheet from '../components/PersonSheet/PersonSheet';
+import { usePersonAvatar } from '@/person/person.hooks';
+import { namedPersonItems } from '@/person/person.utils';
+import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
+import type { SelectSelection } from '@/shared/ui/SelectSheet/SelectSheet.types';
+import MentionFormSheet from '../components/MentionFormSheet/MentionFormSheet';
 import { MAX_PERSON_TEXT } from '../people.constants';
 import { addPerson, withoutPerson } from '../people.utils';
 import type { EditorDraft } from './draft.hooks';
 import type { EditorInstance } from './instance.hooks';
+
+/** «Ana, Luis» → [«Ana», «Luis»], sin vacíos. */
+function splitNames(text: string): string[] {
+  return text
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
 
 type Deps = { draft: EditorDraft; instance: EditorInstance };
 
@@ -14,7 +25,12 @@ type Deps = { draft: EditorDraft; instance: EditorInstance };
 export function usePeopleActions({ draft, instance }: Deps) {
   const review = useReview();
   const overlay = useOverlay();
-  const everyone = () => Object.values(review.snapshot()?.reviewers ?? {});
+  const avatarOf = usePersonAvatar();
+  const everyone = () =>
+    Object.entries(review.snapshot()?.reviewers ?? {}).map(([id, person]) => ({
+      ...person,
+      id,
+    }));
 
   /**
    * Elegir entre las personas del espacio: quién responde por una iniciativa (una) o quiénes
@@ -22,20 +38,39 @@ export function usePeopleActions({ draft, instance }: Deps) {
    */
   async function pickPeople(field: 'owner' | 'attendees') {
     const single = field === 'owner';
-    const result = await overlay.sheet(PeopleSheet, {
+    const selection: SelectSelection = single ? 'single' : 'multiple';
+    const already = splitNames(draft.details()[field]);
+    const mentioned = single ? [] : [...new Set(Object.values(draft.people()))];
+    const items = namedPersonItems(everyone(), {
+      extra: already,
+      mentioned,
+      avatarOf,
+    });
+    // Sin participantes todavía, parten elegidas las personas de las que habla el documento.
+    const initial =
+      already.length > 0
+        ? already
+        : mentioned.filter((name) => items.some((item) => item.id === name));
+    const ids = await overlay.sheet(SelectSheet, {
       kicker: single ? 'Iniciativa' : 'Acta',
       title: single ? 'Responsable' : 'Participantes',
-      hint: single
+      description: single
         ? 'Elige a quien responde por esta iniciativa.'
         : 'Marca a quienes estuvieron en la reunión; las personas de las que habla el documento parten elegidas.',
-      single,
-      people: everyone(),
-      current: draft.details()[field],
-      mentioned: single ? [] : [...new Set(Object.values(draft.people()))],
+      items,
+      selection,
+      selected: single ? initial.slice(0, 1) : initial,
+      noneLabel: single ? 'Nadie' : undefined,
+      searchLabel: 'Buscar por nombre',
+      confirmLabel: 'Aplicar',
     });
-    if (result !== undefined) {
-      draft.setDetails((current) => ({ ...current, [field]: result }));
-    }
+    if (ids === undefined) return;
+    // En el orden de la lista, no en el de los toques.
+    const names = items
+      .filter((item) => ids.includes(item.id))
+      .map((item) => item.id)
+      .join(', ');
+    draft.setDetails((current) => ({ ...current, [field]: names }));
   }
 
   /**
@@ -49,7 +84,7 @@ export function usePeopleActions({ draft, instance }: Deps) {
     const selected =
       found && found.text.length <= MAX_PERSON_TEXT ? found : null;
     const end = editor.state.selection.to;
-    const result = await overlay.sheet(PersonSheet, {
+    const result = await overlay.sheet(MentionFormSheet, {
       people: everyone(),
       selected: selected?.text,
     });
@@ -69,7 +104,7 @@ export function usePeopleActions({ draft, instance }: Deps) {
 
   /** Tocar un nombre de persona del texto: cambiar a quién apunta o quitar la mención. */
   async function editPerson(key: string, name: string) {
-    const result = await overlay.sheet(PersonSheet, {
+    const result = await overlay.sheet(MentionFormSheet, {
       people: everyone(),
       current: name,
     });

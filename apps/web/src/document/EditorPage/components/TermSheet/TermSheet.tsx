@@ -13,7 +13,19 @@ export default function TermSheet(props: TermSheetProps) {
   const [term, setTerm] = createSignal(props.term);
   const [definition, setDefinition] = createSignal(props.definition);
   const [forms, setForms] = createSignal(props.forms);
-  const valid = () => term().trim() !== '' && definition().trim() !== '';
+  const [tried, setTried] = createSignal(false);
+  const missing = (value: string, message: string) =>
+    tried() && value.trim() === '' ? message : undefined;
+
+  function apply() {
+    setTried(true);
+    if (term().trim() === '' || definition().trim() === '') return;
+    props.close({
+      term: term().trim(),
+      definition: definition().trim(),
+      forms: forms(),
+    });
+  }
 
   return (
     <BottomSheet
@@ -28,7 +40,10 @@ export default function TermSheet(props: TermSheetProps) {
           title="Término"
           hint="«Aparece como» es cómo se escribe en el texto, en minúsculas y separado por comas (p. ej. veeduría, veedurías): esas palabras se enlazan solas a la definición. Vacío, no se enlaza."
         >
-          <FieldRow label="Término">
+          <FieldRow
+            label="Término"
+            error={missing(term(), 'Escribe el término.')}
+          >
             <input
               class={fieldStyles.input}
               value={term()}
@@ -36,7 +51,10 @@ export default function TermSheet(props: TermSheetProps) {
               onInput={(event) => setTerm(event.currentTarget.value)}
             />
           </FieldRow>
-          <FieldRow label="Definición">
+          <FieldRow
+            label="Definición"
+            error={missing(definition(), 'Escribe la definición.')}
+          >
             <textarea
               class={`${fieldStyles.input} ${styles.definition}`}
               rows={1}
@@ -68,18 +86,7 @@ export default function TermSheet(props: TermSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button
-            icon={CheckIcon}
-            variant="primary"
-            disabled={!valid()}
-            onClick={() =>
-              props.close({
-                term: term().trim(),
-                definition: definition().trim(),
-                forms: forms(),
-              })
-            }
-          >
+          <Button icon={CheckIcon} variant="primary" onClick={apply}>
             Aplicar
           </Button>
         </div>

@@ -27,6 +27,19 @@
   color: var(--danger);
 }
 
+/* Con `iconTone`, el ícono lleva su color; sin él, hereda el del texto. */
+.item[data-icon-tone="muted"] .icon {
+  color: var(--muted);
+}
+
+.item[data-icon-tone="ok"] .icon {
+  color: var(--ok);
+}
+
+.item[data-icon-tone="success"] .icon {
+  color: var(--success);
+}
+
 .icon {
   flex: none;
   width: 1.125em;

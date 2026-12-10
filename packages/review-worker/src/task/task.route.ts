@@ -147,7 +147,14 @@ export const tasksRoute = new Hono<AppEnv>()
         'Alguna etiqueta no existe.',
       ]);
     }
-    await updateTask(c.env.DB, task.id, patch, new Date().toISOString());
+    await updateTask(
+      c.env.DB,
+      task.id,
+      patch,
+      new Date().toISOString(),
+      reviewer.id,
+      task,
+    );
     return c.json(await findTask(c.env.DB, task.id));
   })
 
@@ -156,6 +163,6 @@ export const tasksRoute = new Hono<AppEnv>()
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task) return errorResponse(c, 'not_found');
     if (!canDeleteTask(reviewer, task)) return errorResponse(c, 'forbidden');
-    await deleteTask(c.env.DB, task.id);
+    await deleteTask(c.env.DB, task, reviewer.id, new Date().toISOString());
     return c.body(null, 204);
   });

@@ -3,10 +3,11 @@ import { BottomSheet, Button } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
-import { createSignal, For } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { sectionKicker } from '@/document/content/content.utils';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import styles from './SectionSheet.module.css';
 import type { SectionSheetProps } from './SectionSheet.types';
 
@@ -37,21 +38,22 @@ export default function SectionSheet(props: SectionSheetProps) {
           title="Ajustes"
           hint="La descripción es la línea que sale en la tarjeta de la sección. El número sale de la posición."
         >
-          <FieldRow label="Estado">
-            <select
-              class={fieldStyles.input}
-              value={status()}
-              onChange={(event) =>
-                setStatus(
-                  event.currentTarget.value as DocumentSection['status'],
-                )
-              }
-            >
-              <For each={STATUSES}>
-                {(item) => <option value={item.value}>{item.label}</option>}
-              </For>
-            </select>
-          </FieldRow>
+          <ItemSelectField
+            label="Estado"
+            kicker="Sección"
+            placeholder="Borrador"
+            selection="single"
+            items={STATUSES.map((item) => ({
+              id: item.value,
+              title: item.label,
+            }))}
+            value={[status()]}
+            onChange={(ids) =>
+              setStatus(
+                (ids[0] as DocumentSection['status'] | undefined) ?? status(),
+              )
+            }
+          />
           <FieldRow label="Descripción">
             <input
               class={fieldStyles.input}

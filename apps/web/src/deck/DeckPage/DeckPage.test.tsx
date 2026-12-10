@@ -262,8 +262,8 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
       if (!open) throw new Error('falta la opción de configuración');
       open.click();
       await wait(120);
-      const selects = [...document.querySelectorAll('dialog select')];
-      expect(selects).toHaveLength(2);
+      // Nada de <select> nativo: cada uno es una fila que abre una hoja.
+      expect(document.querySelectorAll('dialog select')).toHaveLength(0);
       const labels = [...document.querySelectorAll('dialog label > span')].map(
         (item) => item.textContent,
       );
