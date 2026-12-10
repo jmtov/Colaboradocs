@@ -1,5 +1,7 @@
 import type {
+  CatalogLabel,
   DocumentListItem,
+  LabelGroup,
   NewTask,
   Task,
   TaskPatch,
@@ -17,6 +19,12 @@ export type NewTaskSheetProps = SheetLayerProps<NewTask | TaskPatch> & {
   documents: DocumentListItem[];
   /** Solo admins asignan a otras personas; quien no, no ve el selector. */
   people: TaskPerson[];
+  /** Las etiquetas que se pueden elegir; sin ninguna, no se muestra el selector. */
+  labels: CatalogLabel[];
+  /** Sus grupos. */
+  groups: LabelGroup[];
+  /** Al editar: quien mira puede cambiar el estado (la tiene asignada o es admin). */
+  canSetStatus?: boolean;
   meId: string;
   /** El día de hoy (AAAA-MM-DD): la fecha no puede ser anterior. */
   today: string;

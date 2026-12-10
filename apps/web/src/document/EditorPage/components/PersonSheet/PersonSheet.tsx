@@ -7,6 +7,7 @@ import CloseIcon from 'lucide-solid/icons/x';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import SearchField from '@/shared/ui/SearchField/SearchField';
 import { MAX_PERSON_TEXT } from '../../people.constants';
 import styles from './PersonSheet.module.css';
 import type { PersonSheetProps } from './PersonSheet.types';
@@ -64,13 +65,10 @@ export default function PersonSheet(props: PersonSheetProps) {
             queda como está.
           </Show>
         </p>
-        <input
-          class={`${fieldStyles.input} ${styles.search}`}
-          type="search"
+        <SearchField
           value={query()}
-          placeholder="Buscar por nombre"
-          aria-label="Buscar por nombre"
-          onInput={(event) => setQuery(event.currentTarget.value)}
+          label="Buscar por nombre"
+          onInput={setQuery}
         />
         <ul class={styles.list}>
           <For

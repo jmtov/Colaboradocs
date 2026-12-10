@@ -1,12 +1,22 @@
+import type { Label } from '../review/label.types';
+import { labelIdsFrom } from '../review/label.utils';
 import { isIsoDate } from '../shared/date.utils';
-import { MAX_TASK_BATCH, MAX_TASK_TITLE_LENGTH } from './task.constants';
+import { parseDescription } from './description.utils';
+import {
+  MAX_TASK_BATCH,
+  MAX_TASK_TITLE_LENGTH,
+  TASK_STATUSES,
+} from './task.constants';
 import type {
   DueState,
   NewTask,
   Task,
   TaskGroup,
   TaskGroupKey,
+  TaskLabelGroup,
   TaskPatch,
+  TaskStatus,
+  TaskStatusGroup,
 } from './task.types';
 
 const DOCUMENT_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -31,6 +41,14 @@ function checkTitle(value: unknown, errors: string[]): string | undefined {
   return title;
 }
 
+/** La descripción validada (`null` si no hay texto), o `undefined` con el error anotado. */
+function checkDescription(value: unknown, errors: string[]) {
+  const parsed = parseDescription(value);
+  if (parsed.ok) return parsed.value;
+  errors.push(parsed.error);
+  return undefined;
+}
+
 function checkId(
   value: unknown,
   pattern: RegExp,
@@ -43,6 +61,10 @@ function checkId(
     return undefined;
   }
   return value;
+}
+
+export function isTaskStatus(value: unknown): value is TaskStatus {
+  return TASK_STATUSES.some((status) => status === value);
 }
 
 /** Valida y limpia lo que llega para crear una tarea. */
@@ -65,8 +87,21 @@ export function validateNewTask(input: unknown): TaskValidation<NewTask> {
   if (blockId && !documentId) {
     errors.push('Un bloque necesita su documento.');
   }
-  if (raw.assigneeId !== undefined && typeof raw.assigneeId !== 'string') {
+  if (
+    raw.assigneeId !== undefined &&
+    raw.assigneeId !== null &&
+    typeof raw.assigneeId !== 'string'
+  ) {
     errors.push('«assigneeId» no es válido.');
+  }
+  const labelIds =
+    raw.labelIds === undefined ? undefined : labelIdsFrom(raw.labelIds, errors);
+  const description =
+    raw.description === undefined
+      ? undefined
+      : checkDescription(raw.description, errors);
+  if (raw.status !== undefined && !isTaskStatus(raw.status)) {
+    errors.push('«status» tiene que ser todo, doing o done.');
   }
   if (errors.length > 0 || title === undefined || !isIsoDate(raw.dueDate)) {
     return { ok: false, errors };
@@ -76,11 +111,15 @@ export function validateNewTask(input: unknown): TaskValidation<NewTask> {
     value: {
       title,
       dueDate: raw.dueDate,
+      ...(raw.assigneeId === null ? { assigneeId: null } : {}),
       ...(typeof raw.assigneeId === 'string' && raw.assigneeId
         ? { assigneeId: raw.assigneeId }
         : {}),
       documentId: documentId ?? null,
       blockId: blockId ?? null,
+      ...(labelIds && labelIds.length > 0 ? { labelIds } : {}),
+      ...(description ? { description } : {}),
+      ...(isTaskStatus(raw.status) ? { status: raw.status } : {}),
     },
   };
 }
@@ -129,16 +168,35 @@ export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
     if (typeof raw.done === 'boolean') patch.done = raw.done;
     else errors.push('«done» tiene que ser verdadero o falso.');
   }
+  if (raw.status !== undefined) {
+    if (isTaskStatus(raw.status)) patch.status = raw.status;
+    else errors.push('«status» tiene que ser todo, doing o done.');
+  }
+  if (patch.done !== undefined && patch.status !== undefined) {
+    if ((patch.status === 'done') !== patch.done) {
+      errors.push('«done» y «status» no coinciden.');
+    }
+  }
+  if (raw.labelIds !== undefined) {
+    const labelIds = labelIdsFrom(raw.labelIds, errors);
+    if (labelIds !== undefined) patch.labelIds = labelIds;
+  }
   if (raw.title !== undefined) {
     const title = checkTitle(raw.title, errors);
     if (title !== undefined) patch.title = title;
+  }
+  if (raw.description !== undefined) {
+    const description = checkDescription(raw.description, errors);
+    if (description !== undefined) patch.description = description;
   }
   if (raw.dueDate !== undefined) {
     if (isIsoDate(raw.dueDate)) patch.dueDate = raw.dueDate;
     else errors.push('La fecha tiene que ser AAAA-MM-DD.');
   }
   if (raw.assigneeId !== undefined) {
-    if (typeof raw.assigneeId === 'string' && raw.assigneeId) {
+    if (raw.assigneeId === null) {
+      patch.assigneeId = null;
+    } else if (typeof raw.assigneeId === 'string' && raw.assigneeId) {
       patch.assigneeId = raw.assigneeId;
     } else {
       errors.push('«assigneeId» no es válido.');
@@ -162,6 +220,15 @@ export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
     errors.push('No hay nada que cambiar.');
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value: patch };
+}
+
+/** El estado al que lleva un cambio (`status`, o `done` como atajo), o `undefined` si no lo toca. */
+export function statusOfPatch(
+  patch: Pick<TaskPatch, 'done' | 'status'>,
+): TaskStatus | undefined {
+  if (patch.status !== undefined) return patch.status;
+  if (patch.done === undefined) return undefined;
+  return patch.done ? 'done' : 'todo';
 }
 
 /** Qué tan cerca está la tarea de su fecha, respecto de `today` (AAAA-MM-DD). */
@@ -201,11 +268,71 @@ const GROUP_OF: Record<DueState, TaskGroupKey> = {
 };
 const GROUP_ORDER: TaskGroupKey[] = ['overdue', 'week', 'later', 'done'];
 
-/** Las tareas ordenadas y repartidas en vencidas, de esta semana, más adelante y hechas (sin grupos vacíos). */
-export function groupTasks(tasks: Task[], today: string): TaskGroup[] {
+/** `keepEmpty`: devuelve también los grupos sin tareas (las columnas de un tablero se ven aunque estén vacías). */
+export type GroupOptions = {
+  keepEmpty?: boolean;
+  /** Solo al agrupar por estado: el orden de los grupos (por defecto, en curso, por hacer, hechas). */
+  order?: TaskStatus[];
+};
+
+/** Las tareas ordenadas y repartidas en vencidas, de esta semana, más adelante y hechas (sin grupos vacíos, salvo con `keepEmpty`). */
+export function groupTasks(
+  tasks: Task[],
+  today: string,
+  options: GroupOptions = {},
+): TaskGroup[] {
   const sorted = [...tasks].sort(compareTasks);
-  return GROUP_ORDER.map((key) => ({
+  const groups = GROUP_ORDER.map((key) => ({
     key,
     tasks: sorted.filter((task) => GROUP_OF[dueState(task, today)] === key),
-  })).filter((group) => group.tasks.length > 0);
+  }));
+  return options.keepEmpty
+    ? groups
+    : groups.filter((group) => group.tasks.length > 0);
+}
+
+const STATUS_ORDER: TaskStatus[] = ['doing', 'todo', 'done'];
+
+/** Las tareas repartidas por estado: en curso, por hacer y hechas (sin grupos vacíos), cada uno por fecha. */
+export function groupTasksByStatus(
+  tasks: Task[],
+  options: GroupOptions = {},
+): TaskStatusGroup[] {
+  const sorted = [...tasks].sort(compareTasks);
+  const groups = (options.order ?? STATUS_ORDER).map((status) => ({
+    status,
+    tasks: sorted.filter((task) => task.status === status),
+  }));
+  return options.keepEmpty
+    ? groups
+    : groups.filter((group) => group.tasks.length > 0);
+}
+
+/**
+ * Las tareas repartidas por etiqueta, en el orden de `order` (el catálogo); al final, las que no llevan ninguna.
+ * Una tarea con varias etiquetas sale en cada una. Sin grupos vacíos; dentro de cada uno, por fecha.
+ */
+export function groupTasksByLabel(
+  tasks: Task[],
+  order: Label[],
+  options: GroupOptions = {},
+): TaskLabelGroup[] {
+  const sorted = [...tasks].sort(compareTasks);
+  const groups: TaskLabelGroup[] = order.map((label) => ({
+    label,
+    tasks: sorted.filter((task) =>
+      task.labels.some((item) => item.id === label.id),
+    ),
+  }));
+  groups.push({
+    label: null,
+    // Una etiqueta que ya no está en el catálogo cuenta como ninguna: la tarea no se pierde.
+    tasks: sorted.filter(
+      (task) =>
+        !task.labels.some((item) => order.some((o) => o.id === item.id)),
+    ),
+  });
+  return options.keepEmpty
+    ? groups
+    : groups.filter((group) => group.tasks.length > 0);
 }

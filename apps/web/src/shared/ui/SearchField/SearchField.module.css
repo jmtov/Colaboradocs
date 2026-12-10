@@ -1,0 +1,49 @@
+/* Dos capas en una celda: el campo y la lupa encima, a la izquierda. */
+.search {
+  display: grid;
+  width: 100%;
+  color: var(--muted);
+}
+
+.search > * {
+  grid-area: 1 / 1;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- deja sitio a la lupa */
+  padding: var(--space-2) var(--space-4) var(--space-2) 2.5rem;
+  font: inherit;
+  /* Menos de 16px y iOS hace zoom al enfocar el campo. */
+  font-size: var(--font-size-md);
+  color: var(--fg);
+  background: var(--bg);
+  border: var(--border-w) solid var(--line);
+  outline: none;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.input:focus-visible {
+  outline: var(--border-w-strong) solid var(--fg);
+  outline-offset: 2px;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.icon {
+  align-self: center;
+  justify-self: start;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: var(--space-3);
+  pointer-events: none;
+}

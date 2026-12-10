@@ -25,13 +25,11 @@ export default function HomeShell(props: HomeShellProps) {
         </section>
         <HomeTabs
           tab={props.tab}
-          counts={props.counts}
           showDecks={
-            props.alwaysShowDecks ||
-            props.counts.decks > 0 ||
-            props.tab === 'decks'
+            props.alwaysShowDecks || props.hasDecks || props.tab === 'decks'
           }
         />
+        {props.sub}
         <div class={`${styles.inner} ${styles.content}`}>{props.children}</div>
       </main>
     </>

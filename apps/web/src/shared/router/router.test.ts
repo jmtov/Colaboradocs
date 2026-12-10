@@ -1,15 +1,20 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  adminPath,
   deckPath,
   documentPath,
   editPath,
+  legacyRedirect,
   navigate,
   pathname,
   resolveRoute,
+  search,
+  settingsPath,
   skipsPageTransition,
   slideFromSearch,
+  TASKS_PATH,
+  TASKS_TEAM_PATH,
+  tasksScopeFromSearch,
   withSlide,
 } from './router';
 
@@ -66,17 +71,35 @@ describe('resolveRoute', () => {
     });
   });
 
-  it('/accesos es la página de administración; /documentos ya no existe (todo se maneja en la home)', () => {
+  it('/configuracion es el perfil, con accesos y etiquetas debajo; /documentos ya no existe', () => {
     expect(resolveRoute('/documentos')).toEqual({ kind: 'missing' });
-    expect(resolveRoute('/accesos/')).toEqual({
-      kind: 'admin',
+    expect(resolveRoute('/configuracion')).toEqual({
+      kind: 'settings',
+      page: 'profile',
+    });
+    expect(resolveRoute('/configuracion/accesos/')).toEqual({
+      kind: 'settings',
       page: 'access',
     });
-    expect(adminPath('access')).toBe('/accesos');
+    expect(resolveRoute('/configuracion/etiquetas')).toEqual({
+      kind: 'settings',
+      page: 'labels',
+    });
+    expect(settingsPath('profile')).toBe('/configuracion');
+    expect(settingsPath('access')).toBe('/configuracion/accesos');
+    expect(settingsPath('labels')).toBe('/configuracion/etiquetas');
+  });
+
+  it('las rutas de antes llevan a las nuevas', () => {
+    expect(legacyRedirect('/accesos')).toBe('/configuracion/accesos');
+    expect(legacyRedirect('/etiquetas/')).toBe('/configuracion/etiquetas');
+    expect(legacyRedirect('/configuracion')).toBeUndefined();
+    expect(legacyRedirect('/accesos/otra')).toBeUndefined();
   });
 
   it('lo demás no existe', () => {
-    expect(resolveRoute('/accesos/otra')).toEqual({ kind: 'missing' });
+    expect(resolveRoute('/accesos')).toEqual({ kind: 'missing' });
+    expect(resolveRoute('/configuracion/otra')).toEqual({ kind: 'missing' });
     expect(resolveRoute('/otra/cosa')).toEqual({ kind: 'missing' });
     expect(resolveRoute('/d/')).toEqual({ kind: 'missing' });
     expect(resolveRoute('/d/%E0%A4%A')).toEqual({ kind: 'missing' });
@@ -131,5 +154,43 @@ describe('la slide en la URL', () => {
       kind: 'deck-edit',
       id: 'charla',
     });
+  });
+});
+
+describe('las tareas propias y las del equipo', () => {
+  it('son la misma ruta: el parámetro vista=equipo elige el equipo', () => {
+    expect(resolveRoute(TASKS_PATH)).toEqual({ kind: 'tasks' });
+    expect(tasksScopeFromSearch('')).toBe('mine');
+    expect(tasksScopeFromSearch('?vista=otra')).toBe('mine');
+    expect(tasksScopeFromSearch('?vista=equipo')).toBe('team');
+    expect(TASKS_TEAM_PATH).toBe('/tareas?vista=equipo');
+  });
+
+  it('navegar de /tareas a /tareas?vista=equipo cambia la búsqueda aunque la ruta sea la misma', () => {
+    navigate(TASKS_PATH);
+    expect(search()).toBe('');
+    navigate(TASKS_TEAM_PATH, { tab: true });
+    expect(pathname()).toBe('/tareas');
+    expect(search()).toBe('?vista=equipo');
+    navigate(TASKS_PATH, { tab: true });
+    expect(search()).toBe('');
+  });
+});
+
+describe('rutas de antes', () => {
+  it('entrar a /accesos o /etiquetas reemplaza la dirección por la nueva, sin dejar entrada en el historial', async () => {
+    const before = window.history.length;
+    window.history.replaceState(null, '', '/accesos?x=1');
+    vi.resetModules();
+    const fresh = await import('./router');
+    expect(window.location.pathname).toBe('/configuracion/accesos');
+    expect(window.location.search).toBe('?x=1');
+    expect(fresh.pathname()).toBe('/configuracion/accesos');
+    expect(window.history.length).toBe(before);
+
+    window.history.replaceState(null, '', '/etiquetas');
+    vi.resetModules();
+    await import('./router');
+    expect(window.location.pathname).toBe('/configuracion/etiquetas');
   });
 });

@@ -21,7 +21,7 @@ type Props = {
   isAdmin: boolean;
 };
 
-/** El tab de documentos: buscador, filtro por tipo, las tarjetas y, para admins, los archivados. */
+/** El tab de documentos: buscador, filtro por tipo y etiqueta, las tarjetas y, para admins, los archivados. */
 export default function DocumentsTab(props: Props) {
   const tab = useDocumentsTab(
     () => props.documents,
@@ -41,10 +41,10 @@ export default function DocumentsTab(props: Props) {
           placeholder="Buscar documentos"
           query={tab.query()}
           onQuery={tab.setQuery}
-          canFilter={tab.kinds().length > 1}
+          canFilter={tab.kinds().length > 1 || tab.labels().length > 0}
           onOpenFilters={() => void tab.openFilters()}
-          activeLabel={tab.kindTitle()}
-          onClear={() => tab.setKind(null)}
+          activeLabel={tab.activeLabel()}
+          onClear={tab.clearFilters}
         />
         <CardGrid>
           <For each={tab.visible()}>
@@ -54,9 +54,14 @@ export default function DocumentsTab(props: Props) {
                 meta={`${kindLabel(document)} · ${documentDate(document)}`}
                 title={document.title}
                 description={document.description}
+                labels={document.labels}
                 menu={
                   props.isAdmin ? (
-                    <DocumentMenu id={document.id} title={document.title} />
+                    <DocumentMenu
+                      id={document.id}
+                      title={document.title}
+                      labels={document.labels}
+                    />
                   ) : undefined
                 }
                 footer={

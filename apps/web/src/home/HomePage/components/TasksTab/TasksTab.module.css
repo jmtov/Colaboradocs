@@ -3,11 +3,49 @@
   gap: var(--list-gap);
 }
 
+/* Sin esto, las columnas más anchas que la pantalla ensanchan la página en vez de deslizarse. */
+.content > * {
+  min-width: 0;
+}
+
+/* Los grupos: en lista, uno bajo otro; en columnas, uno al lado del otro. */
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--list-gap);
+}
+
+/* `minmax(0, 1fr)`: la tarjeta no ensancha la columna por un texto que no se parte. */
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   /* Las filas se leen mejor angostas; la barra de arriba va a todo el ancho. */
   max-width: 780px;
+}
+
+/* Columnas: solo lectura. Cada grupo es una columna; si no caben, la fila se desliza de lado y
+   cada columna se detiene al borde (en el celular, una columna casi por pantalla asoma la siguiente). */
+.sections[data-layout="columns"] {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  /* Se sale hasta el borde de la pantalla (las tarjetas no se cortan en el margen) y el relleno y el
+     scroll-padding devuelven el margen al primer y último carril y al detenerse. */
+  padding: 0 var(--gutter-right) var(--space-3) var(--gutter-left);
+  margin-inline: calc(var(--gutter-left) * -1) calc(var(--gutter-right) * -1);
+  overflow-x: auto;
+  scroll-padding-inline: var(--gutter-left) var(--gutter-right);
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+
+.sections[data-layout="columns"] > .group {
+  flex: 1 0 min(85%, 24rem);
+  align-content: start;
+  min-width: 0;
+  max-width: none;
+  scroll-snap-align: start;
 }
 
 .groupTitle {
@@ -19,6 +57,11 @@
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.sections[data-layout="columns"] .groupTitle {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-w) solid var(--line);
 }
 
 .count {
@@ -52,4 +95,29 @@
   cursor: pointer;
   background: none;
   border: 0;
+}
+
+/* En el celular, «Nueva tarea» y «Filtros» quedan en ícono para que quepan junto al buscador. */
+@media (width <= 480px) {
+  .wide {
+    display: none;
+  }
+}
+
+/* En pantallas angostas cada columna es el 85%: un hueco al final deja que la última también se detenga al borde izquierdo (sin él quedaría pegada a la derecha, con la anterior asomando). */
+@media (width <= 640px) {
+  .sections[data-layout="columns"]::after {
+    flex: none;
+    width: calc(15% - var(--space-4));
+    content: "";
+  }
+}
+
+/* Una columna sin tareas se ve igual: el carril con su título y un aviso. */
+.emptyColumn {
+  padding: var(--space-4) 0;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--faint);
+  text-align: center;
 }

@@ -11,6 +11,8 @@ type Props = {
   kicker?: string;
   /** Título pequeño, para hojas cuyo contenido es lo importante. */
   compact?: boolean;
+  /** Crece hasta todo el alto de la pantalla (100 %) antes de hacer scroll: para hojas con formularios largos. */
+  tall?: boolean;
   onClose: () => void;
   children: JSX.Element;
 };
@@ -25,6 +27,7 @@ type Props = {
 export default function BottomSheet(props: Props) {
   const sheet = useBottomSheet({
     open: () => props.open,
+    tall: () => props.tall === true,
     onClose: () => props.onClose(),
   });
 
@@ -33,6 +36,7 @@ export default function BottomSheet(props: Props) {
     <dialog
       ref={sheet.setDialog}
       class={styles.sheet}
+      classList={{ [styles.tall]: props.tall }}
       aria-labelledby={sheet.titleId}
       onClick={sheet.onBackdropClick}
       onTransitionEnd={sheet.onTransitionEnd}

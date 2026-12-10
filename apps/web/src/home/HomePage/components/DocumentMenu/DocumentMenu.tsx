@@ -1,3 +1,4 @@
+import type { Label } from '@colaboradocs/review-core';
 import {
   Button,
   MenuConfirm,
@@ -7,6 +8,7 @@ import {
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
+import TagIcon from 'lucide-solid/icons/tag';
 import UploadIcon from 'lucide-solid/icons/upload';
 import { Show } from 'solid-js';
 import { useDocumentMenu } from './DocumentMenu.hooks';
@@ -14,11 +16,17 @@ import { useDocumentMenu } from './DocumentMenu.hooks';
 type Props = {
   id: string;
   title: string;
+  /** Las etiquetas que lleva ahora. */
+  labels: Label[];
 };
 
-/** Menú de un documento (solo admins): editarlo, reemplazar el archivo o archivarlo. */
+/** Menú de un documento (solo admins): editarlo, etiquetarlo, reemplazar el archivo o archivarlo. */
 export default function DocumentMenu(props: Props) {
-  const documentMenu = useDocumentMenu(() => props.id);
+  const documentMenu = useDocumentMenu(
+    () => props.id,
+    () => props.title,
+    () => props.labels,
+  );
 
   return (
     <>
@@ -45,6 +53,12 @@ export default function DocumentMenu(props: Props) {
                 label="Editar"
                 description="Abre el editor con el borrador"
                 onClick={documentMenu.edit}
+              />
+              <MenuItem
+                icon={TagIcon}
+                label="Etiquetas"
+                description="Elige de la lista del espacio"
+                onClick={documentMenu.editLabels}
               />
               <MenuItem
                 icon={UploadIcon}

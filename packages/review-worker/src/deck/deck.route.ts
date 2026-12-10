@@ -5,6 +5,7 @@ import {
   validateDeck,
   validateTheme,
 } from '@colaboradocs/deck-core';
+import { validateLabelIdsInput } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
 import {
   requireAdmin,
@@ -15,6 +16,7 @@ import {
   archiveDeck,
   base64ToBytes,
   bytesToBase64,
+  deckIsActive,
   discardDeckDraft,
   findDeck,
   findDeckDraft,
@@ -34,6 +36,11 @@ import {
 } from '@/deck/deck.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import {
+  labelsByItem,
+  missingLabelIds,
+  setItemLabels,
+} from '@/shared/label.queries';
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** Nombre de archivo de una fuente: sin carpetas. */
@@ -75,9 +82,16 @@ async function readFile(request: Request): Promise<StoredFile | null> {
 
 /** Presentaciones y sus temas: lectura para quien tenga PIN; escritura, solo admins. */
 export const decksRoute = new Hono<AppEnv>()
-  .get('/decks', requireReviewer, async (c) =>
-    c.json(await listDecks(c.env.DB)),
-  )
+  // `?label=<id>`: solo las que llevan esa etiqueta.
+  .get('/decks', requireReviewer, async (c) => {
+    const decks = await listDecks(c.env.DB);
+    const label = c.req.query('label');
+    return c.json(
+      label
+        ? decks.filter((item) => item.labels.some((l) => l.id === label))
+        : decks,
+    );
+  })
 
   .get('/decks/:id', requireReviewer, async (c) => {
     const id = c.req.param('id');
@@ -193,6 +207,24 @@ export const decksRoute = new Hono<AppEnv>()
       new Date().toISOString(),
     );
     return archived ? c.body(null, 204) : errorResponse(c, 'not_found');
+  })
+
+  // Las etiquetas de la presentación: la lista completa (vacía, las quita). Viven aparte del contenido.
+  .put('/admin/decks/:id/labels', async (c) => {
+    const id = c.req.param('id');
+    if (!(await deckIsActive(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    const checked = validateLabelIdsInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { labelIds } = checked.value;
+    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    await setItemLabels(c.env.DB, 'deck', id, labelIds);
+    return c.json((await labelsByItem(c.env.DB, 'deck', [id])).get(id) ?? []);
   })
 
   .get('/admin/decks/:id/draft', async (c) => {

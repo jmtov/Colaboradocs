@@ -122,6 +122,22 @@ export function describeDraftError(error: unknown): {
 }
 
 /** Mensaje para mostrar cuando falla una acción sobre una tarea. */
+/** Mensaje para mostrar cuando falla un cambio al catálogo de etiquetas o de grupos (`what` dice cuál). */
+export function describeLabelError(
+  error: unknown,
+  what: 'etiqueta' | 'grupo',
+): string {
+  if (error instanceof ApiRequestError) {
+    if (error.code === 'name_taken') {
+      return `Ya hay ${what === 'grupo' ? 'un grupo' : 'una etiqueta'} con ese nombre.`;
+    }
+    if (error.code === 'not_found') {
+      return `${what === 'grupo' ? 'Ese grupo' : 'Esa etiqueta'} ya no existe. Se actualizó la lista.`;
+    }
+  }
+  return describeTaskError(error);
+}
+
 export function describeTaskError(error: unknown): string {
   if (!(error instanceof ApiRequestError)) {
     return 'No se pudo completar la acción.';
@@ -133,6 +149,8 @@ export function describeTaskError(error: unknown): string {
       return 'No puedes hacer eso con esta tarea.';
     case 'not_found':
       return 'Esa tarea ya no existe. Se actualizó la lista.';
+    case 'name_taken':
+      return 'Ya hay una etiqueta con ese nombre.';
     case 'network':
       return 'Sin conexión con el servidor. Intenta de nuevo.';
     default:

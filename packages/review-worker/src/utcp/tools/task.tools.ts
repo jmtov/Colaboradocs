@@ -1,23 +1,41 @@
 import {
   MAX_TASK_BATCH,
   MAX_TASK_TITLE_LENGTH,
+  TASK_STATUSES,
 } from '@colaboradocs/review-core';
 import { inputs, string, tool } from '../tool.utils';
 import { DATE, OBJECT } from '../utcp.constants';
-import type { ToolEntry } from '../utcp.types';
+import type { JsonSchema, ToolEntry } from '../utcp.types';
 
-/** Tareas y las personas a quienes asignarlas. */
+/** Tareas, sus etiquetas y las personas a quienes asignarlas. */
 export function taskTools(api: string): ToolEntry[] {
-  const taskFields = {
+  const status = (description: string): JsonSchema => ({
+    type: 'string',
+    enum: [...TASK_STATUSES],
+    description,
+  });
+  const labelIds = (description: string): JsonSchema => ({
+    type: 'array',
+    items: { type: 'string' },
+    description,
+  });
+  const taskFields: Record<string, JsonSchema> = {
     title: string(
       `Qué hay que hacer (máx. ${MAX_TASK_TITLE_LENGTH} caracteres).`,
     ),
     dueDate: string(`Fecha límite. ${DATE}`),
-    assigneeId: string(
-      'Id de la persona a quien se asigna (ver list_people). Sin esto, queda para el agente.',
-    ),
+    assigneeId: {
+      type: ['string', 'null'],
+      description:
+        'Id de la persona a quien se asigna (ver list_people). Sin esto, queda para el agente; null la deja sin asignar (pendiente de que alguien la tome).',
+    },
     documentId: string('Id del documento del que cuelga (opcional).'),
     blockId: string('Id del bloque; solo con documentId (opcional).'),
+    description: string(
+      'Descripción en texto plano, opcional: párrafos separados por una línea en blanco; líneas que empiezan con «- » o «1. » son listas; «### Título» es una sección y «#### Título» una subsección (por ejemplo «### Criterio de aceptación»). Sin formato HTML.',
+    ),
+    labelIds: labelIds('Ids de etiquetas (ver list_labels); opcional, varias.'),
+    status: status('En qué va: todo (por hacer, por omisión), doing o done.'),
   };
   return [
     tool(
@@ -32,19 +50,34 @@ export function taskTools(api: string): ToolEntry[] {
       { url: `${api}/tasks/people`, http_method: 'GET' },
     ),
     tool(
+      'list_labels',
+      'tasks:own',
+      'Etiquetas del espacio: las mismas sirven a tareas, documentos y presentaciones. Solo los admins las crean y renombran; el agente elige entre ellas.',
+      ['tareas'],
+      {
+        inputs: inputs({}),
+        outputs: { type: 'array', items: OBJECT },
+      },
+      { url: `${api}/labels`, http_method: 'GET' },
+    ),
+    tool(
       'list_tasks',
       'tasks:own',
-      'Lista tareas. Con `scope: all`, las de todos; con `document`, las de ese documento.',
+      'Lista tareas. Con `scope: team`, las de todo el equipo (solo lectura); con `scope: all`, también las de todos; con `document`, las de ese documento. `label` y `status` filtran y se combinan con lo anterior.',
       ['tareas'],
       {
         inputs: inputs({
           scope: {
             type: 'string',
-            enum: ['mine', 'all'],
+            enum: ['mine', 'team', 'all'],
             description: 'Por omisión, las del agente.',
           },
           document: string(
             'Id de un documento: sus tareas, de todas las personas.',
+          ),
+          label: string('Id de una etiqueta: solo las tareas que la llevan.'),
+          status: string(
+            'Uno o varios estados separados por coma (todo, doing, done): `todo,doing` son las que siguen abiertas.',
           ),
         }),
         outputs: { type: 'array', items: OBJECT },
@@ -114,7 +147,7 @@ export function taskTools(api: string): ToolEntry[] {
     tool(
       'update_task',
       'tasks:own',
-      'Cambia el título, la fecha o el documento de una tarea que creó el agente, o marca hecha una que tiene asignada (`done` solo lo puede quien la tiene). Pasarla a otra persona es de admins.',
+      'Cambia el título, la fecha, el documento o las etiquetas de una tarea que creó el agente, o el estado (`status`, o `done`) de una que tiene asignada: el estado solo lo cambia quien la tiene. Pasarla a otra persona es de admins.',
       ['tareas'],
       {
         inputs: inputs(
@@ -126,10 +159,21 @@ export function taskTools(api: string): ToolEntry[] {
                 done: {
                   type: 'boolean',
                   description:
-                    'Marcar hecha o pendiente; solo si la tarea es del agente.',
+                    'Atajo de status: true es done y false es todo; solo si la tarea es del agente.',
                 },
-                title: taskFields.title,
-                dueDate: taskFields.dueDate,
+                status: status(
+                  'todo, doing o done; solo si la tarea es del agente. Con done tienen que coincidir.',
+                ),
+                labelIds: labelIds(
+                  'Las etiquetas que queda llevando (ver list_labels): la lista completa; vacía las quita todas.',
+                ),
+                title: taskFields.title as JsonSchema,
+                description: {
+                  type: ['string', 'null'],
+                  description:
+                    'La descripción en texto plano (mismo formato que al crear), o null para quitarla.',
+                },
+                dueDate: taskFields.dueDate as JsonSchema,
                 documentId: {
                   type: ['string', 'null'],
                   description:

@@ -1,14 +1,37 @@
 import { createSignal } from 'solid-js';
 
-/** Páginas de administración (solo admins). */
-export type AdminPageName = 'access';
+/** Las secciones de Configuración: el perfil es de todas las personas; accesos y etiquetas, solo de admins. */
+export type SettingsPageName = 'profile' | 'access' | 'labels';
 
-const ADMIN_PATHS: Record<AdminPageName, string> = {
-  access: '/accesos',
+const SETTINGS_PATHS: Record<SettingsPageName, string> = {
+  profile: '/configuracion',
+  access: '/configuracion/accesos',
+  labels: '/configuracion/etiquetas',
 };
+
+/** Rutas de antes de Configuración: se llevan a la nueva al entrar, para no romper enlaces guardados. */
+const LEGACY_PATHS: Record<string, string> = {
+  '/accesos': SETTINGS_PATHS.access,
+  '/etiquetas': SETTINGS_PATHS.labels,
+};
+
+/** A dónde lleva una ruta de antes (`/accesos`, `/etiquetas`); `undefined` si no es una de ellas. */
+export function legacyRedirect(pathname: string): string | undefined {
+  return LEGACY_PATHS[pathname.replace(/\/+$/, '') || '/'];
+}
 
 /** «Mis tareas»: las de quien entró, en todos los documentos. */
 export const TASKS_PATH = '/tareas';
+
+/** Las tareas de todo el equipo: la misma página con `?vista=equipo` (no es otra ruta). */
+export const TASKS_TEAM_PATH = `${TASKS_PATH}?vista=equipo`;
+
+/** De quién son las tareas que muestra `/tareas`: las propias (sin parámetro) o las del equipo. */
+export function tasksScopeFromSearch(search: string): 'mine' | 'team' {
+  return new URLSearchParams(search).get('vista') === 'equipo'
+    ? 'team'
+    : 'mine';
+}
 
 /** La lista de presentaciones: un tab de la home, junto a los documentos (`/`) y las tareas. */
 export const DECKS_PATH = '/presentaciones';
@@ -24,18 +47,19 @@ export type Route =
   | { kind: 'deck'; id: string }
   | { kind: 'deck-edit'; id: string }
   | { kind: 'tasks' }
-  | { kind: 'admin'; page: AdminPageName }
+  | { kind: 'settings'; page: SettingsPageName }
   | { kind: 'missing' };
 
-/** `/` es la home (los documentos), `/presentaciones` y `/tareas` sus otros dos tabs, `/d/<id>` un documento, `/d/<id>/editar` su editor, `/p/<id>` una presentación y `/p/<id>/editar` su editor y `/accesos` la administración. Lo demás no existe. */
+/** `/` es la home (los documentos), `/presentaciones` y `/tareas` sus otros dos tabs, `/d/<id>` un documento, `/d/<id>/editar` su editor, `/p/<id>` una presentación y `/p/<id>/editar` su editor y y `/configuracion` (con `/accesos` y `/etiquetas` debajo) la configuración. Lo demás no existe. */
 export function resolveRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return { kind: 'home' };
   if (path === TASKS_PATH) return { kind: 'tasks' };
   if (path === DECKS_PATH) return { kind: 'decks' };
-  for (const [page, adminPath] of Object.entries(ADMIN_PATHS)) {
-    if (path === adminPath)
-      return { kind: 'admin', page: page as AdminPageName };
+  for (const [page, settingsPath] of Object.entries(SETTINGS_PATHS)) {
+    if (path === settingsPath) {
+      return { kind: 'settings', page: page as SettingsPageName };
+    }
   }
   const deck = /^\/p\/([^/]+)(\/editar)?$/.exec(path);
   if (deck) {
@@ -67,8 +91,8 @@ export function slideFromSearch(search: string): number | undefined {
   return Number.isInteger(value) && value >= 1 ? value : undefined;
 }
 
-export function adminPath(page: AdminPageName): string {
-  return ADMIN_PATHS[page];
+export function settingsPath(page: SettingsPageName): string {
+  return SETTINGS_PATHS[page];
 }
 
 export function documentPath(id: string): string {
@@ -96,14 +120,26 @@ export function editPath(id: string): string {
  */
 export type NavigationKind = 'push' | 'replace' | 'tab' | 'pop';
 
+// Una ruta de antes se reemplaza (sin dejar entrada en el historial) por la nueva antes de leer la dirección.
+const legacy = legacyRedirect(window.location.pathname);
+if (legacy) {
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${legacy}${window.location.search}${window.location.hash}`,
+  );
+}
+
 const [pathname, setPathname] = createSignal(window.location.pathname);
+const [search, setSearch] = createSignal(window.location.search);
 const [navigationKind, setNavigationKind] = createSignal<NavigationKind>('pop');
 window.addEventListener('popstate', () => {
   setNavigationKind('pop');
   setPathname(window.location.pathname);
+  setSearch(window.location.search);
 });
 
-export { navigationKind, pathname };
+export { navigationKind, pathname, search };
 
 /** Si llegar así a la ruta se muestra sin la transición de página: las redirecciones y el cambio de tab. */
 export function skipsPageTransition(kind: NavigationKind): boolean {
@@ -128,9 +164,10 @@ export function navigate(
   to: string,
   options: { replace?: boolean; tab?: boolean } = {},
 ) {
-  if (to === window.location.pathname) return;
+  if (to === window.location.pathname + window.location.search) return;
   if (options.replace) window.history.replaceState(null, '', to);
   else window.history.pushState(null, '', to);
   setNavigationKind(navigationKindOf(options));
   setPathname(window.location.pathname);
+  setSearch(window.location.search);
 }

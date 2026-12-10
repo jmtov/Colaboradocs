@@ -35,6 +35,36 @@ describe('roles', () => {
   });
 });
 
+describe('etiquetas de tareas', () => {
+  it('solo un admin administra las etiquetas: el agente y la persona no', () => {
+    expect(can(admin, 'labels:admin')).toBe(true);
+    expect(can(agent, 'labels:admin')).toBe(false);
+    expect(can(person, 'labels:admin')).toBe(false);
+  });
+
+  it('la ruta de crear, renombrar y borrar exige labels:admin', () => {
+    expect(permissionForAdminRoute('POST', '/api/admin/labels')).toBe(
+      'labels:admin',
+    );
+    expect(permissionForAdminRoute('PATCH', '/api/admin/labels/l1')).toBe(
+      'labels:admin',
+    );
+    expect(permissionForAdminRoute('DELETE', '/api/admin/labels/l1')).toBe(
+      'labels:admin',
+    );
+    expect(canUseAdminRoute(agent, 'POST', '/api/admin/labels')).toBe(false);
+  });
+
+  it('los grupos de etiquetas piden el mismo permiso', () => {
+    expect(permissionForAdminRoute('POST', '/api/admin/label-groups')).toBe(
+      'labels:admin',
+    );
+    expect(
+      permissionForAdminRoute('DELETE', '/api/admin/label-groups/g1'),
+    ).toBe('labels:admin');
+  });
+});
+
 describe('permissionForAdminRoute', () => {
   it('distingue leer o guardar un borrador de descartarlo y de publicar', () => {
     const draft = '/api/admin/documents/x/draft';

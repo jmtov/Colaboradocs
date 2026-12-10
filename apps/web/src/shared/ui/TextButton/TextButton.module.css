@@ -1,0 +1,47 @@
+.button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.button:focus-visible {
+  outline: var(--border-w-strong) solid var(--fg);
+  outline-offset: 2px;
+}
+
+/* La línea es un fondo de 1px en el texto en línea (no en el botón): sale una por renglón y crece de 0 a
+   todo el ancho al pasar el cursor o enfocar. */
+.text {
+  background:
+    linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 1px;
+  box-decoration-break: clone;
+}
+
+/* Con línea fija: una gris debajo y la fuerte crece encima. */
+.resting .text {
+  background:
+    linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 1px,
+    linear-gradient(var(--line), var(--line)) no-repeat 0 100% / 100% 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .text {
+    transition: background-size var(--duration-base) var(--ease-out);
+  }
+}
+
+.button:hover .text,
+.button:focus-visible .text {
+  background-size: 100% 1px;
+}
+
+.resting:hover .text,
+.resting:focus-visible .text {
+  background-size:
+    100% 1px,
+    100% 1px;
+}

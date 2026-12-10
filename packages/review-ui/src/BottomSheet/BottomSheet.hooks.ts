@@ -12,6 +12,8 @@ const CLOSE_GRACE_MS = 80;
 
 type BottomSheetOptions = {
   open: () => boolean;
+  /** Puede crecer hasta todo el alto visible (por omisión, 80 % o 90 % si hay teclado). */
+  tall?: () => boolean;
   onClose: () => void;
 };
 
@@ -122,8 +124,11 @@ export function useBottomSheet(options: BottomSheetOptions) {
         transform: window.getComputedStyle(dialog).transform,
         visibleBottom,
       });
+      const tall = options.tall?.() === true;
       const maxHeight = Math.round(
-        Math.min(window.innerHeight * 0.8, viewport.height * 0.9),
+        tall
+          ? Math.min(window.innerHeight, viewport.height)
+          : Math.min(window.innerHeight * 0.8, viewport.height * 0.9),
       );
       dialog.style.setProperty('--sheet-shift', `${shift}px`);
       dialog.style.setProperty('--sheet-max-height', `${maxHeight}px`);

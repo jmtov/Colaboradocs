@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import {
+  canDeleteTask,
+  canManageTask,
+  canSeeTask,
+} from './task.permissions.utils';
+import type { Task } from './task.types';
+
+const ana = { id: 'ana', isAdmin: false, isAgent: false };
+const luis = { id: 'luis', isAdmin: false, isAgent: false };
+const admin = { id: 'adm', isAdmin: true, isAgent: false };
+
+/** Creada por Ana y asignada a Luis. */
+const task: Task = {
+  id: 't',
+  title: 'Algo',
+  documentId: null,
+  documentTitle: null,
+  blockId: null,
+  assigneeId: 'luis',
+  assigneeName: 'Luis',
+  assigneeMunicipality: null,
+  assigneeAvatarAt: null,
+  dueDate: '2026-11-25',
+  doneAt: null,
+  status: 'todo',
+  description: null,
+  descriptionText: '',
+  labels: [],
+  createdById: 'ana',
+  createdByName: 'Ana',
+  createdAt: '2026-11-19T10:00:00.000Z',
+};
+
+describe('canSeeTask', () => {
+  it('hoy todas las personas ven todas las tareas', () => {
+    for (const viewer of [ana, luis, admin]) {
+      expect(canSeeTask(viewer, task)).toBe(true);
+    }
+  });
+});
+
+describe('canManageTask', () => {
+  it('el estado, o done, lo cambia quien la tiene; quien la creó no', () => {
+    expect(canManageTask(luis, task, { status: 'doing' })).toBe(true);
+    expect(canManageTask(luis, task, { done: true })).toBe(true);
+    expect(canManageTask(ana, task, { status: 'doing' })).toBe(false);
+    expect(canManageTask(ana, task, { done: true })).toBe(false);
+  });
+
+  it('título, fecha, documento, bloque y etiqueta, quien la creó; quien la tiene no', () => {
+    for (const patch of [
+      { title: 'Otro' },
+      { dueDate: '2026-12-01' },
+      { documentId: 'doc' },
+      { blockId: 'b' },
+      { labelIds: ['lbl'] },
+      { labelIds: [] },
+    ]) {
+      expect(canManageTask(ana, task, patch)).toBe(true);
+      expect(canManageTask(luis, task, patch)).toBe(false);
+    }
+  });
+
+  it('pasarla a otra persona es solo de un admin', () => {
+    expect(canManageTask(ana, task, { assigneeId: 'ana' })).toBe(false);
+    expect(canManageTask(luis, task, { assigneeId: 'ana' })).toBe(false);
+    expect(canManageTask(admin, task, { assigneeId: 'ana' })).toBe(true);
+  });
+
+  it('un admin cambia lo que sea; una persona ajena, nada', () => {
+    expect(canManageTask(admin, task, { status: 'done', title: 'x' })).toBe(
+      true,
+    );
+    const other = { id: 'otra', isAdmin: false, isAgent: false };
+    expect(canManageTask(other, task, { status: 'doing' })).toBe(false);
+    expect(canManageTask(other, task, { title: 'x' })).toBe(false);
+  });
+});
+
+describe('canDeleteTask', () => {
+  it('quien la creó o un admin', () => {
+    expect(canDeleteTask(ana, task)).toBe(true);
+    expect(canDeleteTask(admin, task)).toBe(true);
+    expect(canDeleteTask(luis, task)).toBe(false);
+  });
+});
+
+describe('descripción', () => {
+  it('la edita quien creó la tarea o un admin; quien solo la tiene asignada, no', () => {
+    const patch = { description: null };
+    expect(canManageTask(ana, task, patch)).toBe(true);
+    expect(canManageTask(admin, task, patch)).toBe(true);
+    expect(canManageTask(luis, task, patch)).toBe(false);
+  });
+});
+
+describe('tarea sin asignado', () => {
+  const nobody: Task = { ...task, assigneeId: null, assigneeName: null };
+
+  it('el estado lo cambia quien la creó o un admin, no cualquiera ni quien tuvo otra', () => {
+    expect(canManageTask(ana, nobody, { done: true })).toBe(true);
+    expect(canManageTask(admin, nobody, { status: 'doing' })).toBe(true);
+    expect(canManageTask(luis, nobody, { done: true })).toBe(false);
+  });
+
+  it('dejar a alguien sin tarea (assigneeId null) es de admins', () => {
+    expect(canManageTask(ana, task, { assigneeId: null })).toBe(false);
+    expect(canManageTask(admin, task, { assigneeId: null })).toBe(true);
+  });
+});

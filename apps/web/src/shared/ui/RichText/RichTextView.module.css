@@ -1,0 +1,30 @@
+.view {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.view p {
+  margin: 0 0 var(--space-2);
+}
+
+.view ul,
+.view ol {
+  padding-inline-start: var(--space-5);
+  margin: 0 0 var(--space-2);
+}
+
+.view a {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.view h3,
+.view h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.view h4 {
+  color: var(--muted);
+}

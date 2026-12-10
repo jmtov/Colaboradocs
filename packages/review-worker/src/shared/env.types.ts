@@ -8,6 +8,8 @@ export type Bindings = {
 
 export type Variables = {
   reviewer: Reviewer;
+  /** El dispositivo del token con el que se pidió. */
+  deviceId: string;
 };
 
 export type AppEnv = {

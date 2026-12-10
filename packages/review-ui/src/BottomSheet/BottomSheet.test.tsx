@@ -246,4 +246,42 @@ describe('BottomSheet: al salir deja de ser modal (la página responde mientras 
     expect(dialog.open).toBe(true);
     expect(dialog.dataset.state).toBe('open');
   });
+
+  it('con `tall` la altura máxima sube a todo el alto visible; sin `tall` queda en 80 % (90 % con teclado)', async () => {
+    const viewport = {
+      height: 600,
+      offsetTop: 0,
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    vi.stubGlobal('visualViewport', viewport);
+    Object.defineProperty(window, 'visualViewport', {
+      value: viewport,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      value: 600,
+      configurable: true,
+    });
+    const maxOf = async (tall: boolean) => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      disposers.push(
+        render(
+          () => (
+            <BottomSheet open title="Hoja" tall={tall} onClose={() => {}}>
+              <p>x</p>
+            </BottomSheet>
+          ),
+          host,
+        ),
+      );
+      await wait(20);
+      return (
+        host.querySelector('dialog') as HTMLDialogElement
+      ).style.getPropertyValue('--sheet-max-height');
+    };
+    expect(await maxOf(false)).toBe('480px');
+    expect(await maxOf(true)).toBe('600px');
+  });
 });

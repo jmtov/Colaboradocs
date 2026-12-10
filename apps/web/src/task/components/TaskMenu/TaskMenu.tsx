@@ -1,3 +1,4 @@
+import type { TaskStatus } from '@colaboradocs/review-core';
 import {
   Button,
   MenuConfirm,
@@ -6,7 +7,9 @@ import {
 } from '@colaboradocs/review-ui';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
+import PlayIcon from 'lucide-solid/icons/play';
 import TrashIcon from 'lucide-solid/icons/trash';
+import UndoIcon from 'lucide-solid/icons/undo-2';
 import { Show } from 'solid-js';
 import { useTaskMenu } from './TaskMenu.hooks';
 
@@ -17,9 +20,13 @@ type Props = {
   onEdit?: () => void;
   /** Sin esto no hay «Eliminar». */
   onDelete?: () => void;
+  /** El estado de la tarea, para ofrecer el paso siguiente (por hacer ⇄ en curso). */
+  status?: TaskStatus;
+  /** Sin esto no hay cambio de estado en el menú (la marca de hecha va aparte, en la fila). */
+  onSetStatus?: (status: TaskStatus) => void;
 };
 
-/** Menú de una tarea: editarla o eliminarla (con confirmación). */
+/** Menú de una tarea: pasarla a en curso, editarla o eliminarla (con confirmación). */
 export default function TaskMenu(props: Props) {
   const menu = useTaskMenu(() => props);
 
@@ -44,11 +51,25 @@ export default function TaskMenu(props: Props) {
           when={menu.confirming()}
           fallback={
             <>
+              <Show when={props.onSetStatus && props.status === 'todo'}>
+                <MenuItem
+                  icon={PlayIcon}
+                  label="Pasar a en curso"
+                  onClick={() => menu.setStatus('doing')}
+                />
+              </Show>
+              <Show when={props.onSetStatus && props.status === 'doing'}>
+                <MenuItem
+                  icon={UndoIcon}
+                  label="Volver a por hacer"
+                  onClick={() => menu.setStatus('todo')}
+                />
+              </Show>
               <Show when={props.onEdit}>
                 <MenuItem
                   icon={PencilIcon}
                   label="Editar"
-                  description="Cambia el título, la fecha o la persona"
+                  description="Cambia el título, la fecha, la etiqueta o la persona"
                   onClick={menu.edit}
                 />
               </Show>

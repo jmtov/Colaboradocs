@@ -1,3 +1,9 @@
+import type { Label } from '../review/label.types';
+import type { RichDoc } from './description.types';
+
+/** En qué va una tarea: por hacer, en curso o hecha. */
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
 /** Una tarea asignada a una persona, con fecha límite; puede colgar de un documento y de un bloque. */
 export type Task = {
   id: string;
@@ -6,13 +12,23 @@ export type Task = {
   /** El título del documento, para mostrarlo sin pedirlo aparte; null si no cuelga de uno. */
   documentTitle: string | null;
   blockId: string | null;
-  assigneeId: string;
-  assigneeName: string;
+  /** Quién la tiene; null si no tiene a nadie (una tarea sin asignar: pendiente de que alguien la tome). */
+  assigneeId: string | null;
+  assigneeName: string | null;
   assigneeMunicipality: string | null;
+  /** Cuándo cambió la imagen de perfil de quien la tiene (sirve de versión para la caché); null si no tiene imagen o no hay asignado. */
+  assigneeAvatarAt: string | null;
   /** AAAA-MM-DD: un día, sin hora ni zona. */
   dueDate: string;
-  /** Cuándo se marcó hecha; null mientras está pendiente. */
+  /** Cuándo se marcó hecha; null mientras no lo está. Va con `status`: `done` ⇔ hay fecha. */
   doneAt: string | null;
+  status: TaskStatus;
+  /** La descripción (JSON de TipTap básico); null si no tiene. */
+  description: RichDoc | null;
+  /** La descripción en texto plano, derivada: para buscar, para la fila y para el agente. Vacío si no tiene. */
+  descriptionText: string;
+  /** Sus etiquetas, por nombre; vacío si no tiene. */
+  labels: Label[];
   createdById: string;
   createdByName: string;
   createdAt: string;
@@ -21,19 +37,32 @@ export type Task = {
 export type NewTask = {
   title: string;
   dueDate: string;
-  /** A quién se asigna; sin esto, a quien la crea. Asignar a otra persona es de admins. */
-  assigneeId?: string;
+  /** A quién se asigna; sin esto, a quien la crea; `null`, a nadie. Asignar a otra persona, o a nadie, es de admins. */
+  assigneeId?: string | null;
   documentId?: string | null;
   /** Solo con `documentId`. */
   blockId?: string | null;
+  /** Etiquetas de la lista; sin esto, la tarea no lleva. */
+  labelIds?: string[];
+  /** Ya validada (ver `parseDescription`); sin esto o `null`, sin descripción. */
+  description?: RichDoc | null;
+  /** Sin esto, `todo`. */
+  status?: TaskStatus;
 };
 
 /** Cambios sobre una tarea; lo que no viene no se toca. */
 export type TaskPatch = {
+  /** Atajo de `status`: `true` es `done` y `false` es `todo`. Con `status` tienen que coincidir. */
   done?: boolean;
+  status?: TaskStatus;
+  /** Las etiquetas que queda llevando (la lista completa; vacía las quita todas). */
+  labelIds?: string[];
   title?: string;
+  /** La descripción nueva, o `null` para quitarla. */
+  description?: RichDoc | null;
   dueDate?: string;
-  assigneeId?: string;
+  /** Pasarla a otra persona, o `null` para dejarla sin asignar. Solo admins. */
+  assigneeId?: string | null;
   /** Asociarla a un documento, o `null` para soltarla. Al cambiar de documento se suelta el bloque. */
   documentId?: string | null;
   /** Colgarla de un bloque del documento (el de la tarea o el que viene en el mismo cambio), o `null`. */
@@ -51,6 +80,12 @@ export type TaskPerson = {
 export type TaskGroupKey = 'overdue' | 'week' | 'later' | 'done';
 
 export type TaskGroup = { key: TaskGroupKey; tasks: Task[] };
+
+/** Las tareas de un estado, para la vista «por estado». */
+export type TaskStatusGroup = { status: TaskStatus; tasks: Task[] };
+
+/** Las tareas de una etiqueta (o, con `label: null`, las que no tienen), para agrupar por etiqueta. */
+export type TaskLabelGroup = { label: Label | null; tasks: Task[] };
 
 /** Qué tan cerca está una tarea de su fecha, para ordenarla y colorearla. */
 export type DueState = 'done' | 'overdue' | 'today' | 'soon' | 'later';

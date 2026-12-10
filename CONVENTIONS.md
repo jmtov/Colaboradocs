@@ -1,6 +1,6 @@
 # Convenciones de este repo
 
-La organización del código sigue las convenciones generales (`_code-conventions.md`: «Structure of a project» y «Mover o partir código»). Aquí va solo lo propio de este repo; si algo difiere, gana esto. Qué hace cada carpeta está en el README de cada app o paquete.
+La organización del código sigue las convenciones generales (`_code-conventions.md`: «Structure of a project» y «Mover o partir código»). Aquí va solo lo propio de este repo; si algo difiere, gana esto. Qué hace cada carpeta está en el README de cada app o paquete. Las reglas de interfaz (listados, formularios) están en [DESIGN.md](DESIGN.md).
 
 ## Capas
 
@@ -8,7 +8,7 @@ Las dependencias van en un solo sentido:
 
 | Dónde | Capas |
 |---|---|
-| `apps/web` | `app → home, admin → document, deck → task → shared`. `deck` puede usar `task`; `document` y `deck` no se importan entre sí. |
+| `apps/web` | `app → home, settings → document, deck → task → shared`. `deck` puede usar `task`; `document` y `deck` no se importan entre sí. |
 | `review-worker` | `index → utcp, deck, task, review, space → document → access → shared` |
 | `review-core` | `document`, `access`, `task → review, shared`. Entre `document`, `access` y `task`, nada. |
 

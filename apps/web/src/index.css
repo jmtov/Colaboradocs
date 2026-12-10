@@ -55,6 +55,8 @@
      de los tabs y la barra, entre la barra y su resumen, y entre el resumen (o la barra) y la lista.
   */
   --list-gap: var(--space-4);
+  /* Ancho mínimo de un tab que lo pide (`roomy`): cabe «Equipo» sin quedar apretado. */
+  --tab-min-width: 7.5rem;
 
   /* Color del tema.
      Estos cambian con el tema claro y oscuro (se redefinen más abajo). Un componente no escribe un color:

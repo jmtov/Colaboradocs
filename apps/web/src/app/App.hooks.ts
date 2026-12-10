@@ -4,7 +4,7 @@ import {
   fetchSpace,
   useReview,
 } from '@colaboradocs/review-ui';
-import { createEffect, createMemo, createResource } from 'solid-js';
+import { createEffect, createMemo, createResource, on } from 'solid-js';
 import { createPageTransition } from '@/shared/router/pageTransition';
 import {
   documentPath,
@@ -41,6 +41,10 @@ export function useHomeRoute(tab: () => HomeTab) {
   // Sin presentaciones que mostrar; si falla la lista (un servidor sin decks), es como no tener.
   const [decks, { refetch: refetchDecks }] = createResource(() =>
     review.fetchDecks().catch(() => []),
+  );
+  // Un renombre o un borrado de etiquetas toca las presentaciones que las llevaban.
+  createEffect(
+    on(review.labels.revision, () => void refetchDecks(), { defer: true }),
   );
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
@@ -128,9 +132,9 @@ export function useApp() {
     return current.kind === 'deck-edit' ? current.id : undefined;
   };
 
-  const adminPage = () => {
+  const settingsPage = () => {
     const current = route();
-    return current.kind === 'admin' ? current.page : undefined;
+    return current.kind === 'settings' ? current.page : undefined;
   };
 
   return {
@@ -144,7 +148,7 @@ export function useApp() {
     editId,
     deckId,
     deckEditId,
-    adminPage,
+    settingsPage,
     homeTab,
   };
 }

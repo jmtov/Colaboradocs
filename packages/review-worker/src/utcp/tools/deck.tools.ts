@@ -8,9 +8,16 @@ export function deckTools(api: string): ToolEntry[] {
     tool(
       'list_decks',
       'decks:read',
-      'Presentaciones (no archivadas), con su tema y si tienen borrador.',
+      'Presentaciones (no archivadas), con su tema, si tienen borrador y sus `labels` (ver list_labels). Con `label`, solo las que llevan esa etiqueta.',
       ['presentaciones'],
-      { inputs: inputs({}), outputs: { type: 'array', items: OBJECT } },
+      {
+        inputs: inputs({
+          label: string(
+            'Id de una etiqueta: solo las presentaciones que la llevan.',
+          ),
+        }),
+        outputs: { type: 'array', items: OBJECT },
+      },
       { url: `${api}/decks`, http_method: 'GET' },
     ),
     tool(

@@ -1,3 +1,4 @@
+import type { Label } from '@colaboradocs/review-core';
 import {
   openAfterMenuCloses,
   toggleMenuBelow,
@@ -7,12 +8,17 @@ import {
 import { createSignal } from 'solid-js';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { editPath, navigate } from '@/shared/router/router';
+import LabelsSheet from '@/shared/ui/LabelsSheet/LabelsSheet';
 
 /**
  * Estado y acciones del menú de un documento. `id` llega como accessor porque
  * se lee al pulsar, no al crear. Las refs las asigna el .tsx.
  */
-export function useDocumentMenu(id: () => string) {
+export function useDocumentMenu(
+  id: () => string,
+  title: () => string,
+  labels: () => Label[],
+) {
   const review = useReview();
   const overlay = useOverlay();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
@@ -40,6 +46,27 @@ export function useDocumentMenu(id: () => string) {
     );
   }
 
+  async function chooseLabels() {
+    if (review.labels.labels().length === 0) await review.labels.load();
+    const ids = await overlay.sheet(LabelsSheet, {
+      kicker: 'Documentos',
+      subject: title(),
+      labels: review.labels.labels(),
+      groups: review.labels.groups(),
+      current: labels().map((label) => label.id),
+    });
+    if (!ids) return;
+    try {
+      await review.putDocumentLabels(id(), ids);
+    } catch {
+      review.flash('No se pudieron guardar las etiquetas.');
+    }
+  }
+
+  function editLabels() {
+    openAfterMenuCloses(refs.menu, () => void chooseLabels());
+  }
+
   function askArchive() {
     setConfirming(true);
   }
@@ -65,6 +92,7 @@ export function useDocumentMenu(id: () => string) {
     onToggle,
     edit,
     replace,
+    editLabels,
     askArchive,
     cancelArchive,
     archive,

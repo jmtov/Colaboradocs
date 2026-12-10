@@ -1,19 +1,22 @@
 import type { ApiError, ApiErrorCode } from '@colaboradocs/review-core';
 import type { Context } from 'hono';
 
-const STATUS_BY_CODE: Record<ApiErrorCode, 400 | 401 | 403 | 404 | 409 | 429> =
-  {
-    invalid_pin: 401,
-    device_limit: 403,
-    too_many_attempts: 429,
-    unauthorized: 401,
-    forbidden: 403,
-    not_found: 404,
-    name_taken: 409,
-    conflict: 409,
-    draft_stale: 409,
-    invalid_request: 400,
-  };
+const STATUS_BY_CODE: Record<
+  ApiErrorCode,
+  400 | 401 | 403 | 404 | 409 | 413 | 429
+> = {
+  invalid_pin: 401,
+  device_limit: 403,
+  too_many_attempts: 429,
+  unauthorized: 401,
+  forbidden: 403,
+  not_found: 404,
+  name_taken: 409,
+  conflict: 409,
+  draft_stale: 409,
+  invalid_request: 400,
+  too_large: 413,
+};
 
 export function errorResponse(
   c: Context,

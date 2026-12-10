@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requireAdminAccess, requireReviewer } from './access/auth.middleware';
 import { loginRoute } from './access/login.route';
+import { meRoute } from './access/me.route';
 import { reviewersRoute } from './access/reviewers.route';
 import { decksRoute } from './deck/deck.route';
 import { documentAdminRoute } from './document/admin.route';
@@ -8,6 +9,7 @@ import { requireDocumentId } from './document/document.middleware';
 import { documentRoute } from './document/document.route';
 import { reviewRoute } from './review/review.route';
 import type { AppEnv } from './shared/env.types';
+import { labelsRoute } from './space/label.route';
 import { spaceRoute } from './space/space.route';
 import { tasksRoute } from './task/task.route';
 import { utcpRoute } from './utcp/utcp.route';
@@ -24,10 +26,12 @@ app.route('/', loginRoute);
 app.route('/', documentRoute);
 app.route('/', reviewRoute);
 app.route('/', reviewersRoute);
+app.route('/', meRoute);
 app.route('/', documentAdminRoute);
 app.route('/', spaceRoute);
 app.route('/', decksRoute);
 app.route('/', tasksRoute);
+app.route('/', labelsRoute);
 app.route('/', utcpRoute);
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

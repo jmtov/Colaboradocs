@@ -5,11 +5,13 @@ export type HomeShellProps = {
   /** Nombre del espacio: va en la barra y de título. */
   name: string;
   tab: HomeTab;
-  /** Cuántos hay de cada cosa, en el tab. `tasks` es null mientras no cargan. */
-  counts: { documents: number; decks: number; tasks: number | null };
+  /** Hay presentaciones: el tab aparece. */
+  hasDecks: boolean;
   /** Muestra el tab de presentaciones aunque no haya ninguna (admins, que pueden crear). */
   alwaysShowDecks: boolean;
   /** Se perdió la conexión: se avisa junto a la cuenta. */
   offline: boolean;
+  /** Algo bajo los tabs, a ancho completo (las subpestañas de un tab). */
+  sub?: JSX.Element;
   children: JSX.Element;
 };

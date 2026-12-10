@@ -2,7 +2,7 @@ import { BottomSheet, Button } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For } from 'solid-js';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import SearchField from '@/shared/ui/SearchField/SearchField';
 import { useDocumentPickerSheet } from './DocumentPickerSheet.hooks';
 import styles from './DocumentPickerSheet.module.css';
 import type { DocumentPickerSheetProps } from './DocumentPickerSheet.types';
@@ -24,13 +24,10 @@ export default function DocumentPickerSheet(props: DocumentPickerSheetProps) {
           Marca los documentos de los que quieres ver tareas. {sheet.count()}{' '}
           {sheet.count() === 1 ? 'elegido' : 'elegidos'}.
         </p>
-        <input
-          class={`${fieldStyles.input} ${styles.search}`}
-          type="search"
+        <SearchField
           value={sheet.query()}
-          placeholder="Buscar documentos"
-          aria-label="Buscar documentos"
-          onInput={(event) => sheet.setQuery(event.currentTarget.value)}
+          label="Buscar documentos"
+          onInput={sheet.setQuery}
         />
         <ul class={styles.list}>
           <For

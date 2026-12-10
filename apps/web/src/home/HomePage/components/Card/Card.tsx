@@ -1,5 +1,7 @@
+import type { Label } from '@colaboradocs/review-core';
 import { type JSX, Show } from 'solid-js';
 import Link from '@/shared/router/Link';
+import LabelTags from '@/shared/ui/LabelTags/LabelTags';
 import styles from './Card.module.css';
 
 type Props = {
@@ -8,6 +10,8 @@ type Props = {
   meta: string;
   title: string;
   description?: string | null;
+  /** Sus etiquetas, bajo el título. */
+  labels?: Label[];
   /** El pie, a la izquierda (contadores). */
   footer?: JSX.Element;
   /** El pie, a la derecha («justo ahora»). */
@@ -31,6 +35,11 @@ export default function Card(props: Props) {
         <span class={styles.title}>{props.title}</span>
         <Show when={props.description}>
           <span class={styles.description}>{props.description}</span>
+        </Show>
+        <Show when={props.labels && props.labels.length > 0}>
+          <span class={styles.labels}>
+            <LabelTags labels={props.labels ?? []} />
+          </span>
         </Show>
         {props.children}
         <span class={styles.footer}>

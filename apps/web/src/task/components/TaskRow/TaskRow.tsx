@@ -1,7 +1,15 @@
-import { dueState, type Task } from '@colaboradocs/review-core';
+import {
+  dueState,
+  type Task,
+  type TaskStatus,
+} from '@colaboradocs/review-core';
 import CheckIcon from 'lucide-solid/icons/check';
 import { Show } from 'solid-js';
+import Avatar from '@/shared/ui/Avatar/Avatar';
+import TextButton from '@/shared/ui/TextButton/TextButton';
 import TaskMenu from '@/task/components/TaskMenu/TaskMenu';
+import { canSetStatusFrom } from '@/task/components/TaskMenu/TaskMenu.utils';
+import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import styles from './TaskRow.module.css';
 import { dueLabel, formatDueDate } from './task.utils';
 
@@ -11,6 +19,14 @@ type Props = {
   today: string;
   /** Quién la tiene (nombre y, si hay, municipio): se muestra en las listas de varias personas. */
   assignee?: string;
+  /** La imagen de perfil de quien la tiene (una dirección `blob:`); sin ella, sus iniciales. */
+  assigneeAvatar?: string | null;
+  /** Sin la marca «En curso» (la lista ya está agrupada por estado). */
+  hideStatus?: boolean;
+  /** Abre la información de quien la tiene; sin esto, su nombre es solo texto. */
+  onOpenAssignee?: () => void;
+  /** Abre el detalle (la descripción completa); sin esto, el título no es un botón. */
+  onOpen?: () => void;
   /** Sin esto no hay «Editar» en el menú. */
   onEdit?: () => void;
   /** Sin esto no hay «Eliminar» en el menú. */
@@ -18,8 +34,8 @@ type Props = {
   /** Si quien mira puede marcarla; por defecto sí. Sin permiso, el botón se ve pero no responde. */
   canToggle?: boolean;
   onToggle: (done: boolean) => void;
-  /** Sin esto, el documento no se muestra (ya se está en él). */
-  onOpenDocument?: (documentId: string) => void;
+  /** Sin esto, el menú no ofrece pasarla a en curso ni devolverla a por hacer. */
+  onSetStatus?: (status: TaskStatus) => void;
 };
 
 /** Una tarea en la lista: se marca hecha con el botón de la izquierda. */
@@ -27,9 +43,22 @@ export default function TaskRow(props: Props) {
   const state = () => dueState(props.task, props.today);
   const done = () => props.task.doneAt !== null;
   const label = () => dueLabel(state());
+  const doing = () => props.task.status === 'doing';
+  const hasMenu = () =>
+    props.onEdit !== undefined ||
+    props.onDelete !== undefined ||
+    (props.onSetStatus !== undefined && canSetStatusFrom(props.task.status));
 
   return (
-    <li class={styles.row} data-state={state()}>
+    <li
+      class={styles.row}
+      data-state={state()}
+      data-tab={label() ? '' : undefined}
+    >
+      {/* «Vencida» u «Hoy» en una pestaña pegada a la esquina de abajo, dentro de la tarjeta: no gasta una línea. */}
+      <Show when={label()}>
+        <span class={styles.tab}>{label()}</span>
+      </Show>
       <button
         type="button"
         class={styles.check}
@@ -43,35 +72,50 @@ export default function TaskRow(props: Props) {
         </Show>
       </button>
       <div class={styles.body}>
-        <span class={styles.title} classList={{ [styles.done]: done() }}>
-          {props.task.title}
-        </span>
+        {/* Un bloque propio: un botón no se puede recortar a renglones. */}
+        <div class={styles.title} classList={{ [styles.done]: done() }}>
+          <Show when={props.onOpen} fallback={<span>{props.task.title}</span>}>
+            {(open) => (
+              <TextButton onClick={() => open()()}>
+                {props.task.title}
+              </TextButton>
+            )}
+          </Show>
+        </div>
+        <Show when={props.assignee}>
+          {(name) => (
+            <span class={styles.person}>
+              <Avatar name={name()} src={props.assigneeAvatar} size="xs" />
+              <Show
+                when={props.onOpenAssignee}
+                fallback={<span class={styles.assignee}>{name()}</span>}
+              >
+                {(openAssignee) => (
+                  <TextButton
+                    class={styles.assignee}
+                    onClick={() => openAssignee()()}
+                  >
+                    {name()}
+                  </TextButton>
+                )}
+              </Show>
+            </span>
+          )}
+        </Show>
         <span class={styles.meta}>
           <span class={styles.date}>{formatDueDate(props.task.dueDate)}</span>
-          <Show when={props.assignee}>
-            <span class={styles.assignee}>{props.assignee}</span>
-          </Show>
-          <Show when={label()}>
-            <span class={styles.chip}>{label()}</span>
-          </Show>
-          <Show when={props.task.documentId && props.onOpenDocument}>
-            <button
-              type="button"
-              class={styles.document}
-              onClick={() =>
-                props.onOpenDocument?.(props.task.documentId ?? '')
-              }
-            >
-              {props.task.documentTitle ?? props.task.documentId}
-            </button>
+          <Show when={doing() && !props.hideStatus}>
+            <span class={styles.chip}>{TASK_STATUS_LABELS.doing}</span>
           </Show>
         </span>
       </div>
-      <Show when={props.onEdit || props.onDelete}>
+      <Show when={hasMenu()}>
         <TaskMenu
           title={props.task.title}
+          status={props.task.status}
           onEdit={props.onEdit}
           onDelete={props.onDelete}
+          onSetStatus={props.onSetStatus}
         />
       </Show>
     </li>

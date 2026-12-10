@@ -3,6 +3,7 @@ import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PrinterIcon from 'lucide-solid/icons/printer';
+import VideoIcon from 'lucide-solid/icons/video';
 import { Show } from 'solid-js';
 import { editPath, navigate } from '@/shared/router/router';
 import UserMenu, { type UserMenuAction } from '@/shared/ui/UserMenu/UserMenu';
@@ -21,6 +22,8 @@ type Props = {
   onOpenContents: () => void;
   /** Imprimir el documento o guardarlo como PDF. */
   onPrint: () => void;
+  /** Abrir la llamada de video del documento. */
+  onCall: () => void;
 };
 
 export default function TopBar(props: Props) {
@@ -29,9 +32,10 @@ export default function TopBar(props: Props) {
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
 
-  /** Imprimir y, para quien administra, editar: van en el menú de la sesión. */
+  /** Imprimir, llamar y, para quien administra, editar: van en el menú de la sesión. */
   const actions = (): UserMenuAction[] => [
     { label: 'Imprimir', icon: PrinterIcon, onSelect: props.onPrint },
+    { label: 'Llamada', icon: VideoIcon, onSelect: props.onCall },
     ...(isAdmin()
       ? [
           {

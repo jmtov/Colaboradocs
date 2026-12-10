@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
 import { openMenus } from '@/shared/test/openMenus';
 
-const me = { id: 'r1', name: 'Ana', isAdmin: false, municipality: null };
+const me = {
+  id: 'r1',
+  name: 'Ana',
+  isAdmin: false,
+  isAgent: false,
+  municipality: null,
+};
 const content = {
   id: 'uno',
   title: 'Título de uno',
@@ -42,9 +48,14 @@ function task(id: string, title: string, assigneeId: string, extra = {}) {
     blockId: null,
     assigneeId,
     assigneeName: assigneeId === 'r1' ? 'Ana' : 'Luis Gómez',
-    assigneeMunicipality: assigneeId === 'r1' ? null : 'Guarne',
+    description: null,
+    descriptionText: '',
+    assigneeAvatarAt: null,
+    assigneeMunicipality: assigneeId === 'r1' ? null : 'Zona B',
     dueDate: '2099-01-01',
     doneAt: null,
+    status: 'todo',
+    labels: [],
     createdById: 'r9',
     createdByName: 'Quique',
     createdAt: '2026-11-01T10:00:00.000Z',
@@ -129,7 +140,7 @@ describe('Tareas al pie del documento', () => {
     expect(section.querySelector('h2')?.textContent).toBe('Tareas');
     expect(section.textContent).toContain('Mía');
     expect(section.textContent).toContain('De Luis');
-    expect(section.textContent).toContain('Luis Gómez (Guarne)');
+    expect(section.textContent).toContain('Luis Gómez (Zona B)');
   });
 
   it('solo se pueden marcar las propias: las de otras personas no responden', async () => {
@@ -171,14 +182,14 @@ describe('Tareas al pie del documento', () => {
       ...document.body.querySelectorAll('dialog[open] input'),
     ] as HTMLInputElement[];
     if (!title || !date) throw new Error('faltan los campos de la tarea');
-    write(title, 'Invitar a los de Guarne');
+    write(title, 'Invitar a los de la zona B');
     write(date, '2099-02-03');
     await wait(20);
     button(document.body, 'Crear tarea').click();
     await wait(300);
     expect(created).toMatchObject([
       {
-        title: 'Invitar a los de Guarne',
+        title: 'Invitar a los de la zona B',
         dueDate: '2099-02-03',
         documentId: 'uno',
       },

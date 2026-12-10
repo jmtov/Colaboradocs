@@ -1,0 +1,132 @@
+import {
+  type CatalogLabel,
+  groupLabels,
+  type LabelGroup,
+  type Task,
+} from '@colaboradocs/review-core';
+import {
+  BottomSheet,
+  Button,
+  type SheetLayerProps,
+  useOverlay,
+  useReview,
+} from '@colaboradocs/review-ui';
+import PencilIcon from 'lucide-solid/icons/pencil';
+import { For, Show } from 'solid-js';
+import { documentPath, navigate } from '@/shared/router/router';
+import Avatar from '@/shared/ui/Avatar/Avatar';
+import RichTextView from '@/shared/ui/RichText/RichTextView';
+import TextButton from '@/shared/ui/TextButton/TextButton';
+import { TASK_STATUS_LABELS } from '@/task/task.constants';
+import AssigneeSheet from '../AssigneeSheet/AssigneeSheet';
+import { formatDueDate } from '../TaskRow/task.utils';
+import styles from './TaskDetailSheet.module.css';
+
+type Props = SheetLayerProps<'edit'> & {
+  task: Task;
+  /** El catálogo de etiquetas y sus grupos: de ahí sale a qué grupo pertenece cada etiqueta de la tarea. */
+  catalog: CatalogLabel[];
+  groups: LabelGroup[];
+  /** Sin esto no hay botón «Editar». */
+  canEdit: boolean;
+};
+
+/** El detalle de una tarea: su descripción completa y los datos de la fila. «Editar» abre el formulario. */
+export default function TaskDetailSheet(props: Props) {
+  const overlay = useOverlay();
+  const review = useReview();
+  /** Las etiquetas de la tarea, cada una bajo su grupo; las que no tienen, en «Etiquetas». */
+  const labelRows = () =>
+    groupLabels(
+      props.task.labels.map(
+        (label) =>
+          props.catalog.find((item) => item.id === label.id) ?? {
+            ...label,
+            groupId: null,
+          },
+      ),
+      props.groups,
+    );
+
+  /** Abre la información de la persona (la hoja del detalle queda debajo). */
+  async function openAssignee() {
+    await overlay.sheet(AssigneeSheet, { task: props.task });
+  }
+
+  /** Cierra la hoja y lleva al documento de la tarea. */
+  function openDocument() {
+    props.close();
+    if (props.task.documentId) navigate(documentPath(props.task.documentId));
+  }
+
+  return (
+    <BottomSheet
+      open={props.open}
+      kicker="Tarea"
+      title={props.task.title}
+      compact
+      tall
+      onClose={props.onClose}
+    >
+      <div class={styles.content}>
+        <dl class={styles.facts}>
+          <dt>Fecha límite</dt>
+          <dd>{formatDueDate(props.task.dueDate)}</dd>
+          <dt>Estado</dt>
+          <dd>{TASK_STATUS_LABELS[props.task.status]}</dd>
+          <dt>Responsable</dt>
+          <dd>
+            <Show when={props.task.assigneeId} fallback="Sin asignar">
+              <span class={styles.person}>
+                <Avatar
+                  name={props.task.assigneeName ?? ''}
+                  src={review.peopleAvatars.urlFor(
+                    props.task.assigneeId,
+                    props.task.assigneeAvatarAt,
+                  )}
+                  size="xs"
+                />
+                <TextButton resting onClick={openAssignee}>
+                  {props.task.assigneeName}
+                </TextButton>
+              </span>
+            </Show>
+          </dd>
+          <Show when={props.task.documentTitle}>
+            <dt>Documento</dt>
+            <dd>
+              <TextButton resting onClick={openDocument}>
+                {props.task.documentTitle}
+              </TextButton>
+            </dd>
+          </Show>
+          <For each={labelRows()}>
+            {(row) => (
+              <>
+                <dt>{row.group?.name ?? 'Etiquetas'}</dt>
+                <dd>{row.labels.map((label) => label.name).join(', ')}</dd>
+              </>
+            )}
+          </For>
+        </dl>
+        <Show
+          when={props.task.description}
+          fallback={<p class={styles.empty}>Sin descripción.</p>}
+        >
+          {(doc) => <RichTextView doc={doc()} />}
+        </Show>
+        <Show when={props.canEdit}>
+          <div class={styles.row}>
+            <Button
+              icon={PencilIcon}
+              variant="primary"
+              onClick={() => props.close('edit')}
+            >
+              Editar
+            </Button>
+          </div>
+        </Show>
+      </div>
+    </BottomSheet>
+  );
+}

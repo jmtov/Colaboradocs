@@ -16,20 +16,9 @@ describe('HomeTabs: la raya del tab activo', () => {
     const [tab, setTab] = createSignal<HomeTab>('documents');
     const host = document.createElement('div');
     document.body.appendChild(host);
-    disposers.push(
-      render(
-        () => (
-          <HomeTabs
-            tab={tab()}
-            counts={{ documents: 1, decks: 2, tasks: 3 }}
-            showDecks
-          />
-        ),
-        host,
-      ),
-    );
+    disposers.push(render(() => <HomeTabs tab={tab()} showDecks />, host));
     const nav = host.querySelector('nav') as HTMLElement;
-    const lines = nav.querySelectorAll('[aria-hidden="true"]');
+    const lines = nav.querySelectorAll('span[aria-hidden="true"]');
     expect(lines).toHaveLength(1);
     expect(nav.style.getPropertyValue('--tab-x')).toBe('0px');
     // La nueva medida se pide al cambiar de tab (happy-dom no hace layout: el valor es 0).

@@ -1,0 +1,133 @@
+import { ActionMenu, Button } from '@colaboradocs/review-ui';
+import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
+import PencilIcon from 'lucide-solid/icons/pencil-line';
+import PlusIcon from 'lucide-solid/icons/plus';
+import TrashIcon from 'lucide-solid/icons/trash';
+import { For, Show } from 'solid-js';
+import ListFilter from '@/shared/ui/ListFilter/ListFilter';
+import { useLabelsPanel } from './LabelsPanel.hooks';
+import styles from './LabelsPanel.module.css';
+
+/** La lista cerrada de etiquetas, la misma para tareas, documentos y presentaciones, ordenada en grupos: las crean y editan los admins; el resto solo elige. */
+export default function LabelsPanel() {
+  const panel = useLabelsPanel();
+
+  const buttons = (
+    <>
+      <Button
+        icon={PlusIcon}
+        variant="primary"
+        onClick={() => panel.create(null)}
+      >
+        Nueva etiqueta
+      </Button>
+      <Button icon={FolderPlusIcon} onClick={panel.createGroup}>
+        Nuevo grupo
+      </Button>
+    </>
+  );
+  const actions = <div class={styles.actions}>{buttons}</div>;
+
+  return (
+    <section class={styles.panel}>
+      <p class={styles.hint}>
+        Tareas, documentos y presentaciones pueden llevar varias etiquetas de
+        esta lista (por ejemplo, una línea de trabajo o un proyecto). Sirven
+        para filtrar. Los grupos las ordenan. Borrar una la quita de todo lo que
+        la llevaba.
+      </p>
+      <Show when={panel.searchable()} fallback={actions}>
+        <div class={styles.toolbar}>
+          <ListFilter
+            summary={panel.summary()}
+            placeholder="Buscar etiquetas"
+            query={panel.query()}
+            onQuery={panel.setQuery}
+          >
+            {buttons}
+          </ListFilter>
+        </div>
+      </Show>
+      <Show
+        when={!panel.isEmpty()}
+        fallback={<p class={styles.empty}>Todavía no hay etiquetas.</p>}
+      >
+        <Show when={panel.noMatch()}>
+          <p class={styles.empty}>Ninguna etiqueta coincide.</p>
+        </Show>
+        <For each={panel.sections()}>
+          {(section) => (
+            <div class={styles.section}>
+              <Show when={section.group || panel.hasGroups()}>
+                <div class={styles.heading}>
+                  <h2 class={styles.groupName}>
+                    {section.group?.name ?? 'Sin grupo'}
+                  </h2>
+                  <Show when={section.group}>
+                    {(group) => (
+                      <ActionMenu
+                        label={`Acciones del grupo «${group().name}»`}
+                        size="sm"
+                        items={[
+                          {
+                            label: 'Nueva etiqueta aquí',
+                            icon: PlusIcon,
+                            onSelect: () => panel.create(group().id),
+                          },
+                          {
+                            label: 'Renombrar',
+                            icon: PencilIcon,
+                            onSelect: () => panel.renameGroup(group()),
+                          },
+                          {
+                            label: 'Eliminar el grupo',
+                            icon: TrashIcon,
+                            danger: true,
+                            onSelect: () => panel.removeGroup(group()),
+                          },
+                        ]}
+                      />
+                    )}
+                  </Show>
+                </div>
+              </Show>
+              <ul class={styles.list}>
+                <For
+                  each={section.labels}
+                  fallback={
+                    <li class={styles.emptyGroup}>
+                      Este grupo no tiene etiquetas.
+                    </li>
+                  }
+                >
+                  {(label) => (
+                    <li class={styles.row}>
+                      <span class={styles.name}>{label.name}</span>
+                      <ActionMenu
+                        label={`Acciones de la etiqueta «${label.name}»`}
+                        size="sm"
+                        items={[
+                          {
+                            label: 'Editar',
+                            icon: PencilIcon,
+                            onSelect: () => panel.edit(label),
+                          },
+                          {
+                            label: 'Eliminar',
+                            icon: TrashIcon,
+                            danger: true,
+                            onSelect: () => panel.remove(label),
+                          },
+                        ]}
+                      />
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
+          )}
+        </For>
+      </Show>
+    </section>
+  );
+}

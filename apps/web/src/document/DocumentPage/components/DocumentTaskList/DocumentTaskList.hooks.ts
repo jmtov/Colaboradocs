@@ -5,6 +5,10 @@ import { useTaskActions } from '@/task/components/NewTaskSheet/TaskActions.hooks
 
 type TaskGroup = { id: string; name: string; tasks: Task[] };
 
+/** El grupo de las tareas sin asignado (no es el id de ninguna persona). */
+const NOBODY = 'nobody';
+const UNASSIGNED = 'Sin asignar';
+
 /** Las tareas del documento que se está leyendo, de todas las personas, y lo que se puede hacer con ellas. */
 export function useDocumentTaskList(documentId: () => string) {
   const review = useReview();
@@ -24,19 +28,21 @@ export function useDocumentTaskList(documentId: () => string) {
   const groups = createMemo(() => {
     const byPerson = new Map<string, TaskGroup>();
     for (const task of tasks()) {
-      const group = byPerson.get(task.assigneeId) ?? {
-        id: task.assigneeId,
+      const key = task.assigneeId ?? NOBODY;
+      const group = byPerson.get(key) ?? {
+        id: key,
         name: task.assigneeMunicipality
           ? `${task.assigneeName} (${task.assigneeMunicipality})`
-          : task.assigneeName,
+          : (task.assigneeName ?? UNASSIGNED),
         tasks: [],
       };
       group.tasks.push(task);
-      byPerson.set(task.assigneeId, group);
+      byPerson.set(key, group);
     }
     const meId = actions.me()?.id;
     return [...byPerson.values()].sort(
       (a, b) =>
+        Number(a.id === NOBODY) - Number(b.id === NOBODY) ||
         Number(b.id === meId) - Number(a.id === meId) ||
         a.name.localeCompare(b.name, 'es'),
     );
@@ -62,8 +68,11 @@ export function useDocumentTaskList(documentId: () => string) {
     today: actions.today,
     canToggle: actions.canToggle,
     canChange: actions.canChange,
+    canRemove: actions.canRemove,
+    setStatus: actions.setStatus,
     toggle: actions.toggle,
     edit: actions.edit,
+    open: actions.open,
     remove: actions.remove,
     add: () =>
       actions.create({ documentId: documentId(), documentLocked: true }),

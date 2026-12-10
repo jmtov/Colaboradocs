@@ -1,0 +1,21 @@
+/* El valor es un botón que abre la hoja: se ve como los demás campos. */
+.pick {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+}
+
+/* Sin nada elegido, el texto luce como el placeholder de los demás campos. */
+.pick[data-empty] {
+  color: var(--faint);
+}

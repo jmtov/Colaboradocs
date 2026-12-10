@@ -321,3 +321,200 @@ describe('cambiar y borrar tareas', () => {
     expect((await del(adminToken, other.id)).status).toBe(404);
   });
 });
+
+describe('descripción', () => {
+  const patch = (token: string, id: string, body: Record<string, unknown>) =>
+    authed(token, `/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+
+  it('se crea con texto plano y vuelve como documento y como texto', async () => {
+    const response = await createTask(anaToken, {
+      description: 'Llamar\n\n- una\n- dos',
+    });
+    expect(response.status).toBe(201);
+    const task = (await response.json()) as Task;
+    expect(task.description?.content.map((block) => block.type)).toEqual([
+      'paragraph',
+      'bulletList',
+    ]);
+    expect(task.descriptionText).toBe('Llamar\n\n- una\n- dos');
+    const listed = (await list(anaToken)).tasks[0];
+    expect(listed?.descriptionText).toBe(task.descriptionText);
+  });
+
+  it('sin descripción sale null y texto vacío', async () => {
+    const task = (await (await createTask(anaToken, {})).json()) as Task;
+    expect(task.description).toBeNull();
+    expect(task.descriptionText).toBe('');
+  });
+
+  it('se cambia y se quita con null; quien solo la tiene asignada no puede', async () => {
+    const task = (await (
+      await createTask(adminToken, { assigneeId: luis.id })
+    ).json()) as Task;
+    expect((await patch(luisToken, task.id, { description: 'x' })).status).toBe(
+      403,
+    );
+    const changed = await patch(adminToken, task.id, {
+      description: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Nuevo', marks: [{ type: 'bold' }] },
+            ],
+          },
+        ],
+      },
+    });
+    expect(changed.status).toBe(200);
+    expect(((await changed.json()) as Task).descriptionText).toBe('Nuevo');
+    const removed = await patch(adminToken, task.id, { description: null });
+    expect(((await removed.json()) as Task).description).toBeNull();
+  });
+
+  it('rechaza formato no admitido y enlaces peligrosos, y no guarda nada', async () => {
+    const task = (await (await createTask(anaToken, {})).json()) as Task;
+    const link = (href: string) => ({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'x',
+              marks: [{ type: 'link', attrs: { href } }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(
+      (
+        await patch(anaToken, task.id, {
+          description: link('javascript:alert(1)'),
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await patch(anaToken, task.id, {
+          description: {
+            type: 'doc',
+            content: [{ type: 'heading', content: [] }],
+          },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await createTask(anaToken, { description: link('data:x') })).status,
+    ).toBe(400);
+    expect((await list(anaToken)).tasks[0]?.description).toBeNull();
+  });
+
+  it('acepta encabezados (nivel 3 y 4) y los devuelve también en el texto plano', async () => {
+    const task = (await (
+      await createTask(anaToken, {
+        description: '### Criterio de aceptación\n\n- pasa la prueba',
+      })
+    ).json()) as Task;
+    expect(task.description?.content[0]).toMatchObject({
+      type: 'heading',
+      attrs: { level: 3 },
+    });
+    expect(task.descriptionText).toBe(
+      '### Criterio de aceptación\n\n- pasa la prueba',
+    );
+    const bad = await authed(anaToken, `/tasks/${task.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        description: {
+          type: 'doc',
+          content: [{ type: 'heading', attrs: { level: 1 }, content: [] }],
+        },
+      }),
+    });
+    expect(bad.status).toBe(400);
+  });
+
+  it('el lote también la acepta', async () => {
+    const response = await authed(anaToken, '/tasks/batch', {
+      method: 'POST',
+      body: JSON.stringify({
+        tasks: [{ title: 'A', dueDate: FUTURE, description: 'uno' }],
+      }),
+    });
+    expect(response.status).toBe(201);
+    expect((await list(anaToken)).tasks[0]?.descriptionText).toBe('uno');
+  });
+});
+
+describe('tareas sin asignado', () => {
+  const patch = (token: string, id: string, body: Record<string, unknown>) =>
+    authed(token, `/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+
+  it('un admin la crea con assigneeId null; sale sin responsable y no está en «mías»', async () => {
+    const response = await createTask(adminToken, { assigneeId: null });
+    expect(response.status).toBe(201);
+    const task = (await response.json()) as Task;
+    expect(task.assigneeId).toBeNull();
+    expect(task.assigneeName).toBeNull();
+    expect((await list(adminToken)).tasks).toHaveLength(0);
+    const team = await list(adminToken, '?scope=team');
+    expect(team.tasks.map((item) => item.id)).toEqual([task.id]);
+  });
+
+  it('quien no es admin no puede dejarla sin asignar', async () => {
+    expect((await createTask(anaToken, { assigneeId: null })).status).toBe(403);
+  });
+
+  it('el estado lo cambia quien la creó o un admin, no otra persona', async () => {
+    const task = (await (
+      await createTask(adminToken, { assigneeId: null })
+    ).json()) as Task;
+    expect((await patch(luisToken, task.id, { done: true })).status).toBe(403);
+    expect((await patch(adminToken, task.id, { done: true })).status).toBe(200);
+  });
+
+  it('un admin la asigna después y también deja sin asignar una que tenía dueño', async () => {
+    const task = (await (
+      await createTask(adminToken, { assigneeId: null })
+    ).json()) as Task;
+    const assigned = await patch(adminToken, task.id, { assigneeId: luis.id });
+    expect(((await assigned.json()) as Task).assigneeName).toBe('Luis');
+    const freed = await patch(adminToken, task.id, { assigneeId: null });
+    expect(((await freed.json()) as Task).assigneeId).toBeNull();
+  });
+
+  describe('imagen de quien tiene la tarea', () => {
+    it('la tarea trae la versión de la imagen de su responsable (null si no tiene) y cambia al subir otra', async () => {
+      const PNG = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1,
+      ]);
+      const upload = () =>
+        authed(luisToken, '/me/avatar', {
+          method: 'PUT',
+          body: PNG,
+          headers: { 'Content-Type': 'image/png' },
+        });
+      const made = (await (
+        await createTask(adminToken, { assigneeId: luis.id })
+      ).json()) as Task;
+      expect(made.assigneeAvatarAt).toBeNull();
+      expect((await upload()).status).toBe(204);
+      const withAvatar = (await list(adminToken, '?scope=team')).tasks[0];
+      expect(withAvatar?.assigneeAvatarAt).toEqual(expect.any(String));
+      const free = (await (
+        await createTask(adminToken, { assigneeId: null })
+      ).json()) as Task;
+      expect(free.assigneeAvatarAt).toBeNull();
+    });
+  });
+});

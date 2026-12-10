@@ -1,54 +1,101 @@
-import type {
-  NewTask,
-  Task,
-  TaskPatch,
-  TaskPerson,
+import {
+  descriptionToText,
+  type Label,
+  type NewTask,
+  parseDescription,
+  type RichDoc,
+  statusOfPatch,
+  type Task,
+  type TaskPatch,
+  type TaskPerson,
+  type TaskStatus,
 } from '@colaboradocs/review-core';
+import { labelsByItem, setItemLabelsStatements } from '@/shared/label.queries';
 
 type TaskRow = {
   id: string;
   title: string;
+  description: string | null;
   document_id: string | null;
   document_title: string | null;
   block_id: string | null;
-  assignee_id: string;
-  assignee_name: string;
+  assignee_id: string | null;
+  assignee_name: string | null;
   assignee_municipality: string | null;
+  assignee_avatar_at: string | null;
   due_date: string;
   done_at: string | null;
+  status: TaskStatus;
   created_by: string;
   creator_name: string;
   created_at: string;
 };
 
 const TASK_SELECT = `
-  SELECT t.id, t.title, t.document_id, d.title AS document_title, t.block_id,
+  SELECT t.id, t.title, t.description, t.document_id, d.title AS document_title, t.block_id,
          t.assignee_id, a.name AS assignee_name, a.municipality AS assignee_municipality,
-         t.due_date, t.done_at, t.created_by, c.name AS creator_name, t.created_at
+         av.updated_at AS assignee_avatar_at,
+         t.due_date, t.done_at, t.status,
+         t.created_by, c.name AS creator_name, t.created_at
   FROM tasks t
-  JOIN reviewers a ON a.id = t.assignee_id
+  LEFT JOIN reviewers a ON a.id = t.assignee_id
+  LEFT JOIN avatars av ON av.reviewer_id = t.assignee_id
   JOIN reviewers c ON c.id = t.created_by
   LEFT JOIN documents d ON d.id = t.document_id AND d.archived_at IS NULL`;
 
-function toTask(row: TaskRow): Task {
+/** La descripción guardada; si por lo que fuera no valida (a mano en la base), la tarea sale sin ella. */
+function readDescription(raw: string | null): RichDoc | null {
+  if (raw === null) return null;
+  try {
+    const parsed = parseDescription(JSON.parse(raw));
+    return parsed.ok ? parsed.value : null;
+  } catch {
+    return null;
+  }
+}
+
+function toTask(row: TaskRow, labels: Label[]): Task {
+  const description = readDescription(row.description);
   return {
     id: row.id,
     title: row.title,
+    description,
+    descriptionText: descriptionToText(description),
     documentId: row.document_id,
     documentTitle: row.document_title,
     blockId: row.block_id,
     assigneeId: row.assignee_id,
     assigneeName: row.assignee_name,
     assigneeMunicipality: row.assignee_municipality,
+    assigneeAvatarAt: row.assignee_avatar_at,
     dueDate: row.due_date,
     doneAt: row.done_at,
+    status: row.status,
+    labels,
     createdById: row.created_by,
     createdByName: row.creator_name,
     createdAt: row.created_at,
   };
 }
 
-export type TaskFilter = { assigneeId?: string; documentId?: string };
+/** Las tareas de las filas, cada una con sus etiquetas (una consulta para todas). */
+async function toTasks(db: D1Database, rows: TaskRow[]): Promise<Task[]> {
+  if (rows.length === 0) return [];
+  const labels = await labelsByItem(
+    db,
+    'task',
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => toTask(row, labels.get(row.id) ?? []));
+}
+
+export type TaskFilter = {
+  assigneeId?: string;
+  documentId?: string;
+  labelId?: string;
+  /** Los estados que se piden (cualquiera de ellos); vacío o sin esto, todos. */
+  statuses?: TaskStatus[];
+};
 
 /** Las tareas que cumplen el filtro (sin filtro, todas), pendientes primero y por fecha. */
 export async function listTasks(
@@ -57,6 +104,16 @@ export async function listTasks(
 ): Promise<Task[]> {
   const where: string[] = [];
   const values: string[] = [];
+  if (filter.labelId) {
+    where.push(
+      "EXISTS (SELECT 1 FROM item_labels il WHERE il.kind = 'task' AND il.item_id = t.id AND il.label_id = ?)",
+    );
+    values.push(filter.labelId);
+  }
+  if (filter.statuses && filter.statuses.length > 0) {
+    where.push(`t.status IN (${filter.statuses.map(() => '?').join(',')})`);
+    values.push(...filter.statuses);
+  }
   if (filter.assigneeId) {
     where.push('t.assignee_id = ?');
     values.push(filter.assigneeId);
@@ -72,7 +129,7 @@ export async function listTasks(
     )
     .bind(...values)
     .all<TaskRow>();
-  return results.map(toTask);
+  return toTasks(db, results);
 }
 
 export async function findTask(
@@ -83,7 +140,9 @@ export async function findTask(
     .prepare(`${TASK_SELECT} WHERE t.id = ?`)
     .bind(id)
     .first<TaskRow>();
-  return row ? toTask(row) : null;
+  if (!row) return null;
+  const [task] = await toTasks(db, [row]);
+  return task ?? null;
 }
 
 /** Las tareas con esos ids, en el mismo orden. */
@@ -96,7 +155,9 @@ export async function findTasks(
     .prepare(`${TASK_SELECT} WHERE t.id IN (${ids.map(() => '?').join(',')})`)
     .bind(...ids)
     .all<TaskRow>();
-  const byId = new Map(results.map((row) => [row.id, toTask(row)]));
+  const byId = new Map(
+    (await toTasks(db, results)).map((task) => [task.id, task]),
+  );
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
@@ -127,57 +188,67 @@ export async function documentExists(
   return row !== null;
 }
 
-function insertStatement(
+/** Insertar la tarea y, en el mismo lote, sus etiquetas. */
+function insertStatements(
   db: D1Database,
-  task: NewTask & { assigneeId: string },
+  task: NewTask & { assigneeId: string | null },
   createdBy: string,
   id: string,
   nowIso: string,
-): D1PreparedStatement {
-  return db
-    .prepare(
-      `INSERT INTO tasks (id, title, document_id, block_id, assignee_id, due_date, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
-      task.title,
-      task.documentId ?? null,
-      task.blockId ?? null,
-      task.assigneeId,
-      task.dueDate,
-      createdBy,
-      nowIso,
-    );
+): D1PreparedStatement[] {
+  const status = task.status ?? 'todo';
+  return [
+    db
+      .prepare(
+        `INSERT INTO tasks (id, title, description, document_id, block_id, assignee_id, due_date, status, done_at, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        task.title,
+        task.description ? JSON.stringify(task.description) : null,
+        task.documentId ?? null,
+        task.blockId ?? null,
+        task.assigneeId,
+        task.dueDate,
+        status,
+        status === 'done' ? nowIso : null,
+        createdBy,
+        nowIso,
+      ),
+    ...(task.labelIds && task.labelIds.length > 0
+      ? setItemLabelsStatements(db, 'task', id, task.labelIds)
+      : []),
+  ];
 }
 
 export async function insertTask(
   db: D1Database,
-  task: NewTask & { assigneeId: string },
+  task: NewTask & { assigneeId: string | null },
   createdBy: string,
   id: string,
   nowIso: string,
 ): Promise<void> {
-  await insertStatement(db, task, createdBy, id, nowIso).run();
+  await db.batch(insertStatements(db, task, createdBy, id, nowIso));
 }
 
 /** Inserta todas las tareas en una sola transacción: o entran todas o ninguna. Devuelve sus ids, en orden. */
 export async function insertTasks(
   db: D1Database,
-  tasks: (NewTask & { assigneeId: string })[],
+  tasks: (NewTask & { assigneeId: string | null })[],
   createdBy: string,
   nowIso: string,
 ): Promise<string[]> {
   const ids = tasks.map(() => crypto.randomUUID());
   await db.batch(
-    tasks.map((task, index) =>
-      insertStatement(db, task, createdBy, ids[index] as string, nowIso),
+    tasks.flatMap((task, index) =>
+      insertStatements(db, task, createdBy, ids[index] as string, nowIso),
     ),
   );
   return ids;
 }
 
-/** Aplica los cambios que vienen; `done` pone o quita la fecha de cierre. */
+/** Aplica los cambios que vienen; el estado (o `done`) mantiene la fecha de cierre: `done` ⇔ hay fecha. */
 export async function updateTask(
   db: D1Database,
   id: string,
@@ -189,6 +260,10 @@ export async function updateTask(
   if (patch.title !== undefined) {
     sets.push('title = ?');
     values.push(patch.title);
+  }
+  if (patch.description !== undefined) {
+    sets.push('description = ?');
+    values.push(patch.description ? JSON.stringify(patch.description) : null);
   }
   if (patch.dueDate !== undefined) {
     sets.push('due_date = ?');
@@ -209,19 +284,39 @@ export async function updateTask(
     sets.push('block_id = ?');
     values.push(patch.blockId);
   }
-  if (patch.done !== undefined) {
-    sets.push('done_at = ?');
-    values.push(patch.done ? nowIso : null);
+  const status = statusOfPatch(patch);
+  if (status !== undefined) {
+    // Una tarea que ya estaba hecha conserva su fecha de cierre al volver a marcarse hecha.
+    sets.push('status = ?');
+    values.push(status);
+    if (status === 'done') {
+      sets.push('done_at = COALESCE(done_at, ?)');
+      values.push(nowIso);
+    } else {
+      sets.push('done_at = NULL');
+    }
   }
-  if (sets.length === 0) return;
-  await db
-    .prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`)
-    .bind(...values, id)
-    .run();
+  const statements: D1PreparedStatement[] = [];
+  if (sets.length > 0) {
+    statements.push(
+      db
+        .prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`)
+        .bind(...values, id),
+    );
+  }
+  if (patch.labelIds !== undefined) {
+    statements.push(...setItemLabelsStatements(db, 'task', id, patch.labelIds));
+  }
+  if (statements.length > 0) await db.batch(statements);
 }
 
 export async function deleteTask(db: D1Database, id: string): Promise<void> {
-  await db.prepare('DELETE FROM tasks WHERE id = ?').bind(id).run();
+  await db.batch([
+    db
+      .prepare("DELETE FROM item_labels WHERE kind = 'task' AND item_id = ?")
+      .bind(id),
+    db.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
+  ]);
 }
 
 /** Las personas con acceso, para elegir a quién asignar una tarea. */

@@ -1,0 +1,38 @@
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** La hoja abierta más arriba. */
+const topSheet = () => [...document.querySelectorAll('dialog[open]')].at(-1);
+
+/**
+ * En una prueba: abre la fila de una hoja de formulario (por su rótulo) y elige una opción de la hoja
+ * de opciones que se abre (por el principio de su texto).
+ */
+export async function pickOption(row: string, option: string): Promise<void> {
+  const rowButton = [
+    ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
+      'button[aria-haspopup="dialog"]',
+    ) ?? []),
+  ].find((button) =>
+    button.closest('label')?.textContent?.trim().startsWith(row),
+  );
+  if (!rowButton) throw new Error(`no hay una fila «${row}»`);
+  rowButton.click();
+  await wait(80);
+  const choice = [
+    ...(topSheet()?.querySelectorAll<HTMLButtonElement>('ul button') ?? []),
+  ].find((button) => button.textContent?.trim().startsWith(option));
+  if (!choice) throw new Error(`no hay una opción «${option}» en «${row}»`);
+  choice.click();
+  await wait(80);
+}
+
+/** ¿La hoja de arriba tiene una fila con ese rótulo? */
+export function hasRow(row: string): boolean {
+  return [
+    ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
+      'button[aria-haspopup="dialog"]',
+    ) ?? []),
+  ].some((button) =>
+    button.closest('label')?.textContent?.trim().startsWith(row),
+  );
+}

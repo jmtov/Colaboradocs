@@ -3,11 +3,17 @@ import type { DocumentListItem } from '@colaboradocs/review-core';
 import { Match, Switch } from 'solid-js';
 import TasksTab from '@/home/HomePage/components/TasksTab/TasksTab';
 import HomeShell from '@/home/HomeShell/HomeShell';
-import type { HomeTab } from '@/shared/router/router';
+import {
+  type HomeTab,
+  search,
+  tasksScopeFromSearch,
+} from '@/shared/router/router';
+import TabContent from '@/shared/ui/TabContent/TabContent';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
-import { useHomePage, useTabContent } from './HomePage.hooks';
-import styles from './HomePage.module.css';
+import TasksScopeTabs from './components/TasksScopeTabs/TasksScopeTabs';
+import { TAB_ORDER } from './HomePage.constants';
+import { useHomePage } from './HomePage.hooks';
 
 type Props = {
   name: string;
@@ -22,45 +28,39 @@ type Props = {
 /** La home: el marco con los tabs y, debajo, la lista del tab que toca. */
 export default function HomePage(props: Props) {
   const home = useHomePage();
-  const content = useTabContent(() => props.tab);
 
   return (
     <HomeShell
       name={props.name}
       tab={props.tab}
-      counts={{
-        documents: props.documents.length,
-        decks: props.decks.length,
-        tasks: home.pendingTasks(),
-      }}
+      hasDecks={props.decks.length > 0}
+      sub={props.tab === 'tasks' ? <TasksScopeTabs /> : undefined}
       alwaysShowDecks={home.isAdmin()}
       offline={home.offline()}
     >
-      <div
-        ref={content.refs.content}
-        class={styles.content}
-        data-phase={content.phase()}
-        data-dir={content.direction() === 1 ? 'forward' : 'back'}
-      >
-        <Switch>
-          <Match when={content.shown() === 'documents'}>
-            <DocumentsTab
-              documents={props.documents}
-              isAdmin={home.isAdmin()}
-            />
-          </Match>
-          <Match when={content.shown() === 'decks'}>
-            <DecksTab
-              decks={props.decks}
-              isAdmin={home.isAdmin()}
-              onChange={() => props.onDecksChange?.()}
-            />
-          </Match>
-          <Match when={content.shown() === 'tasks'}>
-            <TasksTab />
-          </Match>
-        </Switch>
-      </div>
+      <TabContent current={props.tab} order={TAB_ORDER}>
+        {(shown) => (
+          <Switch>
+            <Match when={shown() === 'documents'}>
+              <DocumentsTab
+                documents={props.documents}
+                isAdmin={home.isAdmin()}
+              />
+            </Match>
+            <Match when={shown() === 'decks'}>
+              <DecksTab
+                decks={props.decks}
+                isAdmin={home.isAdmin()}
+                onChange={() => props.onDecksChange?.()}
+              />
+            </Match>
+            <Match when={shown() === 'tasks'}>
+              {/* Mías y Equipo: la barra se queda y solo se desliza la lista. */}
+              <TasksTab scope={tasksScopeFromSearch(search())} />
+            </Match>
+          </Switch>
+        )}
+      </TabContent>
     </HomeShell>
   );
 }

@@ -1,9 +1,11 @@
+import type { TaskStatus } from '@colaboradocs/review-core';
 import { openAfterMenuCloses, toggleMenuBelow } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 
 type Actions = {
   onEdit?: () => void;
   onDelete?: () => void;
+  onSetStatus?: (status: TaskStatus) => void;
 };
 
 /** Estado del menú de una tarea. Las refs las asigna el .tsx. */
@@ -26,6 +28,12 @@ export function useTaskMenu(actions: () => Actions) {
     if (onEdit) openAfterMenuCloses(refs.menu, onEdit);
   }
 
+  /** Cambia el estado con el menú ya cerrado; no abre ningún diálogo, así que no hace falta esperar. */
+  function setStatus(status: TaskStatus) {
+    refs.menu.hidePopover();
+    actions().onSetStatus?.(status);
+  }
+
   function remove() {
     refs.menu.hidePopover();
     actions().onDelete?.();
@@ -38,6 +46,7 @@ export function useTaskMenu(actions: () => Actions) {
     toggle,
     onToggle,
     edit,
+    setStatus,
     remove,
     askRemove: () => setConfirming(true),
     cancelRemove: () => setConfirming(false),

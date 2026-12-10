@@ -76,6 +76,27 @@ Un borrador por documento, compartido por los admins; los revisores no lo ven. G
 | `POST /api/admin/reviewers/:id/pin` | Regenera el PIN → `{ reviewer, pin }`. El anterior deja de servir y se sueltan los dispositivos. |
 | `POST /api/admin/reviewers/:id/devices/reset` | `204`. |
 
+### Tareas y etiquetas
+
+Todas piden sesión. Qué se ve y qué se cambia lo deciden `canSeeTask`, `canManageTask` y `canDeleteTask` de `review-core`; el estado está en la migración `0012` y las etiquetas (un catálogo para tareas, documentos y presentaciones, varias por elemento) en la `0013`; los grupos de etiquetas (`label_groups`, `labels.group_id`) en la `0014`, también aditiva.
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/tasks` | Mías por omisión. `?scope=team` (todas, solo ver), `?scope=all` (de quien tiene `tasks:assign`), `?document=<id>`; `?label=<id>` y `?status=todo,doing` filtran. `400` si un valor no es válido. |
+| `GET /api/labels`, `GET /api/label-groups` | → `CatalogLabel[]` (`id`, `name`, `groupId`) y `LabelGroup[]` (`id`, `name`), por nombre. Todas las personas. |
+| `POST /api/tasks`, `POST /api/tasks/batch` | `labelIds?` (tienen que existir) y `status?` (`todo` por omisión; `done` pone `doneAt`). |
+| `PATCH /api/tasks/:id` | `status?`, `done?` (atajo, tiene que coincidir con `status`), `labelIds?` (la lista completa que queda; `[]` las quita todas). El estado: quien la tiene o un admin; las etiquetas, título y fecha: quien la creó o un admin. |
+| `POST /api/admin/labels` | `{ name, groupId? }` → `201 CatalogLabel`. `400` si el grupo no existe. `409 name_taken` si ya hay una igual sin distinguir mayúsculas ni acentos. Permiso `labels:admin`. |
+| `PATCH /api/admin/labels/:id` | `{ name?, groupId? }` (algo de los dos; `groupId: null` la deja sin grupo) → `CatalogLabel`. |
+| `POST /api/admin/label-groups`, `PATCH …/:id`, `DELETE …/:id` | `{ name }` → `201`/`200 LabelGroup`, o `204`. `409 name_taken` igual que las etiquetas. Borrar un grupo deja sin grupo a sus etiquetas, en una transacción. Permiso `labels:admin`. |
+| `GET`, `PUT`, `DELETE /api/me/avatar` | La imagen de perfil propia (cuerpo: la imagen en bytes, con su `Content-Type`). `PUT`: `204`; `400` si no es WebP/JPEG/PNG de verdad (se mira la firma de los bytes) o va vacía; `413` si pasa de 150 KB. `GET`: la imagen con su tipo y `nosniff`, o `404`. Migración `0015`. |
+| `GET /api/me/devices`, `DELETE /api/me/devices/:id` | Los dispositivos con sesión de quien pregunta (`{ devices: [{ id, firstSeenAt, current }], max }`) y cerrar uno (`204`, `404` si no es suyo): su token deja de servir al instante. Sin permiso especial: solo toca lo propio. |
+| `DELETE /api/admin/labels/:id` | `204`. La suelta de tareas, documentos y presentaciones (no los borra), en una transacción. |
+| `PUT /api/admin/documents/:id/labels`, `PUT /api/admin/decks/:id/labels` | `{ labelIds }` (la lista completa; `[]` las quita) → `Label[]`. `404` si no existe o está archivado. Permisos `documents:admin` y `decks:admin`. |
+| `GET /api/documents`, `GET /api/decks` | Cada elemento trae `labels`; `?label=<id>` deja solo los que la llevan. |
+
+Las etiquetas de cada elemento viven en `item_labels (kind, item_id, label_id)`, aparte del contenido. La `0013` es **aditiva**: crea `labels` e `item_labels` y copia lo que había en `task_labels` y `tasks.label_id`, pero no toca esas dos (el código anterior sigue funcionando sobre la base mientras se despliega). Quitarlas va en una migración posterior, con el código nuevo ya en producción.
+
 **Quién está bloqueado** (`lockedReviewerIds` en `review-core`): no se puede quitar el acceso, cambiar el nivel, regenerar el PIN ni restablecer dispositivos de uno mismo, de quien te hizo admin (y toda esa cadena), ni de un admin creado por CLI (`promoted_by` nulo). Así siempre queda un admin con acceso. Al quitar el admin a alguien o eliminarlo, quienes ella hizo admin pasan a depender de quien la hizo a ella.
 
 El PIN no se puede volver a ver: solo se guarda el HMAC. Para entregar uno hay que crear o regenerar.

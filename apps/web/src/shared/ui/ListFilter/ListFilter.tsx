@@ -51,8 +51,12 @@ export default function ListFilter(props: Props) {
             </Show>
           </label>
           <Show when={props.canFilter}>
-            <Button icon={SlidersIcon} onClick={() => props.onOpenFilters?.()}>
-              Filtros
+            <Button
+              icon={SlidersIcon}
+              aria-label="Filtros"
+              onClick={() => props.onOpenFilters?.()}
+            >
+              <span class={styles.wide}>Filtros</span>
             </Button>
           </Show>
           <Show when={props.activeLabel}>

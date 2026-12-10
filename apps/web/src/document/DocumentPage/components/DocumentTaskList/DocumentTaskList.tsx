@@ -47,6 +47,7 @@ export default function DocumentTaskList(props: Props) {
                         task={task}
                         today={list.today()}
                         canToggle={list.canToggle(task)}
+                        onOpen={() => list.open(task)}
                         onToggle={(done) => list.toggle(task, done)}
                         onEdit={
                           list.canChange(task)
@@ -54,8 +55,13 @@ export default function DocumentTaskList(props: Props) {
                             : undefined
                         }
                         onDelete={
-                          list.canChange(task)
+                          list.canRemove(task)
                             ? () => list.remove(task)
+                            : undefined
+                        }
+                        onSetStatus={
+                          list.canToggle(task)
+                            ? (status) => list.setStatus(task, status)
                             : undefined
                         }
                       />

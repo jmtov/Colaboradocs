@@ -1,0 +1,105 @@
+/* Pestañas de carpeta: una línea de lado a lado bajo todos los tabs y, tras el activo, una caja que se une a la
+   línea (le tapa el trazo) y se desliza de un tab al siguiente. La barra va a ancho completo (es la línea);
+   los tabs alinean con el contenido de la página. */
+.bar {
+  margin-bottom: var(--list-gap);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.tabs {
+  --tab-duration: var(--duration-slow);
+  --tab-ease: var(--ease-smooth);
+
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  max-width: var(--page-max);
+  padding-inline: var(--gutter);
+  margin: 0 auto;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: center;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--tab-duration) var(--tab-ease);
+}
+
+/* Con ancho mínimo, el nombre queda centrado y los tabs cortos no se ven apretados. */
+.tabs[data-roomy] .tab {
+  min-width: var(--tab-min-width);
+}
+
+.tab:hover {
+  color: var(--fg);
+}
+
+.tab[aria-current="page"] {
+  color: var(--fg);
+}
+
+.indicator {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: 0;
+  width: var(--tab-w, 0);
+  background: var(--bg);
+  border: var(--border-w) solid var(--line);
+  border-bottom: 0;
+  transform: translateX(var(--tab-x, 0));
+}
+
+/* Sin transición hasta la primera medida: la caja nace en su sitio, no viaja desde la izquierda. */
+.tabs[data-ready] .indicator {
+  transition:
+    transform var(--tab-duration) var(--tab-ease),
+    width var(--tab-duration) var(--tab-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs[data-ready] .indicator,
+  .tab {
+    transition: none;
+  }
+}
+
+.tab:focus-visible {
+  outline: var(--border-w-strong) solid var(--fg);
+  outline-offset: -4px;
+}
+
+.icon {
+  align-self: center;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.count {
+  font: var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+}
+
+/* En el celular, menos aire entre tabs para que quepan los tres sin scroll (los de ancho mínimo siguen con su mínimo). */
+@media (width <= 480px) {
+  .tabs {
+    gap: 0;
+  }
+
+  .tab {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+}

@@ -2,6 +2,7 @@ import type { Reviewer } from '../review/review.types';
 
 /**
  * Las acciones del sistema. Un nivel de acceso (rol) es un conjunto de ellas.
+ * `labels:admin` es crear, renombrar y borrar las etiquetas (de tareas, documentos y presentaciones).
  * `documents:read`, `decks:read` y `tasks:own` no las exigen las rutas (basta el PIN);
  * existen para etiquetar las herramientas del manual UTCP y decidir cuáles ve cada rol.
  */
@@ -17,6 +18,7 @@ export const PERMISSIONS = [
   'themes:admin',
   'tasks:own',
   'tasks:assign',
+  'labels:admin',
   'access:admin',
   'space:admin',
 ] as const;
@@ -86,7 +88,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
   },
   {
     methods: '*',
-    pattern: /\/admin\/documents\/[^/]+(\/draft)?$/,
+    pattern: /\/admin\/documents\/[^/]+(\/draft|\/labels)?$/,
     permission: 'documents:admin',
   },
   {
@@ -101,7 +103,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
   },
   {
     methods: '*',
-    pattern: /\/admin\/decks\/[^/]+(\/draft|\/files\/.*)?$/,
+    pattern: /\/admin\/decks\/[^/]+(\/draft|\/labels|\/files\/.*)?$/,
     permission: 'decks:admin',
   },
   {
@@ -115,6 +117,11 @@ const ADMIN_ROUTES: AdminRoute[] = [
     permission: 'access:admin',
   },
   { methods: '*', pattern: /\/admin\/space$/, permission: 'space:admin' },
+  {
+    methods: '*',
+    pattern: /\/admin\/(labels|label-groups)(\/[^/]+)?$/,
+    permission: 'labels:admin',
+  },
 ];
 
 /** El permiso que exige una ruta `/admin/*`, o null si no está listada (solo admins). */

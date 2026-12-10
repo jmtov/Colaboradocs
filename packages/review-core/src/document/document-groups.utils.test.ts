@@ -28,6 +28,7 @@ const item = (
   comments: 0,
   approvals: 0,
   lastActivityAt: null,
+  labels: [],
 });
 
 const doc = (
@@ -129,6 +130,23 @@ describe('filterDocuments', () => {
     expect(ids(filterDocuments(items, { query: '', kind: 'minutes' }))).toEqual(
       ['2'],
     );
+  });
+
+  it('filtra por etiqueta, y el nombre de una etiqueta también se busca', () => {
+    const labelled = [
+      doc('1', 'other', { labels: [{ id: 'salud', name: 'Salud' }] }),
+      doc('2', 'other', { labels: [{ id: 'fin', name: 'Finanzas' }] }),
+      doc('3', 'other'),
+    ];
+    expect(
+      ids(filterDocuments(labelled, { query: '', kind: null, labelId: 'fin' })),
+    ).toEqual(['2']);
+    expect(
+      ids(filterDocuments(labelled, { query: 'salud', kind: null })),
+    ).toEqual(['1']);
+    expect(
+      ids(filterDocuments(labelled, { query: '', kind: null, labelId: null })),
+    ).toEqual(['1', '2', '3']);
   });
 
   it('busca sin importar tildes ni mayúsculas, en título, descripción y personas', () => {

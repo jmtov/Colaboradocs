@@ -84,21 +84,25 @@ export function matchesQuery(
 
 /**
  * Los documentos que cumplen el filtro: `kind` (si se da) y todas las palabras de `query`
- * en el título, la descripción, las personas o el nombre del tipo.
+ * en el título, la descripción, las personas, el nombre del tipo o una etiqueta; y `labelId`, si se da,
+ * solo los que llevan esa etiqueta.
  */
 export function filterDocuments(
   items: DocumentListItem[],
-  filter: { query: string; kind: DocumentKind | null },
+  filter: { query: string; kind: DocumentKind | null; labelId?: string | null },
 ): DocumentListItem[] {
   return items.filter(
     (item) =>
       (!filter.kind || kindOf(item) === filter.kind) &&
+      (!filter.labelId ||
+        item.labels.some((label) => label.id === filter.labelId)) &&
       matchesQuery(filter.query, [
         item.title,
         item.description,
         item.owner,
         item.attendees,
         kindLabel(item),
+        ...item.labels.map((label) => label.name),
       ]),
   );
 }

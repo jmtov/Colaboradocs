@@ -151,3 +151,86 @@ export async function listReviewerLabels(
     ]),
   );
 }
+
+/** Los dispositivos de una persona, del más antiguo al más nuevo, y cuántos le caben. */
+export async function listDevices(
+  db: D1Database,
+  reviewerId: string,
+): Promise<{ devices: { id: string; firstSeenAt: string }[]; max: number }> {
+  const { results } = await db
+    .prepare(
+      'SELECT device_id, first_seen_at FROM devices WHERE reviewer_id = ? ORDER BY first_seen_at, device_id',
+    )
+    .bind(reviewerId)
+    .all<{ device_id: string; first_seen_at: string }>();
+  const row = await db
+    .prepare('SELECT max_devices FROM reviewers WHERE id = ?')
+    .bind(reviewerId)
+    .first<{ max_devices: number }>();
+  return {
+    devices: results.map((device) => ({
+      id: device.device_id,
+      firstSeenAt: device.first_seen_at,
+    })),
+    max: row?.max_devices || DEFAULT_MAX_DEVICES,
+  };
+}
+
+/** Quita un dispositivo de la persona; `true` si existía. Su token deja de servir al instante. */
+export async function removeDevice(
+  db: D1Database,
+  reviewerId: string,
+  deviceId: string,
+): Promise<boolean> {
+  const result = await db
+    .prepare('DELETE FROM devices WHERE reviewer_id = ? AND device_id = ?')
+    .bind(reviewerId, deviceId)
+    .run();
+  return result.meta.changes > 0;
+}
+
+export type StoredAvatar = {
+  contentType: string;
+  data: Uint8Array<ArrayBuffer>;
+};
+
+export async function findAvatar(
+  db: D1Database,
+  reviewerId: string,
+): Promise<StoredAvatar | null> {
+  const row = await db
+    .prepare('SELECT content_type, data FROM avatars WHERE reviewer_id = ?')
+    .bind(reviewerId)
+    .first<{ content_type: string; data: number[] | ArrayBuffer }>();
+  // D1 entrega un BLOB como lista de números; el entorno de pruebas, a veces como ArrayBuffer.
+  return row
+    ? { contentType: row.content_type, data: new Uint8Array(row.data) }
+    : null;
+}
+
+/** Guarda la imagen de perfil (reemplaza la anterior). */
+export async function saveAvatar(
+  db: D1Database,
+  reviewerId: string,
+  contentType: string,
+  data: ArrayBuffer,
+  now: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO avatars (reviewer_id, content_type, data, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (reviewer_id) DO UPDATE SET content_type = excluded.content_type, data = excluded.data, updated_at = excluded.updated_at`,
+    )
+    .bind(reviewerId, contentType, data, now)
+    .run();
+}
+
+export async function removeAvatar(
+  db: D1Database,
+  reviewerId: string,
+): Promise<void> {
+  await db
+    .prepare('DELETE FROM avatars WHERE reviewer_id = ?')
+    .bind(reviewerId)
+    .run();
+}

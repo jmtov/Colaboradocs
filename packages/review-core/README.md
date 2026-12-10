@@ -3,7 +3,7 @@
 Tipos y lógica pura compartidos por el Worker y la UI. TypeScript sin dependencias, sin DOM ni Cloudflare: corre en navegador, Worker y Node. Todo se exporta desde `src/index.ts`.
 
 ## Qué hay
-Por dominio: `review/` (comentarios, OK, bloques, hilos, menciones; es la base), `access/` (personas, PIN, permisos), `document/` (el formato del documento), `task/` (tareas) y `shared/` (lo que usan varios, como `date.utils.ts`). Las capas van en un sentido: `document`, `access` y `task` pueden apoyarse en `review` y en `shared`, pero no entre sí; Biome lo hace cumplir (`noRestrictedImports`, `biome.json`).
+Por dominio: `review/` (comentarios, OK, bloques, hilos, menciones y las etiquetas, `label.*`; es la base), `access/` (personas, PIN, permisos), `document/` (el formato del documento), `task/` (tareas: estado, etiquetas, la descripción —`description.*`: validador del JSON de TipTap básico y conversión a texto plano— y `task.permissions.utils.ts`, que decide quién ve y quién cambia una tarea) y `shared/` (lo que usan varios, como `date.utils.ts`). Las capas van en un sentido: `document`, `access` y `task` pueden apoyarse en `review` y en `shared`, pero no entre sí; Biome lo hace cumplir (`noRestrictedImports`, `biome.json`).
 
 
 | Archivo | Exporta | Para qué |

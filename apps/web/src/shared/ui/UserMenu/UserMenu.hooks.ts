@@ -5,11 +5,7 @@ import {
   useReview,
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
-import {
-  type AdminPageName,
-  adminPath,
-  navigate,
-} from '@/shared/router/router';
+import { navigate, settingsPath } from '@/shared/router/router';
 import HowToSheet from '@/shared/ui/HowToReview/components/HowToSheet/HowToSheet';
 
 /** Estado y acciones del menú de la sesión. Las refs las asigna el .tsx. */
@@ -27,11 +23,13 @@ export function useUserMenu() {
 
   function onToggle(event: ToggleEvent) {
     setOpen(event.newState === 'open');
+    // La imagen de perfil se pide al abrir el menú por primera vez (el store no la repite).
+    if (event.newState === 'open') void review.avatar.load();
   }
 
-  /** Va a una página de administración con el menú ya cerrado. */
-  function goToAdmin(page: AdminPageName) {
-    openAfterMenuCloses(refs.menu, () => navigate(adminPath(page)));
+  /** Va a Configuración con el menú ya cerrado. */
+  function goToSettings() {
+    openAfterMenuCloses(refs.menu, () => navigate(settingsPath('profile')));
   }
 
   /** Hace una acción de la página con el menú ya cerrado (imprimir abre un diálogo del navegador). */
@@ -55,10 +53,11 @@ export function useUserMenu() {
     refs,
     open,
     me,
+    avatar: review.avatar.url,
     onToggle,
     toggle,
     openHowTo,
-    goToAdmin,
+    goToSettings,
     run,
     logout,
   };

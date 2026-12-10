@@ -1,14 +1,23 @@
+import type { Label } from '@colaboradocs/review-core';
 import {
   openAfterMenuCloses,
   toggleMenuBelow,
+  useOverlay,
   useReview,
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { deckEditPath, navigate } from '@/shared/router/router';
+import LabelsSheet from '@/shared/ui/LabelsSheet/LabelsSheet';
 
 /** Estado y acciones del menú de una presentación (`id` llega como accessor: se lee al pulsar). */
-export function useDeckMenu(id: () => string, onChange: () => void) {
+export function useDeckMenu(
+  id: () => string,
+  title: () => string,
+  labels: () => Label[],
+  onChange: () => void,
+) {
   const review = useReview();
+  const overlay = useOverlay();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -17,6 +26,24 @@ export function useDeckMenu(id: () => string, onChange: () => void) {
   function onToggle(event: ToggleEvent) {
     setOpen(event.newState === 'open');
     if (event.newState === 'closed') setConfirming(false);
+  }
+
+  async function chooseLabels() {
+    if (review.labels.labels().length === 0) await review.labels.load();
+    const ids = await overlay.sheet(LabelsSheet, {
+      kicker: 'Presentaciones',
+      subject: title(),
+      labels: review.labels.labels(),
+      groups: review.labels.groups(),
+      current: labels().map((label) => label.id),
+    });
+    if (!ids) return;
+    try {
+      await review.putDeckLabels(id(), ids);
+      onChange();
+    } catch {
+      review.flash('No se pudieron guardar las etiquetas.');
+    }
   }
 
   async function archive() {
@@ -42,6 +69,7 @@ export function useDeckMenu(id: () => string, onChange: () => void) {
     onToggle,
     edit: () =>
       openAfterMenuCloses(refs.menu, () => navigate(deckEditPath(id()))),
+    editLabels: () => openAfterMenuCloses(refs.menu, () => void chooseLabels()),
     askArchive: () => setConfirming(true),
     cancelArchive: () => setConfirming(false),
     archive,

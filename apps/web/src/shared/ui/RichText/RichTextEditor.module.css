@@ -1,0 +1,105 @@
+.editor {
+  display: grid;
+  min-width: 0;
+}
+
+.editor:focus-within {
+  background: var(--tint);
+}
+
+.toolbar {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.tool svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.tool[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+.link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.url {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.action {
+  padding: 0;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--fg);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.surface {
+  min-height: 6rem;
+  max-height: 40vh;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  font-size: var(--font-size-md);
+}
+
+.surface :global(.ProseMirror) {
+  min-height: 4.5rem;
+  outline: none;
+}
+
+.surface :global(.ProseMirror) p {
+  margin: 0 0 var(--space-2);
+}
+
+.surface :global(.ProseMirror) h3,
+.surface :global(.ProseMirror) h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.surface :global(.ProseMirror) h4 {
+  color: var(--muted);
+}
+
+.surface :global(.ProseMirror) ul,
+.surface :global(.ProseMirror) ol {
+  padding-inline-start: var(--space-5);
+  margin: 0 0 var(--space-2);
+}
+
+.surface :global(.ProseMirror) a {
+  color: var(--fg);
+  text-decoration: underline;
+}

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
@@ -7,6 +8,7 @@ import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type HomeTab, navigationKind } from '@/shared/router/router';
 import { openMenus } from '@/shared/test/openMenus';
+import { pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 
 const item = (
@@ -26,10 +28,11 @@ const item = (
   comments: 0,
   approvals: 0,
   lastActivityAt: null,
+  labels: [],
   ...extra,
 });
 
-/** Los tabs como texto: «Documentos3Presentaciones0Tareas». */
+/** Los tabs como texto: «DocumentosPresentacionesTareas». */
 const tabLabels = (host: HTMLElement) =>
   [...host.querySelectorAll('nav[aria-label="Secciones"] a')]
     .map((a) => a.textContent)
@@ -57,7 +60,11 @@ function mount(
     vi.fn(
       async (url: string) =>
         new Response(
-          JSON.stringify(String(url).includes('archived=1') ? [] : documents),
+          JSON.stringify(
+            String(url).includes('archived=1') || String(url) === '/api/labels'
+              ? []
+              : documents,
+          ),
           { status: 200 },
         ),
     ),
@@ -99,6 +106,7 @@ describe('HomePage', () => {
           slides: 3,
           hasDraft: false,
           updatedAt: new Date().toISOString(),
+          labels: [],
         },
       ],
     );
@@ -114,6 +122,7 @@ describe('HomePage', () => {
           slides: 3,
           hasDraft: false,
           updatedAt: new Date().toISOString(),
+          labels: [],
         },
       ],
       'decks',
@@ -167,7 +176,7 @@ describe('HomePage', () => {
       item('ini', { type: 'initiative', owner: 'Ana' }),
     ]);
     await wait();
-    expect(tabLabels(host)).toContain('Documentos3');
+    expect(tabLabels(host)).toBe('DocumentosTareas');
     const cards = [...host.querySelectorAll('a[href^="/d/"]')];
     expect(cards.map((a) => a.getAttribute('href'))).toEqual([
       '/d/ini',
@@ -208,8 +217,8 @@ describe('HomePage', () => {
       null,
       null,
     ]);
-    expect(links[0]?.textContent).toBe('Documentos2');
-    expect(links[1]?.textContent).toBe('Presentaciones0');
+    expect(links[0]?.textContent).toBe('Documentos');
+    expect(links[1]?.textContent).toBe('Presentaciones');
     host.remove();
     const decks = mount([item('a')], [], 'decks');
     await wait();
@@ -291,10 +300,7 @@ describe('HomePage', () => {
     );
     filters?.click();
     await wait(80);
-    const actasButton = [...document.querySelectorAll('button')].find(
-      (button) => button.textContent?.startsWith('Actas'),
-    );
-    actasButton?.click();
+    await pickOption('Tipo', 'Actas');
     const apply = [...document.querySelectorAll('button')].find(
       (button) => button.textContent?.trim() === 'Aplicar',
     );
@@ -342,10 +348,7 @@ describe('HomePage', () => {
     );
     filters?.click();
     await wait(80);
-    const actas = [...document.querySelectorAll('button')].find((button) =>
-      button.textContent?.startsWith('Actas'),
-    );
-    actas?.click();
+    await pickOption('Tipo', 'Actas');
     [...document.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Aplicar')
       ?.click();

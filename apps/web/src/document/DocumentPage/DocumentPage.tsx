@@ -32,6 +32,7 @@ export default function DocumentPage(props: {
         currentHeading={page.currentHeading()}
         onOpenContents={page.openContents}
         onPrint={page.print}
+        onCall={page.openCall}
       />
       <div class={styles.page}>
         <Hero

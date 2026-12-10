@@ -8,6 +8,20 @@ export type Reviewer = {
   municipality: string | null;
 };
 
+/** Un dispositivo con sesión de la persona (se lista en su perfil). `current`: desde el que se pide. */
+export type MyDevice = {
+  /** Identificador del dispositivo; sirve para cerrar su sesión. */
+  id: string;
+  firstSeenAt: string;
+  current: boolean;
+};
+
+/** Los dispositivos de la persona y cuántos le caben. */
+export type MyDevices = {
+  devices: MyDevice[];
+  max: number;
+};
+
 /** Cómo se muestra a un revisor en comentarios y OK. */
 export type ReviewerLabel = {
   name: string;
@@ -72,7 +86,8 @@ export type ApiErrorCode =
   | 'name_taken'
   | 'conflict'
   | 'draft_stale'
-  | 'invalid_request';
+  | 'invalid_request'
+  | 'too_large';
 
 export type ApiError = {
   error: ApiErrorCode;

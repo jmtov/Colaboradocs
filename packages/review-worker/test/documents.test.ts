@@ -95,6 +95,7 @@ describe('subir y leer documentos', () => {
         comments: 0,
         approvals: 0,
         lastActivityAt: null,
+        labels: [],
       },
     ]);
     const content = await authed(memberToken, '/documents/uno/content');

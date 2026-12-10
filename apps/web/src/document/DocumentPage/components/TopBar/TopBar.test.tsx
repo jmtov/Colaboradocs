@@ -37,6 +37,7 @@ function mount(isAdmin: boolean) {
             currentHeading=""
             onOpenContents={() => {}}
             onPrint={() => {}}
+            onCall={() => {}}
           />
         </ReviewProvider>
       ),
@@ -67,13 +68,13 @@ describe('TopBar', () => {
     expect(window.location.pathname).toBe('/d/mi-doc/editar');
   });
 
-  it('el menú va por secciones: acciones de la página, administración, tema y salir', async () => {
+  it('el menú va por secciones: acciones de la página, configuración, tema y salir', async () => {
     const host = mount(true);
     await wait();
     openMenus(host);
     const text = host.querySelector('[popover]')?.textContent ?? '';
-    const at = ['Imprimir', 'Editar', 'Accesos', 'Tema', 'Salir'].map((label) =>
-      text.indexOf(label),
+    const at = ['Imprimir', 'Editar', 'Configuración', 'Tema', 'Salir'].map(
+      (label) => text.indexOf(label),
     );
     expect(at.every((index) => index >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

@@ -45,14 +45,14 @@ Object.assign(HTMLElement.prototype, {
   hidePopover() {},
 });
 
-/** Pulsa «Accesos» en el menú de la sesión, como lo hace el admin. */
-function openAccessFromMenu(host: HTMLElement) {
+/** Pulsa «Configuración» en el menú de la sesión. */
+function openSettingsFromMenu(host: HTMLElement) {
   host
     .querySelector<HTMLButtonElement>('button[aria-label="Menú de la sesión"]')
     ?.click();
   openMenus(host);
   [...host.querySelectorAll('button')]
-    .find((item) => item.textContent?.includes('Accesos'))
+    .find((item) => item.textContent?.includes('Configuración'))
     ?.click();
 }
 
@@ -69,6 +69,18 @@ function fakeApi() {
       if (url === '/api/documents') return json([listItem]);
       if (url === '/api/documents/uno/content') return json(content);
       if (url === '/api/admin/reviewers') return json([]);
+      if (url === '/api/me/devices') {
+        return json({
+          devices: [
+            {
+              id: 'este-dispositivo',
+              firstSeenAt: '2026-11-01T00:00:00Z',
+              current: true,
+            },
+          ],
+          max: 3,
+        });
+      }
       if (url === '/api/documents/uno/review') {
         return json({ me: admin, comments: [], approvals: [], reviewers: {} });
       }
@@ -109,23 +121,58 @@ const goTo = (path: string) => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
-describe('páginas de administración', () => {
-  it('«Accesos» del menú lleva a su página, no abre una hoja', async () => {
+describe('Configuración', () => {
+  it('«Configuración» del menú lleva a la página del perfil, no abre una hoja; «Accesos» es un tab', async () => {
     fakeApi();
     const host = mountApp();
     await wait(120);
 
-    openAccessFromMenu(host);
+    openSettingsFromMenu(host);
     await wait(500);
 
-    expect(window.location.pathname).toBe('/accesos');
-    expect(host.querySelector('h1')?.textContent).toBe('Accesos');
+    expect(window.location.pathname).toBe('/configuracion');
+    expect(host.querySelector('h1')?.textContent).toBe('Configuración');
+    const tabs = [...host.querySelectorAll('nav[aria-label] a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(tabs).toEqual([
+      '/configuracion',
+      '/configuracion/accesos',
+      '/configuracion/etiquetas',
+    ]);
+    host
+      .querySelector<HTMLAnchorElement>('a[href="/configuracion/accesos"]')
+      ?.click();
+    await wait(300);
+    expect(window.location.pathname).toBe('/configuracion/accesos');
+    expect(host.querySelector('h1')?.textContent).toBe('Configuración');
+    expect(
+      host.querySelector('nav [aria-current="page"]')?.textContent,
+    ).toContain('Accesos');
     // «← Inicio» está en la barra superior, no suelto en el contenido.
     expect(
       host.querySelector('header a[href="/"]')?.getAttribute('aria-label'),
     ).toBe('Inicio');
     expect(host.querySelector('main a[href="/"]')).toBeNull();
     expect(host.querySelector('dialog[open]')).toBeNull();
+  });
+
+  it('cambiar de sección no vuelve a armar los tabs: la misma barra sigue en pantalla (por eso se animan)', async () => {
+    fakeApi();
+    goTo('/configuracion');
+    const host = mountApp();
+    await wait(300);
+    const nav = host.querySelector('nav[aria-label]');
+    expect(nav).not.toBeNull();
+    host
+      .querySelector<HTMLAnchorElement>('a[href="/configuracion/accesos"]')
+      ?.click();
+    await wait(400);
+    expect(window.location.pathname).toBe('/configuracion/accesos');
+    expect(host.querySelector('nav[aria-label]')).toBe(nav);
+    expect(
+      nav?.querySelector('[aria-current="page"]')?.getAttribute('href'),
+    ).toBe('/configuracion/accesos');
   });
 
   it('el menú ya no lleva a «Documentos» ni «Mis tareas» (están en la home) y /documentos no existe', async () => {
@@ -142,13 +189,16 @@ describe('páginas de administración', () => {
     expect(host.querySelector('h1')?.textContent).not.toBe('Documentos');
   });
 
-  it('entrar directo a /accesos muestra la lista de personas', async () => {
+  it('entrar directo a /configuracion/accesos muestra la lista de personas', async () => {
     const calls = fakeApi();
-    goTo('/accesos');
+    goTo('/configuracion/accesos');
     const host = mountApp();
     await wait(300);
 
-    expect(host.querySelector('h1')?.textContent).toBe('Accesos');
+    expect(host.querySelector('h1')?.textContent).toBe('Configuración');
+    expect(
+      host.querySelector('nav [aria-current="page"]')?.textContent,
+    ).toContain('Accesos');
     expect(host.textContent).toContain('Agregar persona');
     expect(calls.filter((url) => url === '/api/admin/reviewers')).toHaveLength(
       1,
@@ -157,7 +207,7 @@ describe('páginas de administración', () => {
 
   it('no entra en un bucle de recargas ni deja la revisión «cargando»', async () => {
     const calls = fakeApi();
-    goTo('/accesos');
+    goTo('/configuracion/accesos');
     const host = mountApp();
     await wait(400);
 
@@ -169,7 +219,7 @@ describe('páginas de administración', () => {
     expect(host.textContent).not.toContain('Cargando revisión');
   });
 
-  it('quien no es admin no ve la administración', async () => {
+  it('quien no es admin ve su perfil, sin tabs de accesos ni etiquetas, y no entra a esas secciones', async () => {
     fakeApi();
     localStorage.setItem(
       'review:session',
@@ -178,11 +228,18 @@ describe('páginas de administración', () => {
         reviewer: { ...admin, isAdmin: false },
       }),
     );
-    goTo('/accesos');
+    goTo('/configuracion');
     const host = mountApp();
     await wait(300);
+    expect(host.querySelector('h1')?.textContent).toBe('Configuración');
+    expect(host.querySelector('a[href="/configuracion/accesos"]')).toBeNull();
+    expect(host.querySelector('a[href="/configuracion/etiquetas"]')).toBeNull();
 
-    expect(host.textContent).toContain('Solo para administradores');
-    expect(host.textContent).not.toContain('Agregar persona');
+    for (const path of ['/configuracion/accesos', '/configuracion/etiquetas']) {
+      goTo(path);
+      await wait(300);
+      expect(host.textContent).toContain('Solo para administradores');
+      expect(host.textContent).not.toContain('Agregar persona');
+    }
   });
 });

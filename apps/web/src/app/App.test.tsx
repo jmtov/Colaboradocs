@@ -29,6 +29,7 @@ const listItem = (id: string) => ({
   comments: 0,
   approvals: 0,
   lastActivityAt: null,
+  labels: [],
 });
 const snapshot = {
   me: { id: 'r1', name: 'Ana', isAdmin: false, municipality: null },

@@ -8,6 +8,7 @@ import type {
 import type {
   ApiError,
   ApiErrorCode,
+  CatalogLabel,
   DocumentContent,
   DocumentDraft,
   DocumentListItem,
@@ -15,8 +16,11 @@ import type {
   DraftInfo,
   DraftPublish,
   IssuedPin,
+  Label,
+  LabelGroup,
   LoginResponse,
   ManagedReviewer,
+  MyDevices,
   NewComment,
   NewReviewer,
   NewTask,
@@ -112,6 +116,7 @@ export function createReviewApi(options: ApiOptions) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers as Record<string, string> | undefined),
       },
     });
     if (response.status === 401) options.onUnauthorized();
@@ -194,6 +199,11 @@ export function createReviewApi(options: ApiOptions) {
     async fetchVersions(id: string): Promise<DocumentVersionItem[]> {
       const response = await request(`/${id}/versions`, {}, '/documents');
       return (await response.json()) as DocumentVersionItem[];
+    },
+    /** La sala de la llamada del documento (Jitsi). */
+    async fetchCall(id: string): Promise<{ url: string }> {
+      const response = await request(`/${id}/call`, {}, '/documents');
+      return (await response.json()) as { url: string };
     },
     async putDocument(
       document: DocumentContent,
@@ -280,6 +290,136 @@ export function createReviewApi(options: ApiOptions) {
     async fetchMyTasks(): Promise<Task[]> {
       const response = await request('', {}, '/tasks');
       return (await response.json()) as Task[];
+    },
+    /** Las tareas de todo el equipo: solo para verlas. */
+    async fetchTeamTasks(): Promise<Task[]> {
+      const response = await request('?scope=team', {}, '/tasks');
+      return (await response.json()) as Task[];
+    },
+    /** El catálogo de etiquetas: el mismo para tareas, documentos y presentaciones. */
+    async fetchLabels(): Promise<CatalogLabel[]> {
+      const response = await request('', {}, '/labels');
+      return (await response.json()) as CatalogLabel[];
+    },
+    /** Los grupos de etiquetas. */
+    async fetchLabelGroups(): Promise<LabelGroup[]> {
+      const response = await request('', {}, '/label-groups');
+      return (await response.json()) as LabelGroup[];
+    },
+    // Crear, renombrar, agrupar y borrar etiquetas y grupos es de admins.
+    async postLabel(
+      name: string,
+      groupId: string | null = null,
+    ): Promise<CatalogLabel> {
+      const response = await request(
+        '/labels',
+        { method: 'POST', body: JSON.stringify({ name, groupId }) },
+        '/admin',
+      );
+      return (await response.json()) as CatalogLabel;
+    },
+    /** Cambia el nombre y/o el grupo (`null`: sin grupo); lo que no venga no se toca. */
+    async patchLabel(
+      id: string,
+      change: { name?: string; groupId?: string | null },
+    ): Promise<CatalogLabel> {
+      const response = await request(
+        `/labels/${id}`,
+        { method: 'PATCH', body: JSON.stringify(change) },
+        '/admin',
+      );
+      return (await response.json()) as CatalogLabel;
+    },
+    async deleteLabel(id: string): Promise<void> {
+      await request(`/labels/${id}`, { method: 'DELETE' }, '/admin');
+    },
+    async postLabelGroup(name: string): Promise<LabelGroup> {
+      const response = await request(
+        '/label-groups',
+        { method: 'POST', body: JSON.stringify({ name }) },
+        '/admin',
+      );
+      return (await response.json()) as LabelGroup;
+    },
+    async patchLabelGroup(id: string, name: string): Promise<LabelGroup> {
+      const response = await request(
+        `/label-groups/${id}`,
+        { method: 'PATCH', body: JSON.stringify({ name }) },
+        '/admin',
+      );
+      return (await response.json()) as LabelGroup;
+    },
+    async deleteLabelGroup(id: string): Promise<void> {
+      await request(`/label-groups/${id}`, { method: 'DELETE' }, '/admin');
+    },
+    /** Los dispositivos con sesión de la persona. */
+    async fetchMyDevices(): Promise<MyDevices> {
+      const response = await request('', {}, '/me/devices');
+      return (await response.json()) as MyDevices;
+    },
+    /** Mi imagen de perfil; `null` si no tengo. */
+    async fetchMyAvatar(): Promise<Blob | null> {
+      try {
+        const response = await request('', {}, '/me/avatar');
+        return await response.blob();
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.code === 'not_found') {
+          return null;
+        }
+        throw error;
+      }
+    },
+    /** La imagen de perfil de otra persona; `null` si no tiene. */
+    async fetchPersonAvatar(id: string): Promise<Blob | null> {
+      try {
+        const response = await request(
+          '',
+          {},
+          `/people/${encodeURIComponent(id)}/avatar`,
+        );
+        return await response.blob();
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.code === 'not_found') {
+          return null;
+        }
+        throw error;
+      }
+    },
+    /** Sube mi imagen de perfil (ya reducida). */
+    async putMyAvatar(image: Blob): Promise<void> {
+      await request(
+        '',
+        { method: 'PUT', body: image, headers: { 'Content-Type': image.type } },
+        '/me/avatar',
+      );
+    },
+    async deleteMyAvatar(): Promise<void> {
+      await request('', { method: 'DELETE' }, '/me/avatar');
+    },
+    async deleteMyDevice(id: string): Promise<void> {
+      await request(
+        `/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        '/me/devices',
+      );
+    },
+    /** Deja a un documento con exactamente esas etiquetas (admins). */
+    async putDocumentLabels(id: string, labelIds: string[]): Promise<Label[]> {
+      const response = await request(
+        `/documents/${id}/labels`,
+        { method: 'PUT', body: JSON.stringify({ labelIds }) },
+        '/admin',
+      );
+      return (await response.json()) as Label[];
+    },
+    /** Deja a una presentación con exactamente esas etiquetas (admins). */
+    async putDeckLabels(id: string, labelIds: string[]): Promise<Label[]> {
+      const response = await request(
+        `/decks/${id}/labels`,
+        { method: 'PUT', body: JSON.stringify({ labelIds }) },
+        '/admin',
+      );
+      return (await response.json()) as Label[];
     },
     async fetchDocumentTasks(documentId: string): Promise<Task[]> {
       const response = await request(

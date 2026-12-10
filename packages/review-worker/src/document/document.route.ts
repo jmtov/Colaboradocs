@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
+import { CALL_ORIGIN, callRoomName } from '@/document/call.utils';
 import {
   findDocument,
   listDocuments,
@@ -20,7 +21,14 @@ export const documentRoute = new Hono<AppEnv>()
       if (!c.get('reviewer').isAdmin) return errorResponse(c, 'forbidden');
       return c.json(await listDocuments(c.env.DB, { archived: true }));
     }
-    return c.json(await listDocuments(c.env.DB));
+    const documents = await listDocuments(c.env.DB);
+    // `?label=<id>`: solo los que llevan esa etiqueta.
+    const label = c.req.query('label');
+    return c.json(
+      label
+        ? documents.filter((item) => item.labels.some((l) => l.id === label))
+        : documents,
+    );
   })
 
   .get('/documents/:documentId/content', async (c) => {
@@ -34,4 +42,13 @@ export const documentRoute = new Hono<AppEnv>()
       c.req.param('documentId'),
     );
     return versions ? c.json(versions) : errorResponse(c, 'not_found');
+  })
+
+  // La llamada del documento (Jitsi): la URL de su sala, solo para quien tiene sesión.
+  .get('/documents/:documentId/call', async (c) => {
+    const room = await callRoomName(
+      c.req.param('documentId'),
+      c.env.TOKEN_SECRET,
+    );
+    return c.json({ url: `${CALL_ORIGIN}/${room}` });
   });

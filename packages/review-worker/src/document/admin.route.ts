@@ -1,6 +1,13 @@
-import { validateDocument } from '@colaboradocs/review-core';
+import {
+  validateDocument,
+  validateLabelIdsInput,
+} from '@colaboradocs/review-core';
 import { Hono } from 'hono';
-import { archiveDocument, saveDocument } from '@/document/document.queries';
+import {
+  archiveDocument,
+  documentIsActive,
+  saveDocument,
+} from '@/document/document.queries';
 import {
   deleteDraft,
   deleteDraftAtRevision,
@@ -10,6 +17,11 @@ import {
 } from '@/document/drafts.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import {
+  labelsByItem,
+  missingLabelIds,
+  setItemLabels,
+} from '@/shared/label.queries';
 
 function isRevision(value: unknown, min: number): value is number {
   return Number.isInteger(value) && (value as number) >= min;
@@ -45,6 +57,27 @@ export const documentAdminRoute = new Hono<AppEnv>()
       new Date().toISOString(),
     );
     return archived ? c.body(null, 204) : errorResponse(c, 'not_found');
+  })
+
+  // Las etiquetas del documento: la lista completa (vacía, las quita). Viven aparte del contenido,
+  // así que volver a subir el documento no las pierde.
+  .put('/admin/documents/:id/labels', async (c) => {
+    const id = c.req.param('id');
+    if (!(await documentIsActive(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    const checked = validateLabelIdsInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { labelIds } = checked.value;
+    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    await setItemLabels(c.env.DB, 'document', id, labelIds);
+    return c.json(
+      (await labelsByItem(c.env.DB, 'document', [id])).get(id) ?? [],
+    );
   })
 
   // --- Borrador y publicación ---

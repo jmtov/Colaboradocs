@@ -94,7 +94,7 @@ describe('index.css', () => {
       './home/HomeShell/HomeShell.module.css',
       './document/DocumentPage/DocumentPage.module.css',
       './document/EditorPage/EditorPage.module.css',
-      './admin/AdminPage/AdminPage.module.css',
+      './settings/SettingsPage/SettingsPage.module.css',
       './shared/ui/Loading/Loading.module.css',
     ];
     for (const file of containers) {

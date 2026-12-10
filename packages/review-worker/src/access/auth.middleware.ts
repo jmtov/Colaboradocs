@@ -42,5 +42,6 @@ export const requireReviewer = createMiddleware<AppEnv>(async (c, next) => {
   if (!reviewer) return errorResponse(c, 'unauthorized');
 
   c.set('reviewer', reviewer);
+  c.set('deviceId', payload.deviceId);
   await next();
 });

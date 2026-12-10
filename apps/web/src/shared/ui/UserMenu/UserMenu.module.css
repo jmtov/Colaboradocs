@@ -1,8 +1,15 @@
 .who {
-  display: grid;
-  gap: 0.125rem;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
   padding: var(--space-2) 0.625rem var(--space-3);
   border-bottom: var(--border-w) solid var(--line);
+}
+
+.whoText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
 }
 
 .kicker {

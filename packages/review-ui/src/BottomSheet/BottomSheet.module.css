@@ -5,7 +5,7 @@
   z-index: var(--z-fixed);
   width: min(760px, 100%);
   max-width: 100%;
-  max-height: var(--sheet-max-height, 80dvh);
+  max-height: var(--sheet-max-height, var(--sheet-max-default, 80dvh));
   height: fit-content;
   margin: auto auto 0;
   padding: 0;
@@ -116,6 +116,10 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-tighter);
+}
+
+.tall {
+  --sheet-max-default: 100dvh;
 }
 
 .compact {

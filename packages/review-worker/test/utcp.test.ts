@@ -153,7 +153,7 @@ describe('manual UTCP: un agente que lo sigue', () => {
   beforeEach(async () => {
     await resetDatabase();
     agent = await createReviewer('Claude', { isAgent: true });
-    ana = await createReviewer('Ana', { municipality: 'La Ceja' });
+    ana = await createReviewer('Ana', { municipality: 'Zona A' });
     m = await manual();
     const response = await call(find(m, 'login'), {
       login: { pin: agent.pin, deviceId: DEVICE_A },
@@ -172,7 +172,7 @@ describe('manual UTCP: un agente que lo sigue', () => {
       find(m, 'create_task'),
       {
         task: {
-          title: 'Escribir a Abejorral',
+          title: 'Escribir a la persona',
           dueDate: '2026-12-01',
           assigneeId: ana.id,
         },
@@ -191,6 +191,96 @@ describe('manual UTCP: un agente que lo sigue', () => {
     expect((await update({ dueDate: '2026-12-15' })).status).toBeLessThan(300);
     // Marcarla hecha es de quien la tiene (Ana), no de quien la creó.
     expect((await update({ done: true })).status).toBe(403);
+  });
+
+  it('el manual anuncia etiqueta y estado, y el equipo como alcance', async () => {
+    const fields = (name: string, key: string) => {
+      const input = find(m, name).inputs.properties?.[key];
+      return Object.keys(input?.properties ?? {});
+    };
+    expect(fields('create_task', 'task')).toEqual(
+      expect.arrayContaining(['labelIds', 'status']),
+    );
+    expect(fields('update_task', 'changes')).toEqual(
+      expect.arrayContaining(['labelIds', 'status']),
+    );
+    const listTasks = find(m, 'list_tasks').inputs.properties ?? {};
+    expect(listTasks.scope?.enum).toEqual(['mine', 'team', 'all']);
+    expect(Object.keys(listTasks)).toEqual(
+      expect.arrayContaining(['label', 'status']),
+    );
+    expect(find(m, 'list_labels').tool_call_template.http_method).toBe('GET');
+    for (const name of ['list_documents', 'list_decks']) {
+      expect(Object.keys(find(m, name).inputs.properties ?? {})).toContain(
+        'label',
+      );
+    }
+  });
+
+  it('elige una etiqueta, cambia el estado y filtra, sin poder crear etiquetas', async () => {
+    const admin = await createReviewer('Admin', { isAdmin: true });
+    const adminToken = await tokenFor(admin);
+    const made = await authed(adminToken, '/admin/labels', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Línea uno' }),
+    });
+    const madeLabel = (await made.json()) as { id: string; name: string };
+    const label = { id: madeLabel.id, name: madeLabel.name };
+
+    // El agente ve la lista, pero crear etiquetas es de admins.
+    const labels = await call(find(m, 'list_labels'), {}, token);
+    expect(await labels.json()).toEqual([{ ...label, groupId: null }]);
+    const forbidden = await authed(token, '/admin/labels', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Otra' }),
+    });
+    expect(forbidden.status).toBe(403);
+
+    const created = await call(
+      find(m, 'create_task'),
+      {
+        task: {
+          title: 'Con etiqueta',
+          dueDate: '2026-12-01',
+          labelIds: [label.id],
+          status: 'doing',
+        },
+      },
+      token,
+    );
+    expect(created.status).toBe(201);
+    const task = (await created.json()) as Task;
+    expect(task).toMatchObject({ status: 'doing', labels: [label] });
+
+    // Una tarea de otra persona: el agente la ve con scope team pero no con el alcance por omisión.
+    const other = await createReviewer('Otra persona');
+    await authed(await tokenFor(other), '/tasks', {
+      method: 'POST',
+      body: JSON.stringify({ title: 'Ajena', dueDate: '2026-12-01' }),
+    });
+    const titles = async (args: Record<string, unknown>) =>
+      (
+        (await (
+          await call(find(m, 'list_tasks'), args, token)
+        ).json()) as Task[]
+      )
+        .map((item) => item.title)
+        .sort();
+    expect(await titles({})).toEqual(['Con etiqueta']);
+    expect(await titles({ scope: 'team' })).toEqual(['Ajena', 'Con etiqueta']);
+    expect(await titles({ scope: 'team', label: label.id })).toEqual([
+      'Con etiqueta',
+    ]);
+    expect(await titles({ status: 'doing' })).toEqual(['Con etiqueta']);
+    expect(await titles({ status: 'done' })).toEqual([]);
+
+    const update = (changes: object) =>
+      call(find(m, 'update_task'), { id: task.id, changes }, token);
+    const done = await update({ status: 'done' });
+    expect(done.status).toBe(200);
+    expect(await done.json()).toMatchObject({ status: 'done' });
+    const cleared = await update({ labelIds: [] });
+    expect(((await cleared.json()) as Task).labels).toEqual([]);
   });
 
   it('crea varias tareas de una vez, o ninguna si una falla', async () => {

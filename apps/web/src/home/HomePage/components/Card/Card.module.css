@@ -80,3 +80,7 @@
   /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- reserva sitio para el botón del menú (2.5rem) */
   padding-right: 2.5rem;
 }
+
+.labels {
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+}

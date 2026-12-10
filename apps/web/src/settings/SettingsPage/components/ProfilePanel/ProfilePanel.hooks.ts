@@ -1,0 +1,83 @@
+import type { MyDevice, MyDevices } from '@colaboradocs/review-core';
+import { ConfirmSheet, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { createResource, onMount } from 'solid-js';
+import { resizeToAvatar } from '@/shared/ui/Avatar/avatar.utils';
+
+/** Cómo se llama cada nivel de acceso. */
+function roleOf(me: { isAdmin: boolean; isAgent: boolean }): string {
+  if (me.isAdmin) return 'Administración';
+  if (me.isAgent) return 'Asistente';
+  return 'Persona';
+}
+
+/** Lo propio de quien entró: sus datos, su tema y los dispositivos donde tiene sesión (puede cerrarlos). */
+export function useProfilePanel() {
+  const review = useReview();
+  const overlay = useOverlay();
+
+  const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
+
+  onMount(() => void review.avatar.load());
+
+  /** Reduce la imagen elegida y la sube; si no es una imagen que se pueda abrir, avisa. */
+  async function pickAvatar(file: File) {
+    const image = await resizeToAvatar(file);
+    if (!image) {
+      review.flash(
+        'Esa imagen no se pudo usar. Prueba con una foto JPG, PNG o WebP.',
+      );
+      return;
+    }
+    const result = await review.avatar.save(image);
+    if (!result.ok) review.flash(result.message);
+  }
+
+  async function removeAvatar() {
+    const result = await review.avatar.remove();
+    if (!result.ok) review.flash(result.message);
+  }
+
+  const [devices, { refetch }] = createResource<MyDevices | null>(async () => {
+    try {
+      return await review.fetchMyDevices();
+    } catch {
+      return null;
+    }
+  });
+
+  async function closeDevice(device: MyDevice) {
+    const confirmed = await overlay.sheet(ConfirmSheet, {
+      title: device.current
+        ? 'Cerrar la sesión de este dispositivo'
+        : 'Cerrar la sesión de ese dispositivo',
+      message: device.current
+        ? 'Tendrás que volver a entrar con tu PIN.'
+        : 'Quien lo use tendrá que volver a entrar con el PIN.',
+      confirmLabel: 'Cerrar sesión',
+      danger: true,
+    });
+    if (confirmed !== true) return;
+    try {
+      await review.deleteMyDevice(device.id);
+    } catch {
+      review.flash('No se pudo cerrar la sesión de ese dispositivo.');
+      return;
+    }
+    if (device.current) review.logout();
+    else await refetch();
+  }
+
+  return {
+    me,
+    avatar: review.avatar.url,
+    pickAvatar: (file: File) => void pickAvatar(file),
+    removeAvatar: () => void removeAvatar(),
+    role: () => {
+      const person = me();
+      return person ? roleOf(person) : '';
+    },
+    devices,
+    closeDevice: (device: MyDevice) => void closeDevice(device),
+    logout: () => review.logout(),
+  };
+}

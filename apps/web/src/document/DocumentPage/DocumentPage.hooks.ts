@@ -7,6 +7,7 @@ import {
   readGlossary,
   sectionLabel,
 } from '@/document/content/content.utils';
+import CallSheet from '@/document/DocumentPage/components/CallSheet/CallSheet';
 import DocumentSheet from '@/document/DocumentPage/components/DocumentSheet/DocumentSheet';
 import type { SheetState } from '@/document/DocumentPage/components/DocumentSheet/sheet.types';
 import type { PersonCard } from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
@@ -117,6 +118,10 @@ export function useDocumentPage(content: () => DocumentContent) {
     void overlay.sheet(DocumentSheet, { state, content: content(), glossary });
   }
 
+  function openCall() {
+    void overlay.sheet(CallSheet, { documentId: content().id });
+  }
+
   /** Tocar a una persona de las que salen bajo el título: se abre su tarjeta. */
   function openPerson(name: string) {
     openSheet({ kind: 'person', name });
@@ -193,6 +198,7 @@ export function useDocumentPage(content: () => DocumentContent) {
     totalPending,
     openContents,
     print: () => window.print(),
+    openCall,
     currentId,
     currentLabel,
     currentHeading,

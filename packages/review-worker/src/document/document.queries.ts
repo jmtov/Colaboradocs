@@ -6,6 +6,7 @@ import {
   migrateLegacyKeys,
   type SpaceInfo,
 } from '@colaboradocs/review-core';
+import { labelsByItem } from '@/shared/label.queries';
 
 type ListRow = {
   id: string;
@@ -70,6 +71,7 @@ export async function listDocuments(
        ORDER BY d.updated DESC, d.title`,
     )
     .all<ListRow>();
+  const labels = await labelsByItem(db, 'document');
   return results.map((row) => ({
     id: row.id,
     title: row.title,
@@ -84,7 +86,22 @@ export async function listDocuments(
     comments: row.comments ?? 0,
     approvals: row.approvals ?? 0,
     lastActivityAt: later(row.comment_last, row.approval_last),
+    labels: labels.get(row.id) ?? [],
   }));
+}
+
+/** ¿Existe el documento y no está archivado? */
+export async function documentIsActive(
+  db: D1Database,
+  id: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      'SELECT 1 AS found FROM documents WHERE id = ? AND archived_at IS NULL',
+    )
+    .bind(id)
+    .first();
+  return row !== null;
 }
 
 /** El contenido de un documento no archivado, o null. */

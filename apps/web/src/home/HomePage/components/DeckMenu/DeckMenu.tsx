@@ -1,3 +1,4 @@
+import type { Label } from '@colaboradocs/review-core';
 import {
   Button,
   MenuConfirm,
@@ -7,20 +8,25 @@ import {
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
+import TagIcon from 'lucide-solid/icons/tag';
 import { Show } from 'solid-js';
 import { useDeckMenu } from './DeckMenu.hooks';
 
 type Props = {
   id: string;
   title: string;
+  /** Las etiquetas que lleva ahora. */
+  labels: Label[];
   /** Se llama tras archivar, para que la home vuelva a pedir la lista. */
   onChange: () => void;
 };
 
-/** Menú de una presentación (solo admins): editar o archivar. */
+/** Menú de una presentación (solo admins): editar, etiquetar o archivar. */
 export default function DeckMenu(props: Props) {
   const menu = useDeckMenu(
     () => props.id,
+    () => props.title,
+    () => props.labels,
     () => props.onChange(),
   );
 
@@ -49,6 +55,12 @@ export default function DeckMenu(props: Props) {
                 label="Editar"
                 description="Abre el editor de la presentación"
                 onClick={menu.edit}
+              />
+              <MenuItem
+                icon={TagIcon}
+                label="Etiquetas"
+                description="Elige de la lista del espacio"
+                onClick={menu.editLabels}
               />
               <MenuItem
                 icon={ArchiveIcon}

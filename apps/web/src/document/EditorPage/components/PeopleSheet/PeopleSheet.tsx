@@ -3,7 +3,7 @@ import { BottomSheet, Button } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import SearchField from '@/shared/ui/SearchField/SearchField';
 import styles from './PeopleSheet.module.css';
 import type { PeopleSheetProps } from './PeopleSheet.types';
 
@@ -70,13 +70,10 @@ export default function PeopleSheet(props: PeopleSheetProps) {
             {chosen().size} {chosen().size === 1 ? 'elegida' : 'elegidas'}.
           </Show>
         </p>
-        <input
-          class={`${fieldStyles.input} ${styles.search}`}
-          type="search"
+        <SearchField
           value={query()}
-          placeholder="Buscar por nombre"
-          aria-label="Buscar por nombre"
-          onInput={(event) => setQuery(event.currentTarget.value)}
+          label="Buscar por nombre"
+          onInput={setQuery}
         />
         <ul class={styles.list}>
           <For

@@ -1,3 +1,4 @@
+import type { Label } from '../review/label.types';
 import type { ReviewerLabel } from '../review/review.types';
 
 /** Qué clase de documento es: la home los rotula y los filtra así. Sin `type`, `other`. */
@@ -97,6 +98,8 @@ export type DocumentListItem = {
   comments: number;
   approvals: number;
   lastActivityAt: string | null;
+  /** Sus etiquetas, por nombre; vacío si no tiene. */
+  labels: Label[];
 };
 
 /** Una versión de un documento: la actual y las que se reemplazaron. */

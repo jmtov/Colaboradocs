@@ -10,6 +10,8 @@ export interface DeckListItem {
   updatedAt: string;
   /** Hay un borrador del editor sin publicar (solo lo usa el admin). */
   hasDraft: boolean;
+  /** Sus etiquetas, por nombre; vacío si no tiene. */
+  labels: { id: string; name: string }[];
 }
 
 /** Lo que pide el visor para dibujar una presentación: el deck, su tema y los archivos que usa. */

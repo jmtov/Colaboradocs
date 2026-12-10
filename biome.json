@@ -69,12 +69,12 @@
                     "group": [
                       "@/app/**",
                       "@/home/**",
-                      "@/admin/**",
+                      "@/settings/**",
                       "@/document/**",
                       "@/deck/**",
                       "@/task/**"
                     ],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «shared» no importa hacia arriba ni de una feature hermana."
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «shared» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -96,11 +96,11 @@
                     "group": [
                       "@/app/**",
                       "@/home/**",
-                      "@/admin/**",
+                      "@/settings/**",
                       "@/document/**",
                       "@/deck/**"
                     ],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «task» no importa hacia arriba ni de una feature hermana."
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «task» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -122,10 +122,10 @@
                     "group": [
                       "@/app/**",
                       "@/home/**",
-                      "@/admin/**",
+                      "@/settings/**",
                       "@/document/**"
                     ],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «deck» no importa hacia arriba ni de una feature hermana."
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «deck» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -147,10 +147,10 @@
                     "group": [
                       "@/app/**",
                       "@/home/**",
-                      "@/admin/**",
+                      "@/settings/**",
                       "@/deck/**"
                     ],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «document» no importa hacia arriba ni de una feature hermana."
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «document» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -169,8 +169,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/app/**", "@/admin/**"],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «home» no importa hacia arriba ni de una feature hermana."
+                    "group": ["@/app/**", "@/settings/**"],
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «home» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -180,7 +180,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/admin/**"],
+      "includes": ["apps/web/src/settings/**"],
       "linter": {
         "rules": {
           "style": {
@@ -190,7 +190,7 @@
                 "patterns": [
                   {
                     "group": ["@/app/**", "@/home/**"],
-                    "message": "Capas: app → home, admin → document, deck → task → shared. «admin» no importa hacia arriba ni de una feature hermana."
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «settings» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }

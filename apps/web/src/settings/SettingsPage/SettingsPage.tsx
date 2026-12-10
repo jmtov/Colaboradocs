@@ -1,0 +1,91 @@
+import { AccessPanel } from '@colaboradocs/review-ui';
+import TagIcon from 'lucide-solid/icons/tag';
+import UserIcon from 'lucide-solid/icons/user';
+import UsersIcon from 'lucide-solid/icons/users';
+import { Match, Show, Switch } from 'solid-js';
+import { type SettingsPageName, settingsPath } from '@/shared/router/router';
+import PageBar from '@/shared/ui/PageBar/PageBar';
+import TabContent from '@/shared/ui/TabContent/TabContent';
+import Tabs, { type TabEntry } from '@/shared/ui/Tabs/Tabs';
+import AccessToolbar from './components/AccessToolbar/AccessToolbar';
+import LabelsPanel from './components/LabelsPanel/LabelsPanel';
+import ProfilePanel from './components/ProfilePanel/ProfilePanel';
+import { SETTINGS_ORDER, SETTINGS_TITLES } from './SettingsPage.constants';
+import { useSettingsPage } from './SettingsPage.hooks';
+import styles from './SettingsPage.module.css';
+
+type Props = {
+  /** Nombre del espacio, en el encabezado. */
+  name: string;
+  page: SettingsPageName;
+};
+
+const TAB_ICONS = {
+  profile: UserIcon,
+  access: UsersIcon,
+  labels: TagIcon,
+};
+
+/** Configuración: el encabezado de siempre, las secciones en tabs (perfil para todas las personas; accesos y etiquetas, para admins) y, debajo, la que toca. */
+export default function SettingsPage(props: Props) {
+  const settings = useSettingsPage(() => props.page);
+
+  const tabs = (): TabEntry[] =>
+    (['profile', 'access', 'labels'] as const)
+      .filter((page) => page === 'profile' || settings.isAdmin())
+      .map((page) => ({
+        key: page,
+        label: SETTINGS_TITLES[page],
+        href: settingsPath(page),
+        icon: TAB_ICONS[page],
+      }));
+
+  return (
+    <>
+      <PageBar backLabel="Inicio" backHref="/" name={props.name}>
+        <Show when={settings.offline()}>
+          <span role="status">Sin conexión</span>
+        </Show>
+      </PageBar>
+      <main class={styles.page}>
+        <section class={`${styles.inner} ${styles.intro}`}>
+          <h1 class={styles.title}>Configuración</h1>
+        </section>
+        <Show when={tabs().length > 1}>
+          <Tabs
+            label="Secciones de la configuración"
+            tabs={tabs()}
+            current={props.page}
+            roomy
+          />
+        </Show>
+        <Show
+          when={settings.allowed()}
+          fallback={
+            <div class={`${styles.inner} ${styles.content}`}>
+              <p class={styles.denied}>Solo para administradores</p>
+            </div>
+          }
+        >
+          <div class={`${styles.inner} ${styles.content}`}>
+            <TabContent current={props.page} order={SETTINGS_ORDER}>
+              {(shown) => (
+                <Switch>
+                  <Match when={shown() === 'profile'}>
+                    <ProfilePanel />
+                  </Match>
+                  <Match when={shown() === 'access'}>
+                    <AccessPanel Toolbar={AccessToolbar} />
+                  </Match>
+                  <Match when={shown() === 'labels'}>
+                    <LabelsPanel />
+                  </Match>
+                </Switch>
+              )}
+            </TabContent>
+          </div>
+        </Show>
+      </main>
+    </>
+  );
+}

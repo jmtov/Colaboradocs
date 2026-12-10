@@ -18,6 +18,9 @@ import {
   type StoredSession,
 } from '../session/session.utils';
 import { createAccessStore } from './createAccessStore';
+import { createAvatarStore } from './createAvatarStore';
+import { createLabelsStore } from './createLabelsStore';
+import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
 import { createTasksStore } from './createTasksStore';
 import {
   describeDraftError,
@@ -68,6 +71,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
   }
 
   function logout(message?: string) {
+    avatar.clear();
+    peopleAvatars.clear();
     sessions.clearSession();
     setSession(null);
     setSnapshot(null);
@@ -82,8 +87,15 @@ export function createReviewStore(options: ReviewStoreOptions) {
       logout('Tu acceso ya no es válido. Ingresa tu PIN de nuevo.'),
   });
 
+  const avatar = createAvatarStore(api);
+  const peopleAvatars = createPeopleAvatarsStore(api);
   const access = createAccessStore(api);
   const tasks = createTasksStore(api);
+  // Un renombre o un borrado toca lo que ya se mostró: tareas y lista de documentos (la de presentaciones la observa `labels.revision`).
+  const labels = createLabelsStore(api, () => {
+    void tasks.reload();
+    void loadDocuments();
+  });
 
   async function refresh() {
     if (!session()) return;
@@ -314,6 +326,9 @@ export function createReviewStore(options: ReviewStoreOptions) {
     flash,
     access,
     tasks,
+    labels,
+    avatar,
+    peopleAvatars,
     role: {
       get label() {
         return roleField().label;
@@ -328,6 +343,16 @@ export function createReviewStore(options: ReviewStoreOptions) {
     fetchFile: (path: string) => api.fetchFile(path),
     fetchThemes: () => api.fetchThemes(),
     putDeck: (deck: Deck) => api.putDeck(deck),
+    /** Las etiquetas de un documento o una presentación (admins): la lista completa. */
+    putDocumentLabels: async (id: string, labelIds: string[]) => {
+      await api.putDocumentLabels(id, labelIds);
+      await loadDocuments();
+    },
+    putDeckLabels: (id: string, labelIds: string[]) =>
+      api.putDeckLabels(id, labelIds),
+    /** Mis dispositivos con sesión (perfil): lista y cerrar uno. */
+    fetchMyDevices: () => api.fetchMyDevices(),
+    deleteMyDevice: (id: string) => api.deleteMyDevice(id),
     archiveDeck: (id: string) => api.archiveDeck(id),
     fetchDeckDraft: (id: string) => api.fetchDeckDraft(id),
     saveDeckDraft: (deck: Deck) => api.saveDeckDraft(deck),
@@ -335,6 +360,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     publishDeckDraft: (id: string) => api.publishDeckDraft(id),
     /** Versiones del documento: la actual y las que se reemplazaron. */
     fetchVersions: (id: string) => api.fetchVersions(id),
+    /** La sala de la llamada del documento. */
+    fetchCall: (id: string) => api.fetchCall(id),
     loadDocuments,
     /** Los documentos archivados (admins). */
     fetchArchivedDocuments: () => api.fetchArchivedDocuments(),

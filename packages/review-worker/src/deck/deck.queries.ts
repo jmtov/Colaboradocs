@@ -5,6 +5,7 @@ import type {
   Theme,
   ThemeListItem,
 } from '@colaboradocs/deck-core';
+import { labelsByItem } from '@/shared/label.queries';
 
 /** Un archivo guardado (fuente de un tema o archivo de un deck); `data` va en base64. */
 export type StoredFile = { contentType: string; data: string };
@@ -111,6 +112,7 @@ export async function listDecks(db: D1Database): Promise<DeckListItem[]> {
       updated_at: string;
       has_draft: number;
     }>();
+  const labels = await labelsByItem(db, 'deck');
   return results.map((row) => ({
     id: row.id,
     title: row.title,
@@ -118,7 +120,22 @@ export async function listDecks(db: D1Database): Promise<DeckListItem[]> {
     hasDraft: row.has_draft === 1,
     slides: (JSON.parse(row.content) as Deck).slides.length,
     updatedAt: row.updated_at,
+    labels: labels.get(row.id) ?? [],
   }));
+}
+
+/** ¿Existe la presentación y no está archivada? */
+export async function deckIsActive(
+  db: D1Database,
+  id: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      'SELECT 1 AS found FROM decks WHERE id = ? AND archived_at IS NULL',
+    )
+    .bind(id)
+    .first();
+  return row !== null;
 }
 
 /** El deck no archivado, o null. */

@@ -1,7 +1,6 @@
 import { Button, PinGate, ReviewProvider } from '@colaboradocs/review-ui';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import { lazy, Match, Show, Suspense, Switch } from 'solid-js';
-import AdminPage from '@/admin/AdminPage/AdminPage';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
@@ -9,9 +8,11 @@ import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentS
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
 import HomeSkeleton from '@/home/HomePage/components/HomeSkeleton/HomeSkeleton';
 import HomePage from '@/home/HomePage/HomePage';
+import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import Link from '@/shared/router/Link';
 import type { HomeTab } from '@/shared/router/router';
 import Loading from '@/shared/ui/Loading/Loading';
+import Notice from '@/shared/ui/Notice/Notice';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
 
@@ -104,13 +105,17 @@ export default function App() {
     >
       <PinGate title={app.name()}>
         <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>
+          <Show when={!app.viewId()}>
+            <Notice />
+          </Show>
           <Switch>
             <Match when={app.homeTab()}>
               {/* Sin `keyed`: cambiar de tab no vuelve a armar el marco, solo cambia el contenido. */}
               {(tab) => <HomeRoute name={app.name()} tab={tab()} />}
             </Match>
-            <Match when={app.adminPage()} keyed>
-              {(page) => <AdminPage name={app.name()} page={page} />}
+            <Match when={app.settingsPage()}>
+              {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
+              {(page) => <SettingsPage name={app.name()} page={page()} />}
             </Match>
             <Match when={app.editId()} keyed>
               {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}

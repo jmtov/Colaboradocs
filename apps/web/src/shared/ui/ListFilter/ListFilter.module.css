@@ -107,3 +107,19 @@
   width: 1rem;
   height: 1rem;
 }
+
+/* En el celular los botones quedan en ícono para que quepan junto al buscador. */
+@media (width <= 480px) {
+  .wide {
+    display: none;
+  }
+
+  .filter {
+    flex: 1 1 100%;
+  }
+
+  .search {
+    flex-basis: 8rem;
+    max-width: none;
+  }
+}

@@ -1,9 +1,20 @@
-import { can, type NewTask, type Reviewer } from '@colaboradocs/review-core';
-import { documentExists, isActiveReviewer } from '@/task/task.queries';
+import {
+  can,
+  isTaskStatus,
+  type NewTask,
+  type Reviewer,
+  type TaskStatus,
+} from '@colaboradocs/review-core';
+import { missingLabelIds } from '@/shared/label.queries';
+import {
+  documentExists,
+  isActiveReviewer,
+  type TaskFilter,
+} from '@/task/task.queries';
 
 /** Una tarea lista para insertar, o por qué no se puede. */
 export type ResolvedTask =
-  | { ok: true; task: NewTask & { assigneeId: string } }
+  | { ok: true; task: NewTask & { assigneeId: string | null } }
   | { ok: false; code: 'forbidden' | 'invalid_request'; details?: string[] };
 
 /** Respuestas de las comprobaciones contra la base, que un lote repite para las mismas personas y documentos. */
@@ -29,9 +40,9 @@ function once(
 }
 
 /**
- * Las reglas de crear una tarea, las mismas para una sola y para un lote: sin asignado es
- * de quien la crea; asignar a otra persona es de quien tiene `tasks:assign`; la persona
- * tiene que seguir con acceso y el documento, existir.
+ * Las reglas de crear una tarea, las mismas para una sola y para un lote: sin `assigneeId` es
+ * de quien la crea (y `null`, de nadie); asignar a otra persona es de quien tiene `tasks:assign`; la persona
+ * tiene que seguir con acceso, y el documento y las etiquetas, existir.
  */
 export async function resolveNewTask(
   db: D1Database,
@@ -39,11 +50,14 @@ export async function resolveNewTask(
   input: NewTask,
   lookups: TaskLookups = newTaskLookups(),
 ): Promise<ResolvedTask> {
-  const assigneeId = input.assigneeId ?? reviewer.id;
+  // Sin `assigneeId`, a quien la crea; `null`, a nadie.
+  const assigneeId =
+    input.assigneeId === undefined ? reviewer.id : input.assigneeId;
   if (assigneeId !== reviewer.id && !can(reviewer, 'tasks:assign')) {
     return { ok: false, code: 'forbidden' };
   }
   if (
+    assigneeId !== null &&
     !(await once(lookups.people, assigneeId, () =>
       isActiveReviewer(db, assigneeId),
     ))
@@ -67,5 +81,40 @@ export async function resolveNewTask(
       details: ['Ese documento no existe.'],
     };
   }
+  const labelIds = input.labelIds ?? [];
+  if ((await missingLabelIds(db, labelIds)).length > 0) {
+    return {
+      ok: false,
+      code: 'invalid_request',
+      details: ['Alguna etiqueta no existe.'],
+    };
+  }
   return { ok: true, task: { ...input, assigneeId } };
+}
+
+const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+
+/** Lo que filtra `GET /tasks`: `document`, `label` y `status` (uno o varios separados por coma). */
+export function parseTaskFilter(query: {
+  document?: string;
+  label?: string;
+  status?: string;
+}): { ok: true; filter: TaskFilter } | { ok: false; details: string[] } {
+  const filter: TaskFilter = {};
+  const details: string[] = [];
+  if (query.document !== undefined) {
+    if (ID_PATTERN.test(query.document)) filter.documentId = query.document;
+    else details.push('«document» no es válido.');
+  }
+  if (query.label !== undefined) {
+    if (ID_PATTERN.test(query.label)) filter.labelId = query.label;
+    else details.push('«label» no es válido.');
+  }
+  if (query.status !== undefined) {
+    const statuses = query.status.split(',');
+    if (statuses.every(isTaskStatus))
+      filter.statuses = statuses as TaskStatus[];
+    else details.push('«status» tiene que ser todo, doing o done.');
+  }
+  return details.length > 0 ? { ok: false, details } : { ok: true, filter };
 }

@@ -8,9 +8,16 @@ export function documentTools(api: string): ToolEntry[] {
     tool(
       'list_documents',
       'documents:read',
-      'Documentos de revisión (no archivados), con su actividad y su `type` (minutes, initiative, guide u other), `date` (de elaboración; null si no la tiene), `owner` y `attendees`.',
+      'Documentos de revisión (no archivados), con su actividad y su `type` (minutes, initiative, guide u other), `date` (de elaboración; null si no la tiene), `owner` y `attendees`, y sus `labels` (ver list_labels). Con `label`, solo los que llevan esa etiqueta.',
       ['documentos'],
-      { inputs: inputs({}), outputs: { type: 'array', items: OBJECT } },
+      {
+        inputs: inputs({
+          label: string(
+            'Id de una etiqueta: solo los documentos que la llevan.',
+          ),
+        }),
+        outputs: { type: 'array', items: OBJECT },
+      },
       { url: `${api}/documents`, http_method: 'GET' },
     ),
     tool(

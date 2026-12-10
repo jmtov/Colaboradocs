@@ -9,10 +9,6 @@
   color: var(--muted);
 }
 
-.search {
-  width: 100%;
-}
-
 .list {
   display: grid;
   max-height: 16rem;

@@ -18,7 +18,7 @@ type Props = {
   onChange: () => void;
 };
 
-/** El tab de presentaciones: buscador y las tarjetas; los admins pueden crear una nueva. */
+/** El tab de presentaciones: buscador, filtro por etiqueta y las tarjetas; los admins pueden crear una nueva. */
 export default function DecksTab(props: Props) {
   const tab = useDecksTab(() => props.decks);
   const filtering = () => tab.visible().length !== props.decks.length;
@@ -34,6 +34,10 @@ export default function DecksTab(props: Props) {
         placeholder="Buscar presentaciones"
         query={tab.query()}
         onQuery={tab.setQuery}
+        canFilter={tab.labels().length > 0}
+        onOpenFilters={() => void tab.openFilters()}
+        activeLabel={tab.activeLabel()}
+        onClear={tab.clearFilters}
       />
       <CardGrid>
         <For each={tab.visible()}>
@@ -44,12 +48,14 @@ export default function DecksTab(props: Props) {
                 props.isAdmin && deck.hasDraft ? ' · borrador sin publicar' : ''
               }`}
               title={deck.title}
+              labels={deck.labels}
               time={timeAgo(deck.updatedAt)}
               menu={
                 props.isAdmin ? (
                   <DeckMenu
                     id={deck.id}
                     title={deck.title}
+                    labels={deck.labels}
                     onChange={props.onChange}
                   />
                 ) : undefined

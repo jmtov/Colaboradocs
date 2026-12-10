@@ -1,4 +1,7 @@
-export { default as AccessPanel } from './AccessPanel/AccessPanel';
+export {
+  type AccessToolbar,
+  default as AccessPanel,
+} from './AccessPanel/AccessPanel';
 export { default as ActionMenu } from './ActionMenu/ActionMenu';
 export type {
   ActionMenuGroup,

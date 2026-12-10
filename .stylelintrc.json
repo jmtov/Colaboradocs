@@ -75,7 +75,7 @@
   "overrides": [
     {
       "files": [
-        "apps/web/src/admin/AdminPage/**/*.module.css",
+        "apps/web/src/settings/SettingsPage/**/*.module.css",
         "apps/web/src/home/HomePage/components/ChoiceGroup/**/*.module.css",
         "apps/web/src/document/DocumentPage/**/*.module.css",
         "apps/web/src/document/DocumentPage/components/DocumentSheet/**/*.module.css",

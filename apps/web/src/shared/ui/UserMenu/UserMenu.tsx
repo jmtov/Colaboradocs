@@ -2,8 +2,9 @@ import { Button, MenuItem, MenuPanel } from '@colaboradocs/review-ui';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
-import UsersIcon from 'lucide-solid/icons/users';
+import SettingsIcon from 'lucide-solid/icons/settings';
 import { type Component, For, Show } from 'solid-js';
+import Avatar from '@/shared/ui/Avatar/Avatar';
 import { howToAvailable } from '@/shared/ui/HowToReview/howto.state';
 import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useUserMenu } from './UserMenu.hooks';
@@ -25,7 +26,7 @@ type Props = {
 
 /**
  * Tres puntos en el encabezado. El menú va por secciones, separadas por una línea: quién
- * eres · cómo revisar · acciones de la página · administración · tema · salir.
+ * eres · cómo revisar · acciones de la página · configuración · tema · salir.
  */
 export default function UserMenu(props: Props) {
   const userMenu = useUserMenu();
@@ -51,15 +52,18 @@ export default function UserMenu(props: Props) {
         <Show when={userMenu.me()}>
           {(reviewer) => (
             <div class={styles.who}>
-              <Show when={reviewer().isAdmin}>
-                <span class={styles.kicker}>Admin</span>
-              </Show>
-              <span class={styles.name}>{reviewer().name}</span>
-              <Show when={reviewer().municipality}>
-                {(municipality) => (
-                  <span class={styles.municipality}>{municipality()}</span>
-                )}
-              </Show>
+              <Avatar name={reviewer().name} src={userMenu.avatar()} />
+              <div class={styles.whoText}>
+                <Show when={reviewer().isAdmin}>
+                  <span class={styles.kicker}>Admin</span>
+                </Show>
+                <span class={styles.name}>{reviewer().name}</span>
+                <Show when={reviewer().municipality}>
+                  {(municipality) => (
+                    <span class={styles.municipality}>{municipality()}</span>
+                  )}
+                </Show>
+              </div>
             </div>
           )}
         </Show>
@@ -86,15 +90,18 @@ export default function UserMenu(props: Props) {
             </For>
           </div>
         </Show>
-        <Show when={userMenu.me()?.isAdmin}>
-          <div class={styles.group}>
-            <MenuItem
-              icon={UsersIcon}
-              label="Accesos"
-              onClick={() => userMenu.goToAdmin('access')}
-            />
-          </div>
-        </Show>
+        <div class={styles.group}>
+          <MenuItem
+            icon={SettingsIcon}
+            label="Configuración"
+            description={
+              userMenu.me()?.isAdmin
+                ? 'Perfil, accesos y etiquetas'
+                : 'Tu perfil'
+            }
+            onClick={userMenu.goToSettings}
+          />
+        </div>
         <div class={styles.theme}>
           <span class={styles.kicker}>Tema</span>
           <ThemeSwitch fill />
