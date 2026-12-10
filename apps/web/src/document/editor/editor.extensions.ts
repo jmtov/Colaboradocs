@@ -10,6 +10,12 @@ import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
 import { UndoRedo } from '@tiptap/extensions';
 import {
+  DocumentImage,
+  LandingParagraph,
+  TableMenuButton,
+  tableExtensions,
+} from './editor.media';
+import {
   Citation,
   DefinitionDescription,
   DefinitionList,
@@ -37,7 +43,7 @@ const SectionsDocument = Document.extend({
 
 /**
  * El schema del editor: solo lo que el formato del documento admite
- * (`p, ul, ol, li, strong, em, a, br, h3-h5, dl, dt, dd`) más el título de sección.
+ * (`p, ul, ol, li, strong, em, a, br, h3-h5, dl, dt, dd, img, table`) más el título de sección.
  * Lo que no está aquí no se puede escribir ni pegar.
  */
 export const createExtensions = (
@@ -46,6 +52,10 @@ export const createExtensions = (
     onEditCitation?: (pos: number, text: string) => void;
     getPeople?: () => Record<string, string>;
     onEditPerson?: (key: string, name: string) => void;
+    /** La dirección `blob:` de una imagen adjunta (pide sesión); sin esto no se dibuja. */
+    loadImage?: (src: string) => Promise<string>;
+    /** Se llama al tocar el botón de ajustes de la tabla del cursor. */
+    onEditTable?: () => void;
   } = {},
 ) => [
   SectionsDocument,
@@ -72,6 +82,10 @@ export const createExtensions = (
   DefinitionTerm,
   DefinitionDescription,
   Citation.configure({ onEdit: options.onEditCitation }),
+  DocumentImage.configure({ loadImage: options.loadImage }),
+  ...tableExtensions,
+  LandingParagraph,
+  TableMenuButton.configure({ onEdit: options.onEditTable }),
   UndoRedo,
   PersonMarks.configure({
     getPeople: options.getPeople,

@@ -1,0 +1,58 @@
+/* La capa de avisos: abajo y centrada, apilados. Es un popover (capa superior), no necesita z-index. */
+.host {
+  position: fixed;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- el mismo margen al borde que tenían `Toast` y `Notice` */
+  inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  padding: 0 var(--space-3);
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+  pointer-events: none;
+  background: none;
+  border: 0;
+}
+
+.host:not(:popover-open) {
+  display: none;
+}
+
+.snackbar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- el mismo aviso que tenían `Toast` y `Notice` */
+  padding: 0.625rem 0.875rem;
+  font-size: var(--font-size-sm);
+  color: var(--bg);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  background: var(--fg);
+  border: 0;
+}
+
+.snackbar[data-tone="error"] {
+  border-inline-start: var(--border-w-heavy) solid var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snackbar {
+    animation: enter var(--duration-base) var(--ease);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media print {
+  .host {
+    display: none;
+  }
+}

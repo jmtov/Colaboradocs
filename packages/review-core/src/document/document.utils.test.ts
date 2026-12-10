@@ -45,6 +45,31 @@ describe('sanitizeSectionHtml', () => {
     ).toBe('<p>subrayado </p>');
   });
 
+  it('conserva una imagen adjunta (src y alt) y quita las externas, data: y los demás atributos', () => {
+    expect(
+      sanitizeSectionHtml(
+        '<img src="/api/images/abc12345-def" alt="Un &quot;mapa&quot;" onerror="x()" width="9">',
+      ),
+    ).toBe('<img src="/api/images/abc12345-def" alt="Un &quot;mapa&quot;">');
+    expect(sanitizeSectionHtml('<img src="https://a.co/x.png">')).toBe('');
+    expect(sanitizeSectionHtml('<img src="data:image/png;base64,AAAA">')).toBe(
+      '',
+    );
+    expect(
+      sanitizeSectionHtml('<img data-src="/api/images/abc12345-def">'),
+    ).toBe('');
+  });
+
+  it('conserva las tablas simples sin atributos', () => {
+    expect(
+      sanitizeSectionHtml(
+        '<table style="x"><thead><tr><th colspan="2">A</th></tr></thead><tbody><tr><td rowspan="2"><p>1</p></td></tr></tbody></table>',
+      ),
+    ).toBe(
+      '<table><thead><tr><th>A</th></tr></thead><tbody><tr><td><p>1</p></td></tr></tbody></table>',
+    );
+  });
+
   it('conserva solo el href de un enlace y solo si es seguro', () => {
     expect(
       sanitizeSectionHtml(

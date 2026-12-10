@@ -8,7 +8,7 @@ import {
   validateDocument,
 } from '@colaboradocs/review-core';
 import { describe, expect, it } from 'vitest';
-import { buildFormatGuide } from './format-guide.utils';
+import { buildFormatGuide, GUIDE_HTML_TAGS } from './format-guide.utils';
 
 const exampleJson = readFileSync(
   fileURLToPath(new URL('../../../documents/example.json', import.meta.url)),
@@ -27,12 +27,17 @@ describe('buildFormatGuide', () => {
   });
 
   it('lista cada etiqueta que la página conserva, y solo esas', () => {
-    for (const tag of ALLOWED_HTML_TAGS) {
+    for (const tag of GUIDE_HTML_TAGS) {
       expect(guide).toContain(`\`${tag}\``);
       const open = tag === 'a' ? '<a href="https://x.co">' : `<${tag}>`;
       expect(sanitizeSectionHtml(`${open}x</${tag}>`)).toContain(open);
     }
-    expect(sanitizeSectionHtml('<table>x</table>')).toBe('x');
+    expect(sanitizeSectionHtml('<span>x</span>')).toBe('x');
+    expect(
+      ALLOWED_HTML_TAGS.filter(
+        (tag) => !(GUIDE_HTML_TAGS as readonly string[]).includes(tag),
+      ),
+    ).toEqual(['img']);
   });
 
   it('documenta type, owner y attendees con los tipos reales', () => {

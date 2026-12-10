@@ -19,6 +19,7 @@ import {
 } from '../session/session.utils';
 import { createAccessStore } from './createAccessStore';
 import { createAvatarStore } from './createAvatarStore';
+import { createImagesStore } from './createImagesStore';
 import { createLabelsStore } from './createLabelsStore';
 import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
 import { createTasksStore } from './createTasksStore';
@@ -32,9 +33,6 @@ import { DEFAULT_ROLE_FIELD, formatRole, type RoleField } from './role.utils';
 /** Cada cuánto se vuelve a pedir el estado de la revisión mientras la pestaña está visible. */
 const POLL_INTERVAL_MS = 30_000;
 
-/** Cuánto dura un aviso en pantalla. */
-const NOTICE_MS = 5_000;
-
 export type LoginOutcome = { ok: true } | { ok: false; message: string };
 
 export type ReviewStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -47,6 +45,8 @@ export type ReviewStoreOptions = {
   roleField?: () => RoleField | undefined;
   /** Prefijos de sesiones guardadas por documento, a adoptar (ver `createSessionStorage`). */
   legacyPrefixes?: string[];
+  /** Da un aviso breve (la capa de avisos); el store solo avisa de lo suyo: sesión vencida, acciones que fallan. */
+  notify?: (message: string, tone: 'info' | 'error') => void;
 };
 
 export function createReviewStore(options: ReviewStoreOptions) {
@@ -61,23 +61,17 @@ export function createReviewStore(options: ReviewStoreOptions) {
     null,
   );
   const [status, setStatus] = createSignal<ReviewStatus>('idle');
-  const [notice, setNotice] = createSignal<string | null>(null);
-  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-
-  function flash(message: string) {
-    setNotice(message);
-    clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => setNotice(null), NOTICE_MS);
-  }
+  const notify = options.notify ?? (() => {});
 
   function logout(message?: string) {
     avatar.clear();
     peopleAvatars.clear();
+    images.clear();
     sessions.clearSession();
     setSession(null);
     setSnapshot(null);
     setStatus('idle');
-    if (message) flash(message);
+    if (message) notify(message, 'error');
   }
 
   const api = createReviewApi({
@@ -89,6 +83,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
 
   const avatar = createAvatarStore(api);
   const peopleAvatars = createPeopleAvatarsStore(api);
+  const images = createImagesStore(api);
   const access = createAccessStore(api);
   const tasks = createTasksStore(api);
   // Un renombre o un borrado toca lo que ya se mostró: tareas y lista de documentos (la de presentaciones la observa `labels.revision`).
@@ -136,7 +131,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     } catch (error) {
       const unauthorized =
         error instanceof ApiRequestError && error.status === 401;
-      if (!unauthorized) flash(failure);
+      if (!unauthorized) notify(failure, 'error');
       await refresh();
       return false;
     }
@@ -148,7 +143,6 @@ export function createReviewStore(options: ReviewStoreOptions) {
       const stored = { token: response.token, reviewer: response.reviewer };
       sessions.saveSession(stored);
       setSession(stored);
-      setNotice(null);
       return { ok: true };
     } catch (error) {
       return { ok: false, message: describeLoginError(error) };
@@ -306,7 +300,6 @@ export function createReviewStore(options: ReviewStoreOptions) {
         document.removeEventListener('visibilitychange', onVisible);
       });
     });
-    onCleanup(() => clearTimeout(noticeTimer));
   }
 
   return {
@@ -314,7 +307,6 @@ export function createReviewStore(options: ReviewStoreOptions) {
     snapshot,
     documents,
     status,
-    notice,
     start,
     login,
     logout: () => logout(),
@@ -323,12 +315,13 @@ export function createReviewStore(options: ReviewStoreOptions) {
     deleteComment,
     setResolved,
     toggleApproval,
-    flash,
     access,
     tasks,
     labels,
     avatar,
     peopleAvatars,
+    /** Las imágenes adjuntas de los documentos (ver y subir). */
+    images,
     role: {
       get label() {
         return roleField().label;

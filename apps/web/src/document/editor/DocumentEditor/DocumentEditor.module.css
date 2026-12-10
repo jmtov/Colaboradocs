@@ -1,5 +1,6 @@
 /* El texto se ve como en el documento publicado (ver Prose.module.css y SectionView.module.css). */
 .editor {
+  position: relative;
   font-size: var(--font-size-md);
   line-height: var(--leading-loose);
   color: var(--fg);
@@ -214,4 +215,91 @@
   .editor :global([data-citation]) {
     transition: background-color var(--duration-base) var(--ease);
   }
+}
+
+/* Tablas: bordes visibles, encabezado marcado y la celda del cursor resaltada. */
+.editor :global(.ProseMirror) table {
+  width: 100%;
+  margin: 0 0 1.125rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.editor :global(.ProseMirror) th,
+.editor :global(.ProseMirror) td {
+  position: relative;
+  min-width: 3rem;
+  padding: 0.375rem 0.75rem;
+  border: var(--border-w) solid var(--muted);
+  text-align: left;
+  vertical-align: top;
+}
+
+.editor :global(.ProseMirror) th {
+  font-weight: var(--font-weight-semibold);
+  background: var(--tint-strong);
+}
+
+.editor :global(.ProseMirror) th p,
+.editor :global(.ProseMirror) td p {
+  margin: 0;
+}
+
+.editor :global(.ProseMirror) .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: var(--tint-strong);
+}
+
+/* Imágenes: caben en la columna y la seleccionada se nota. */
+.editor :global(.ProseMirror) img {
+  display: block;
+  max-width: min(100%, 68ch);
+  height: auto;
+  margin: 0 0 1.125rem;
+}
+
+.editor :global(.ProseMirror) img:global(.ProseMirror-selectednode) {
+  outline: var(--border-w-strong) solid var(--fg);
+  outline-offset: 2px;
+}
+
+.editor :global(.ProseMirror) img[data-broken] {
+  min-width: 6rem;
+  min-height: 4rem;
+  background: var(--tint);
+}
+
+/* El botón de ajustes de la tabla del cursor: sobre su esquina superior derecha (lo coloca editor.media.ts). */
+.editor > :global([data-table-menu]) {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+  background: var(--bg);
+  border: var(--border-w) solid var(--line);
+}
+
+.editor > :global([data-table-menu][hidden]) {
+  display: none;
+}
+
+.editor > :global([data-table-menu]) svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.editor > :global([data-table-menu]:hover),
+.editor > :global([data-table-menu]:focus-visible) {
+  --lift-color: var(--fg);
+  color: var(--fg);
+  border-color: var(--fg);
 }

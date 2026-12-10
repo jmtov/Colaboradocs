@@ -1,6 +1,7 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
 import { createSignal } from 'solid-js';
 import { useReview } from '../../../../../ReviewProvider/review.context';
+import { useSnackbar } from '../../../../../snackbar/useSnackbar';
 
 type Options = {
   person: () => ManagedReviewer;
@@ -10,6 +11,7 @@ type Options = {
 /** Estado y acciones de la hoja para editar a una persona. Se monta al abrirse. */
 export function useEditPersonSheet(options: Options) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const [draft, setDraft] = createSignal(options.person().municipality ?? '');
   const [busy, setBusy] = createSignal(false);
 
@@ -20,7 +22,7 @@ export function useEditPersonSheet(options: Options) {
     const result = await review.access.setRole(options.person().id, value);
     setBusy(false);
     if (result.ok) options.close();
-    else review.flash(result.message);
+    else snackbar.error(result.message);
   }
 
   return {

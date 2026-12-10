@@ -62,13 +62,6 @@ export default function BlockLayer(props: Props) {
           </Show>
         )}
       </For>
-      <Show when={layer.notice()}>
-        {(message) => (
-          <p class={styles.notice} role="alert">
-            {message()}
-          </p>
-        )}
-      </Show>
     </>
   );
 }

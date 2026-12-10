@@ -13,6 +13,7 @@ import {
   type SectionStatus,
   type SpaceInfo,
 } from './document.types';
+import { isDocumentImageSrc, MAX_IMAGE_ALT_LENGTH } from './image.utils';
 
 /** Etiquetas que entiende la página; las demás se quitan (queda su texto). */
 export const ALLOWED_HTML_TAGS = [
@@ -30,6 +31,13 @@ export const ALLOWED_HTML_TAGS = [
   'dl',
   'dt',
   'dd',
+  'img',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ] as const;
 
 const ALLOWED_TAGS = new Set<string>(ALLOWED_HTML_TAGS);
@@ -64,12 +72,33 @@ export function sanitizeSectionHtml(html: string): string {
           const tag = RENAMED_TAGS[lower] ?? lower;
           if (!ALLOWED_TAGS.has(tag)) return '';
           if (tag === 'a' && !slash) return `<a${hrefAttribute(attributes)}>`;
+          if (tag === 'img') return slash ? '' : imageTag(attributes);
           return `<${slash}${tag}>`;
         },
       )
       // Un enlace sin dirección válida (javascript:, vacío…) queda como texto.
       .replace(/<a>([\s\S]*?)<\/a>/g, '$1')
   );
+}
+
+function attributeValue(attributes: string, name: string): string {
+  const found = new RegExp(
+    `(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
+    'i',
+  ).exec(attributes);
+  return (found?.[1] ?? found?.[2] ?? '').trim();
+}
+
+/** `<img src="/api/images/…" alt="…">` si el `src` es un adjunto del documento; si no, nada (no hay imágenes externas ni `data:`). */
+function imageTag(attributes: string): string {
+  const src = attributeValue(attributes, 'src');
+  if (!isDocumentImageSrc(src)) return '';
+  const alt = attributeValue(attributes, 'alt')
+    .replace(/&(?!amp;|quot;|lt;|gt;)/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .slice(0, MAX_IMAGE_ALT_LENGTH);
+  return `<img src="${src}" alt="${alt}">`;
 }
 
 /** Direcciones que un enlace puede tener: web, correo o una ruta del propio sitio. */

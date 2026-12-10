@@ -1,4 +1,7 @@
-import type { DocumentSection } from '@colaboradocs/review-core';
+import {
+  type DocumentSection,
+  sanitizeSectionHtml,
+} from '@colaboradocs/review-core';
 
 const PLAIN_PARAGRAPH = '((?:(?!</?p>)[\\s\\S])*)';
 
@@ -83,7 +86,8 @@ export function htmlToSections(html: string): DocumentSection[] {
       });
     } else if (element.outerHTML !== '<p></p>') {
       const current = sections[sections.length - 1];
-      if (current) current.html += element.outerHTML;
+      // Igual que lo que guarda el servidor (sin los atributos de las celdas, ni `colgroup`).
+      if (current) current.html += sanitizeSectionHtml(element.outerHTML);
     }
   }
   return sections;

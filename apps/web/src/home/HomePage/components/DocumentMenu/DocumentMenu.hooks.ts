@@ -4,6 +4,7 @@ import {
   toggleMenuBelow,
   useOverlay,
   useReview,
+  useSnackbar,
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
@@ -20,6 +21,7 @@ export function useDocumentMenu(
   labels: () => Label[],
 ) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const overlay = useOverlay();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
@@ -59,7 +61,7 @@ export function useDocumentMenu(
     try {
       await review.putDocumentLabels(id(), ids);
     } catch {
-      review.flash('No se pudieron guardar las etiquetas.');
+      snackbar.error('No se pudieron guardar las etiquetas.');
     }
   }
 
@@ -80,7 +82,8 @@ export function useDocumentMenu(
     const result = await review.archiveDocument(id());
     setBusy(false);
     refs.menu.hidePopover();
-    review.flash(result.ok ? 'Documento archivado.' : result.message);
+    if (result.ok) snackbar.success('Documento archivado.');
+    else snackbar.error(result.message);
   }
 
   return {

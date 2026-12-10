@@ -56,4 +56,22 @@ describe('round-trip del editor', () => {
       '<ul><li>Uno<ul><li>Uno.a</li><li>Uno.b</li></ul></li><li>Dos</li></ul>';
     expect(roundTrip(html)).toBe(html);
   });
+
+  it('imagen adjunta: conserva src y alt', () => {
+    const html =
+      '<p>Antes</p><img src="/api/images/0a1b2c3d-4e5f" alt="Mapa del proceso"><p>Después</p>';
+    expect(roundTrip(html)).toBe(html);
+  });
+
+  it('una imagen que no es un adjunto no entra al editor', () => {
+    expect(roundTrip('<p>x</p><img src="https://a.co/x.png">')).toBe(
+      '<p>x</p>',
+    );
+  });
+
+  it('tabla simple', () => {
+    const html =
+      '<table><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table>';
+    expect(roundTrip(html)).toBe(html);
+  });
 });

@@ -1,9 +1,11 @@
 import { useOverlay } from '@colaboradocs/review-ui';
 import type { Editor } from '@tiptap/core';
 import AtSignIcon from 'lucide-solid/icons/at-sign';
+import ImageIcon from 'lucide-solid/icons/image';
 import LinkIcon from 'lucide-solid/icons/link';
 import QuoteIcon from 'lucide-solid/icons/quote';
 import NoteIcon from 'lucide-solid/icons/sticky-note';
+import TableIcon from 'lucide-solid/icons/table';
 import { addNote, hasNote } from '@/document/editor/section.commands';
 import {
   applyStyle,
@@ -36,7 +38,7 @@ export function useCompactActions(props: CompactActionsProps) {
   /** Lo que se puede insertar, según dónde está el cursor. */
   function insertOptions(editor: Editor): InsertOption[] {
     const options: InsertOption[] = [];
-    const { onLink, onMention, onCite } = props;
+    const { onLink, onMention, onCite, onImage, onTable } = props;
     if (onLink) {
       const editing = editor.isActive('link');
       options.push({
@@ -63,6 +65,26 @@ export function useCompactActions(props: CompactActionsProps) {
         description: 'Una referencia de la bibliografía, en el cursor.',
         icon: QuoteIcon,
         run: onCite,
+      });
+    }
+    if (onImage) {
+      options.push({
+        id: 'image',
+        label: 'Imagen',
+        description: 'Sube una imagen y la pone en el cursor.',
+        icon: ImageIcon,
+        run: onImage,
+      });
+    }
+    if (onTable) {
+      options.push({
+        id: 'table',
+        label: editor.isActive('table') ? 'Editar la tabla' : 'Tabla',
+        description: editor.isActive('table')
+          ? 'Agregar o quitar filas y columnas.'
+          : 'Una tabla simple de 3 × 3.',
+        icon: TableIcon,
+        run: onTable,
       });
     }
     const noted = hasNote(editor);

@@ -120,7 +120,6 @@ export function useBlockLayer() {
   const textOf = (id: string) => findBlock(id)?.textContent ?? '';
   const openThreadsFor = (id: string) =>
     openThreadCount(threadsByBlock().get(id) ?? []);
-  const notice = () => review.notice();
 
   return {
     setRoot,
@@ -132,7 +131,6 @@ export function useBlockLayer() {
     approvalCount,
     isMine,
     openThreadsFor,
-    notice,
     openComments: (id: string) =>
       void overlay.sheet(ThreadSheet, { blockId: id, blockText: textOf(id) }),
     openApprovals: (id: string) =>

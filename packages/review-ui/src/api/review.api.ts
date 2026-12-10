@@ -391,6 +391,24 @@ export function createReviewApi(options: ApiOptions) {
         '',
         { method: 'PUT', body: image, headers: { 'Content-Type': image.type } },
         '/me/avatar',
+    /** Una imagen adjunta de un documento, por su `src` (`/api/images/<id>`). */
+    async fetchImage(src: string): Promise<Blob> {
+      const response = await request('', {}, src.replace(/^\/api/, ''));
+      return await response.blob();
+    },
+    /** Sube una imagen para un documento (ya reducida); devuelve su `src`. */
+    async uploadImage(image: Blob): Promise<{ id: string; src: string }> {
+      const response = await request(
+        '',
+        {
+          method: 'POST',
+          body: image,
+          headers: { 'Content-Type': image.type },
+        },
+        '/admin/images',
+      );
+      return (await response.json()) as { id: string; src: string };
+    },
       );
     },
     async deleteMyAvatar(): Promise<void> {

@@ -8,6 +8,8 @@ export type CompactActionsProps = {
   onLink?: () => void;
   onMention?: () => void;
   onCite?: () => void;
+  onImage?: () => void;
+  onTable?: () => void;
   /** Solo para ubicarlo en la barra. */
   class?: string;
 };

@@ -119,3 +119,8 @@ Por instancia, **migrar antes del deploy**: `wrangler d1 migrations apply <base>
 
 1. `wrangler d1 migrations apply <base> --remote` (migración `0009`) **antes** del deploy.
 2. `npm run pins -- add "Claude" --agent --remote` y guardar el PIN fuera del repo.
+
+## Imágenes y tablas en el editor (pendiente de revisar en el navegador)
+
+- [x] Tablas simples e imágenes adjuntas en el editor, el limpiador, la página y la guía de formato (README, «Imágenes y tablas en documentos»). Migración `0021` solo en local sin aplicar.
+- [ ] **Falta:** probarlo en el navegador (nadie lo ha visto); editar el texto alternativo de una imagen ya puesta; limpiar imágenes huérfanas (se suben antes de guardar y no se borran si se quitan del texto); que el agente suba imágenes por UTCP (el permiso ya lo permite, falta la herramienta). *Disparador:* la guía que se va a subir.

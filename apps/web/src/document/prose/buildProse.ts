@@ -1,4 +1,8 @@
-import { assignBlockIds, isSafeLinkUrl } from '@colaboradocs/review-core';
+import {
+  assignBlockIds,
+  isDocumentImageSrc,
+  isSafeLinkUrl,
+} from '@colaboradocs/review-core';
 import { findLinks } from './linkify.utils';
 import styles from './Prose.module.css';
 import { findPeople } from './people.utils';
@@ -14,6 +18,8 @@ export type ProseOptions = {
   glossaryTerms?: Record<string, string>;
   /** Personas a enlazar: cómo se escribe -> nombre registrado. */
   peopleTerms?: Record<string, string>;
+  /** La dirección `blob:` de una imagen adjunta (pide sesión). Sin esto la imagen no se carga. */
+  loadImage?: (src: string) => Promise<string>;
 };
 
 type Context = {
@@ -52,6 +58,15 @@ function convertChildren(source: Node, target: Node, context: Context) {
       target.appendChild(convertElement(child, context));
     }
   }
+}
+
+function convertInto<T extends Element>(
+  target: T,
+  source: Element,
+  context: Context,
+): T {
+  convertChildren(source, target, context);
+  return target;
 }
 
 function registerBlock(
@@ -160,6 +175,40 @@ function convertElement(source: Element, context: Context): Node {
     }
     case 'BR':
       return create('br');
+    case 'IMG': {
+      const src = source.getAttribute('src') ?? '';
+      if (!isDocumentImageSrc(src)) return document.createDocumentFragment();
+      const element = create('img', styles.image);
+      element.alt = source.getAttribute('alt') ?? '';
+      element.loading = 'lazy';
+      context.options.loadImage?.(src).then(
+        (url) => {
+          element.src = url;
+        },
+        () => {
+          element.dataset.broken = '';
+        },
+      );
+      return element;
+    }
+    case 'TABLE': {
+      // Se envuelve para que una tabla ancha se deslice sola en pantallas angostas.
+      const wrapper = create('div', styles.tableWrap);
+      const element = create('table', styles.table);
+      convertChildren(source, element, context);
+      wrapper.appendChild(element);
+      return wrapper;
+    }
+    case 'THEAD':
+      return convertInto(create('thead'), source, context);
+    case 'TBODY':
+      return convertInto(create('tbody'), source, context);
+    case 'TR':
+      return convertInto(create('tr'), source, context);
+    case 'TH':
+      return convertInto(create('th', styles.cell), source, context);
+    case 'TD':
+      return convertInto(create('td', styles.cell), source, context);
     default: {
       const fragment = document.createDocumentFragment();
       convertChildren(source, fragment, context);

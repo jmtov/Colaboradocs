@@ -1,5 +1,5 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { documentPath, navigate } from '@/shared/router/router';
 import { affectedBlocks } from '../affected.utils';
@@ -15,6 +15,7 @@ type Deps = { id: () => string; draft: EditorDraft; confirm: Confirm };
 /** Guardar el borrador, descartarlo, publicarlo y salir. Los cambios no se pierden aunque se escriba mientras se guarda. */
 export function usePersist({ id, draft, confirm }: Deps) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const overlay = useOverlay();
   const [saving, setSaving] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
@@ -76,7 +77,7 @@ export function usePersist({ id, draft, confirm }: Deps) {
       }
     }
     setBusy(false);
-    review.flash('Borrador descartado.');
+    snackbar.success('Borrador descartado.');
     navigate(documentPath(id()));
   }
 
@@ -126,7 +127,7 @@ export function usePersist({ id, draft, confirm }: Deps) {
       draft.setProblem(result);
       return;
     }
-    review.flash('Documento publicado.');
+    snackbar.success('Documento publicado.');
     navigate(documentPath(id()));
   }
 

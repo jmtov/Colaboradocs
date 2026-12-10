@@ -9,6 +9,7 @@ import type { ActionMenuItem } from '../../../ActionMenu/ActionMenu.types';
 import ConfirmSheet from '../../../ConfirmSheet/ConfirmSheet';
 import { useOverlay } from '../../../overlay/useOverlay';
 import { useReview } from '../../../ReviewProvider/review.context';
+import { useSnackbar } from '../../../snackbar/useSnackbar';
 import type { AccessOutcome } from '../../../store/createAccessStore';
 import PinResultSheet from '../PinResultSheet/PinResultSheet';
 import EditPersonSheet from './components/EditPersonSheet/EditPersonSheet';
@@ -16,6 +17,7 @@ import EditPersonSheet from './components/EditPersonSheet/EditPersonSheet';
 /** Estado, acciones y acceso a datos de una fila de persona. */
 export function usePersonRow(person: Accessor<ManagedReviewer>) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const overlay = useOverlay();
   const access = review.access;
   const [busy, setBusy] = createSignal(false);
@@ -29,8 +31,8 @@ export function usePersonRow(person: Accessor<ManagedReviewer>) {
     setBusy(true);
     const result = await action();
     setBusy(false);
-    if (!result.ok) review.flash(result.message);
-    else if (done) review.flash(done);
+    if (!result.ok) snackbar.error(result.message);
+    else if (done) snackbar.success(done);
     return result;
   }
 

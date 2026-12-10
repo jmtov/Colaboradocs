@@ -40,10 +40,7 @@ describe('vista de impresión (PDF)', () => {
       './document/DocumentPage/components/ReviewNavigation/components/NavigationBar/NavigationBar.module.css',
       '.bar',
     ],
-    [
-      '../../../packages/review-ui/src/BlockLayer/BlockLayer.module.css',
-      '.notice',
-    ],
+    ['../../../packages/review-ui/src/snackbar/Snackbar.module.css', '.host'],
     [
       '../../../packages/review-ui/src/BottomSheet/BottomSheet.module.css',
       '.sheet',

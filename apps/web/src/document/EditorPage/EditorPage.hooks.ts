@@ -65,6 +65,8 @@ export function useEditorPage(id: () => string) {
     goToGlossary: glossaryActions.goToGlossary,
     cite: sourceActions.cite,
     link: instance.link,
+    image: instance.image,
+    table: instance.table,
     mention: peopleActions.mention,
     editPerson: peopleActions.editPerson,
     people: draft.people,

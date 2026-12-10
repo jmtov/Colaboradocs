@@ -1,3 +1,4 @@
+import { useOptionalReview } from '@colaboradocs/review-ui';
 import { Editor } from '@tiptap/core';
 import { onCleanup, onMount } from 'solid-js';
 import { htmlToSections, sectionsToHtml } from '../document.convert';
@@ -10,6 +11,7 @@ import type { DocumentEditorProps } from './DocumentEditor.types';
  * el contenido; los cambios posteriores del padre no pisan lo que se escribe.
  */
 export function useDocumentEditor(props: DocumentEditorProps) {
+  const review = useOptionalReview();
   let element!: HTMLDivElement;
   let editor: Editor | undefined;
 
@@ -21,6 +23,8 @@ export function useDocumentEditor(props: DocumentEditorProps) {
         onEditCitation: props.onEditCitation,
         getPeople: props.getPeople,
         onEditPerson: props.onEditPerson,
+        loadImage: review?.images.urlFor,
+        onEditTable: props.onEditTable,
       }),
       content: sectionsToHtml(props.sections),
       onUpdate: ({ editor: current }) =>

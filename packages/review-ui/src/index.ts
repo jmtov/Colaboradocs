@@ -26,5 +26,12 @@ export { useOverlay } from './overlay/useOverlay';
 export { default as PersonCard } from './PersonCard/PersonCard';
 export { default as PinGate } from './PinGate/PinGate';
 export { default as ReviewProvider } from './ReviewProvider/ReviewProvider';
-export { useReview } from './ReviewProvider/review.context';
+export { useOptionalReview, useReview } from './ReviewProvider/review.context';
+export { default as SnackbarProvider } from './snackbar/SnackbarProvider';
+export type {
+  SnackbarApi,
+  SnackbarOptions,
+  SnackbarTone,
+} from './snackbar/snackbar.types';
+export { useSnackbar } from './snackbar/useSnackbar';
 export type { RoleField } from './store/role.utils';

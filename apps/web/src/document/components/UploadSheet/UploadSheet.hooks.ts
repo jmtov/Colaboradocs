@@ -1,6 +1,7 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import { useReview } from '@colaboradocs/review-ui';
+import { useReview, useSnackbar } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
+import { resizeForDocument } from '@/document/editor/image.utils';
 import type { Problem } from './UploadSheet.types';
 
 /**
@@ -15,6 +16,7 @@ export function useUploadSheet({
   close: () => void;
 }) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const [parsed, setParsed] = createSignal<DocumentContent | null>(null);
   const [warnings, setWarnings] = createSignal<string[]>([]);
   const [problem, setProblem] = createSignal<Problem | null>(null);
@@ -45,7 +47,21 @@ export function useUploadSheet({
     setParsed(null);
     // El convertidor (Word incluido) pesa: se descarga solo al subir algo.
     const { parseUpload } = await import('@colaboradocs/doc-import');
-    const result = await parseUpload(file, { id: replaceId() });
+    const result = await parseUpload(file, {
+      id: replaceId(),
+      // Las imágenes de Word se reducen y se suben como adjuntos; las que no se pueden se quitan con aviso.
+      uploadImage: async ({ data, contentType }) => {
+        const reduced = await resizeForDocument(
+          new Blob([data], { type: contentType }),
+        );
+        if (!reduced) return null;
+        try {
+          return await review.images.upload(reduced);
+        } catch {
+          return null;
+        }
+      },
+    });
     setReading(false);
     if (!result.ok) {
       setProblem({
@@ -83,7 +99,7 @@ export function useUploadSheet({
       setProblem({ message: result.message, details: result.details });
       return;
     }
-    review.flash(
+    snackbar.success(
       result.created ? 'Documento publicado.' : 'Documento reemplazado.',
     );
     close();

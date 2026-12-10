@@ -53,7 +53,6 @@ describe('parseUpload', () => {
         'Introducción',
         'Decisiones',
       ]);
-      expect(result.warnings.join(' ')).toContain('tablas');
     }
   });
 

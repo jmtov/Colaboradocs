@@ -3,7 +3,7 @@ import {
   validateDocument,
 } from '@colaboradocs/review-core';
 import { slugify } from './convert.utils';
-import { docxToDocument } from './docx.utils';
+import { type DocxOptions, docxToDocument } from './docx.utils';
 import { markdownToDocument } from './markdown.utils';
 
 /** Lo mínimo de un `File` del navegador (o de un archivo leído en Node). */
@@ -47,7 +47,7 @@ export function idFromFileName(name: string): string {
  */
 export async function parseUpload(
   file: UploadFile,
-  options: { id?: string; title?: string } = {},
+  options: { id?: string; title?: string } & DocxOptions = {},
 ): Promise<ParsedUpload> {
   const kind = kindOf(file.name);
   if (!kind) {
@@ -68,11 +68,13 @@ export async function parseUpload(
       id: options.id ?? (idFromFileName(file.name) || 'documento'),
       title: options.title,
     };
+    const { uploadImage } = options;
     const { warnings, ...draft } =
       kind === 'docx'
         ? await docxToDocument(
             { arrayBuffer: await file.arrayBuffer() },
             convertOptions,
+            { uploadImage },
           )
         : markdownToDocument(await file.text(), convertOptions);
     const result = validateDocument(draft);

@@ -85,6 +85,7 @@ export function postComment(
 /** Los nombres son únicos y la base se comparte: vacía todo para empezar de cero. */
 export async function resetDatabase() {
   for (const table of [
+    'document_images',
     'deck_files',
     'deck_versions',
     'decks',

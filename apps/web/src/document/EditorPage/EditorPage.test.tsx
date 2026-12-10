@@ -1029,6 +1029,8 @@ describe('EditorPage', () => {
       'Rehacer',
       'Negrilla',
       'Cursiva',
+      'Imagen',
+      'Tabla',
       'Sección',
       'Encabezado 1',
       'Encabezado 2',
@@ -1088,7 +1090,14 @@ describe('EditorPage', () => {
     button(host, 'Insertar').click();
     await wait(300);
     expect(sheetOptions()).toEqual(
-      ['Enlace', 'Mención', 'Cita', 'Nota «Para qué sirve»'].map((name) => ({
+      [
+        'Enlace',
+        'Mención',
+        'Cita',
+        'Imagen',
+        'Tabla',
+        'Nota «Para qué sirve»',
+      ].map((name) => ({
         name,
         pressed: null,
       })),
@@ -1110,6 +1119,8 @@ describe('EditorPage', () => {
         text: ' aquí',
         marks: [{ type: 'link', attrs: { href: 'https://example.org' } }],
       })
+      'Imagen',
+      'Tabla',
       .setTextSelection(editor.state.selection.from + 2)
       .run();
     await wait(20);

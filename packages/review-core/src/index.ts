@@ -8,6 +8,7 @@ export * from './document/document.types';
 export * from './document/document.utils';
 export * from './document/document-groups.utils';
 export * from './review/approvals.utils';
+export * from './document/image.utils';
 export * from './review/blocks.utils';
 export * from './review/label.constants';
 export * from './review/label.types';

@@ -1,6 +1,8 @@
 import type { JSX } from 'solid-js';
 import OverlayProvider from '../overlay/OverlayProvider';
 import { discoverLegacyPrefixes } from '../session/session.utils';
+import SnackbarProvider from '../snackbar/SnackbarProvider';
+import { createSnackbarStore } from '../snackbar/snackbar.store';
 import { createReviewStore } from '../store/createReviewStore';
 import type { RoleField } from '../store/role.utils';
 import { ReviewContext } from './review.context';
@@ -26,17 +28,22 @@ function browserStorage(): Storage | null {
 
 export default function ReviewProvider(props: Props) {
   const storage = browserStorage();
+  const snackbar = createSnackbarStore();
   const store = createReviewStore({
     documentId: () => props.documentId ?? null,
     storage,
     // Sesiones de cuando eran por documento: se adoptan una vez.
     legacyPrefixes: discoverLegacyPrefixes(storage, 'review'),
     roleField: () => props.roleField,
+    notify: (message, tone) => snackbar.show(message, { tone }),
   });
   store.start();
   return (
     <ReviewContext.Provider value={store}>
-      <OverlayProvider>{props.children}</OverlayProvider>
+      {/* Fuera de las hojas: así también ellas pueden dar avisos. */}
+      <SnackbarProvider store={snackbar}>
+        <OverlayProvider>{props.children}</OverlayProvider>
+      </SnackbarProvider>
     </ReviewContext.Provider>
   );
 }

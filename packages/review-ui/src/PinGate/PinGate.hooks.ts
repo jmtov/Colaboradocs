@@ -25,7 +25,7 @@ export function usePinGate() {
     needsPin: () => !review.session(),
     pin,
     busy,
-    message: () => error() ?? review.notice(),
+    message: () => error(),
     submitDisabled: () => busy() || !pin().trim(),
     onSubmit,
     onPinInput,

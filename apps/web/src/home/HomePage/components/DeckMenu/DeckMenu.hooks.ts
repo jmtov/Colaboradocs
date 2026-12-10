@@ -4,6 +4,7 @@ import {
   toggleMenuBelow,
   useOverlay,
   useReview,
+  useSnackbar,
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { deckEditPath, navigate } from '@/shared/router/router';
@@ -17,6 +18,7 @@ export function useDeckMenu(
   onChange: () => void,
 ) {
   const review = useReview();
+  const snackbar = useSnackbar();
   const overlay = useOverlay();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
@@ -42,7 +44,7 @@ export function useDeckMenu(
       await review.putDeckLabels(id(), ids);
       onChange();
     } catch {
-      review.flash('No se pudieron guardar las etiquetas.');
+      snackbar.error('No se pudieron guardar las etiquetas.');
     }
   }
 
@@ -50,10 +52,10 @@ export function useDeckMenu(
     setBusy(true);
     try {
       await review.archiveDeck(id());
-      review.flash('Presentación archivada.');
+      snackbar.success('Presentación archivada.');
       onChange();
     } catch {
-      review.flash('No se pudo archivar.');
+      snackbar.error('No se pudo archivar.');
     } finally {
       setBusy(false);
       refs.menu.hidePopover();

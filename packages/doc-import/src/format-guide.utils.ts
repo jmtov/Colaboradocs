@@ -6,7 +6,10 @@ import {
   MAX_SECTIONS,
 } from '@colaboradocs/review-core';
 
-const tags = ALLOWED_HTML_TAGS.map((tag) => `\`${tag}\``).join(', ');
+/** Las etiquetas que puede traer un JSON: `img` no, porque una imagen es un adjunto que se sube desde el editor. */
+export const GUIDE_HTML_TAGS = ALLOWED_HTML_TAGS.filter((tag) => tag !== 'img');
+
+const tags = GUIDE_HTML_TAGS.map((tag) => `\`${tag}\``).join(', ');
 
 /**
  * La guía de formato que se descarga desde la pantalla de subida: está
@@ -66,7 +69,7 @@ Un objeto JSON con estos campos.
 
 ## El HTML de cada sección
 
-Solo estas etiquetas: ${tags}. Cualquier otra se quita (queda su texto). Sin atributos (solo \`href\` en \`a\`: web, \`mailto:\` o ruta propia), estilos ni imágenes, y las tablas hay que reescribirlas como párrafos o listas. Títulos dentro de una sección: \`h3\` (grupo), \`h4\`, \`h5\`; no uses \`h1\` ni \`h2\` (el título de la sección va en \`title\`).
+Solo estas etiquetas: ${tags}. Cualquier otra se quita (queda su texto). Sin atributos (solo \`href\` en \`a\`: web, \`mailto:\` o ruta propia) ni estilos. Las **tablas** sirven si son simples: \`table\` con filas \`tr\`, encabezado con \`th\` en la primera fila y el resto \`td\`, un texto por celda, **sin celdas combinadas ni listas dentro**. Las **imágenes no van en el JSON**: se agregan desde el editor; deja un párrafo que diga dónde va cada una. Títulos dentro de una sección: \`h3\` (grupo), \`h4\`, \`h5\`; no uses \`h1\` ni \`h2\` (el título de la sección va en \`title\`).
 
 Cada **párrafo, viñeta o definición** es un bloque que se comenta y aprueba por separado, así que conviene un párrafo por idea.
 

@@ -25,18 +25,6 @@
   display: inline;
 }
 
-.notice {
-  position: fixed;
-  inset: 0.75rem 0.75rem auto;
-  z-index: var(--z-fixed);
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 0.625rem 0.875rem;
-  font-size: var(--font-size-sm);
-  color: var(--bg);
-  background: var(--fg);
-}
-
 /* Ancla sin altura justo debajo del bloque seleccionado: la barra flota sobre el contenido sin empujarlo. */
 .barHost {
   position: relative;
@@ -49,7 +37,6 @@
 /* En papel no hay revisión: ni insignias, ni selección, ni barra de acciones. */
 @media print {
   .badgeHost,
-  .notice,
   .barHost {
     display: none;
   }

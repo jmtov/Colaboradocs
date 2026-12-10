@@ -173,6 +173,8 @@ export default function EditorPage(props: Props) {
                                 editor={page.editor()}
                                 onCite={() => void page.cite()}
                                 onLink={() => void page.link()}
+                                onImage={() => void page.image()}
+                                onTable={() => void page.table()}
                                 onMention={() => void page.mention()}
                               />
                             </div>
@@ -187,6 +189,7 @@ export default function EditorPage(props: Props) {
                               onEditPerson={(key, name) =>
                                 void page.editPerson(key, name)
                               }
+                              onEditTable={() => void page.table()}
                               onReady={page.ready}
                             />
                             <GlossaryList

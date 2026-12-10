@@ -83,6 +83,20 @@ const ADMIN_ROUTES: AdminRoute[] = [
   },
   {
     methods: ['POST'],
+  // Los borradores propios (lista, ver, guardar, descartar) y publicar uno nuevo: también quien crea.
+  // Subir una imagen para un borrador: quien edita borradores (o crea documentos).
+  {
+    methods: ['POST'],
+    pattern: /\/admin\/images$/,
+    permission: 'documents:draft',
+    authorPermission: 'documents:create',
+  },
+  {
+    methods: ['GET'],
+    pattern: /\/admin\/drafts$/,
+    permission: 'documents:draft',
+    authorPermission: 'documents:create',
+  },
     pattern: /\/admin\/documents\/[^/]+\/publish$/,
     permission: 'documents:publish',
   },

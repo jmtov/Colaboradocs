@@ -1,10 +1,18 @@
 import type { Editor } from '@tiptap/core';
 import AtSignIcon from 'lucide-solid/icons/at-sign';
+import RowsPlusIcon from 'lucide-solid/icons/between-horizontal-end';
+import ColumnsIcon from 'lucide-solid/icons/between-vertical-end';
+import ImageIcon from 'lucide-solid/icons/image';
 import LinkIcon from 'lucide-solid/icons/link';
+import MinusIcon from 'lucide-solid/icons/minus';
 import QuoteIcon from 'lucide-solid/icons/quote';
 import RedoIcon from 'lucide-solid/icons/redo-2';
+import TableIcon from 'lucide-solid/icons/table';
+import TableHeaderIcon from 'lucide-solid/icons/table-properties';
+import TrashIcon from 'lucide-solid/icons/trash';
 import UndoIcon from 'lucide-solid/icons/undo-2';
 import { For, Show } from 'solid-js';
+import { headerRowOn, runTableAction } from '@/document/editor/media.commands';
 import IconButton from '@/shared/ui/IconButton/IconButton';
 import CompactActions from './components/CompactActions/CompactActions';
 import {
@@ -24,6 +32,10 @@ type Props = {
   onLink?: () => void;
   /** Mencionar a una persona del espacio; sin esto no hay botón de mención. */
   onMention?: () => void;
+  /** Subir e insertar una imagen en el cursor; sin esto no hay botón de imagen. */
+  onImage?: () => void;
+  /** Insertar una tabla, o editar la del cursor; sin esto no hay botón de tabla. */
+  onTable?: () => void;
 };
 
 /** Formato del documento: solo lo que el documento admite. Solo íconos; el nombre sale en el tooltip. */
@@ -95,6 +107,30 @@ export default function EditorToolbar(props: Props) {
                 />
               )}
             </Show>
+            <Show when={index() === FORMAT_GROUPS.length - 1 && props.onImage}>
+              {(image) => (
+                <IconButton
+                  label="Imagen"
+                  tooltip="Imagen: sube una imagen y la pone en el cursor"
+                  icon={ImageIcon}
+                  pressed={toolbar.isActive('documentImage')}
+                  disabled={!props.editor}
+                  onClick={image()}
+                />
+              )}
+            </Show>
+            <Show when={index() === FORMAT_GROUPS.length - 1 && props.onTable}>
+              {(table) => (
+                <IconButton
+                  label="Tabla"
+                  tooltip="Tabla: inserta una, o edita la del cursor"
+                  icon={TableIcon}
+                  pressed={toolbar.isActive('table')}
+                  disabled={!props.editor}
+                  onClick={table()}
+                />
+              )}
+            </Show>
             <Show when={index() === FORMAT_GROUPS.length - 1 && props.onCite}>
               {(cite) => (
                 <IconButton
@@ -110,6 +146,59 @@ export default function EditorToolbar(props: Props) {
           </div>
         )}
       </For>
+      <Show when={toolbar.isActive('table')}>
+        <div class={`${styles.group} ${styles.wide}`}>
+          <IconButton
+            label="Fila de encabezado"
+            tooltip="Encabezado: la primera fila de la tabla como títulos de columna"
+            icon={TableHeaderIcon}
+            pressed={toolbar.matches(headerRowOn)}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'toggleHeader')
+            }
+          />
+          <IconButton
+            label="Agregar fila"
+            tooltip="Agregar fila debajo"
+            icon={RowsPlusIcon}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'addRow')
+            }
+          />
+          <IconButton
+            label="Agregar columna"
+            tooltip="Agregar columna a la derecha"
+            icon={ColumnsIcon}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'addColumn')
+            }
+          />
+          <IconButton
+            label="Quitar fila"
+            tooltip="Quitar la fila del cursor"
+            icon={MinusIcon}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'deleteRow')
+            }
+          />
+          <IconButton
+            label="Quitar columna"
+            tooltip="Quitar la columna del cursor"
+            icon={MinusIcon}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'deleteColumn')
+            }
+          />
+          <IconButton
+            label="Borrar tabla"
+            tooltip="Borrar la tabla entera"
+            icon={TrashIcon}
+            onClick={() =>
+              props.editor && runTableAction(props.editor, 'deleteTable')
+            }
+          />
+        </div>
+      </Show>
       <CompactActions
         class={styles.compact}
         editor={props.editor}
@@ -117,6 +206,8 @@ export default function EditorToolbar(props: Props) {
         onLink={props.onLink}
         onMention={props.onMention}
         onCite={props.onCite}
+        onImage={props.onImage}
+        onTable={props.onTable}
       />
     </div>
   );

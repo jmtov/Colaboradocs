@@ -18,11 +18,77 @@ describe('docxToDocument', () => {
     expect(doc.sections[0]?.html).toContain('<p>Otro párrafo.</p>');
   });
 
-  it('convierte las tablas en un párrafo por fila y lo avisa', async () => {
+  it('conserva las tablas', async () => {
     const doc = await docxToDocument({ path: fixture }, { id: 'reglamento' });
-    expect(doc.sections[1]?.html).toContain('<p>Moderación · Ana</p>');
-    expect(doc.sections[1]?.html).not.toContain('<table');
-    expect(doc.warnings.join(' ')).toContain('tablas');
+    expect(doc.sections[1]?.html).toContain('<table>');
+    expect(doc.sections[1]?.html).toContain('Moderación');
+    expect(doc.sections[1]?.html).toContain('Ana');
+  });
+
+  it('las celdas con listas pasan a párrafos', () => {
+    const doc = htmlToDocument(
+      '<h1>Uno</h1><table><tr><td colspan="2"><ul><li>a</li><li>b</li></ul></td></tr></table>',
+      { id: 'x', title: 'Mi doc' },
+    );
+    const html = doc.sections[0]?.html ?? '';
+    expect(html).toContain('<td><p>a</p><p>b</p></td>');
+    expect(html).not.toContain('<ul>');
+  });
+
+  it('las imágenes se quitan y se avisa', () => {
+    const doc = htmlToDocument('<h1>Uno</h1><p>a</p><img src="data:x">', {
+      id: 'x',
+      title: 'Mi doc',
+    });
+    expect(doc.sections[0]?.html).not.toContain('<img');
+    expect(doc.warnings.join(' ')).toContain('imagen');
+  });
+});
+
+describe('imágenes de un .docx', () => {
+  const withImage = fileURLToPath(
+    new URL('./fixtures/con-imagen.docx', import.meta.url),
+  );
+
+  it('las sube como adjuntos y deja su dirección y su texto alternativo', async () => {
+    const uploaded: { contentType: string; size: number }[] = [];
+    const doc = await docxToDocument(
+      { path: withImage },
+      { id: 'x', title: 'Con imagen' },
+      {
+        uploadImage: async (image) => {
+          uploaded.push({
+            contentType: image.contentType,
+            size: image.data.byteLength,
+          });
+          return '/api/images/0a1b2c3d-4e5f';
+        },
+      },
+    );
+    expect(uploaded).toHaveLength(1);
+    expect(uploaded[0]?.contentType).toBe('image/png');
+    const html = doc.sections[0]?.html ?? '';
+    expect(html).toContain(
+      '<img src="/api/images/0a1b2c3d-4e5f" alt="Un punto">',
+    );
+    expect(html).not.toContain('<p><img');
+    expect(doc.warnings.join(' ')).not.toContain('imagen');
+  });
+
+  it('sin subidor, o si falla, se quita y se avisa', async () => {
+    const without = await docxToDocument(
+      { path: withImage },
+      { id: 'x', title: 'Con imagen' },
+    );
+    expect(without.sections[0]?.html).not.toContain('<img');
+    expect(without.warnings.join(' ')).toContain('imagen');
+    const failing = await docxToDocument(
+      { path: withImage },
+      { id: 'x', title: 'Con imagen' },
+      { uploadImage: async () => null },
+    );
+    expect(failing.sections[0]?.html).not.toContain('<img');
+    expect(failing.warnings.join(' ')).toContain('imagen');
   });
 });
 
@@ -48,6 +114,6 @@ describe('htmlToDocument', () => {
       id: 'x',
     });
     expect(doc.sections[0]?.html).not.toContain('<img');
-    expect(doc.warnings.join(' ')).toContain('imágenes');
+    expect(doc.warnings.join(' ')).toContain('imagen');
   });
 });

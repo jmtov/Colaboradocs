@@ -1,9 +1,9 @@
 import { createSignal } from 'solid-js';
-import { useReview } from '../../../ReviewProvider/review.context';
+import { useSnackbar } from '../../../snackbar/useSnackbar';
 
 /** Estado y acciones de la hoja que muestra el PIN recién entregado. */
 export function usePinResultSheet() {
-  const review = useReview();
+  const snackbar = useSnackbar();
   const [copied, setCopied] = createSignal(false);
 
   async function copy(pin: string) {
@@ -11,7 +11,7 @@ export function usePinResultSheet() {
       await navigator.clipboard.writeText(pin);
       setCopied(true);
     } catch {
-      review.flash('No se pudo copiar. Selecciónalo y cópialo a mano.');
+      snackbar.error('No se pudo copiar. Selecciónalo y cópialo a mano.');
     }
   }
 

@@ -1,5 +1,10 @@
 import type { MyDevice, MyDevices } from '@colaboradocs/review-core';
-import { ConfirmSheet, useOverlay, useReview } from '@colaboradocs/review-ui';
+import {
+  ConfirmSheet,
+  useOverlay,
+  useReview,
+  useSnackbar,
+} from '@colaboradocs/review-ui';
 import { createResource, onMount } from 'solid-js';
 import { resizeToAvatar } from '@/shared/ui/Avatar/avatar.utils';
 
@@ -13,6 +18,7 @@ function roleOf(me: { isAdmin: boolean; isAgent: boolean }): string {
 /** Lo propio de quien entró: sus datos, su tema y los dispositivos donde tiene sesión (puede cerrarlos). */
 export function useProfilePanel() {
   const review = useReview();
+  const snackbar = useSnackbar();
   const overlay = useOverlay();
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
@@ -23,18 +29,18 @@ export function useProfilePanel() {
   async function pickAvatar(file: File) {
     const image = await resizeToAvatar(file);
     if (!image) {
-      review.flash(
+      snackbar.error(
         'Esa imagen no se pudo usar. Prueba con una foto JPG, PNG o WebP.',
       );
       return;
     }
     const result = await review.avatar.save(image);
-    if (!result.ok) review.flash(result.message);
+    if (!result.ok) snackbar.error(result.message);
   }
 
   async function removeAvatar() {
     const result = await review.avatar.remove();
-    if (!result.ok) review.flash(result.message);
+    if (!result.ok) snackbar.error(result.message);
   }
 
   const [devices, { refetch }] = createResource<MyDevices | null>(async () => {
@@ -60,7 +66,7 @@ export function useProfilePanel() {
     try {
       await review.deleteMyDevice(device.id);
     } catch {
-      review.flash('No se pudo cerrar la sesión de ese dispositivo.');
+      snackbar.error('No se pudo cerrar la sesión de ese dispositivo.');
       return;
     }
     if (device.current) review.logout();

@@ -12,7 +12,6 @@ import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import Link from '@/shared/router/Link';
 import type { HomeTab } from '@/shared/router/router';
 import Loading from '@/shared/ui/Loading/Loading';
-import Notice from '@/shared/ui/Notice/Notice';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
 
@@ -105,9 +104,6 @@ export default function App() {
     >
       <PinGate title={app.name()}>
         <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>
-          <Show when={!app.viewId()}>
-            <Notice />
-          </Show>
           <Switch>
             <Match when={app.homeTab()}>
               {/* Sin `keyed`: cambiar de tab no vuelve a armar el marco, solo cambia el contenido. */}
