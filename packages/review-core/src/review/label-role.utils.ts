@@ -1,10 +1,12 @@
 import {
+  LABEL_COLORS,
   LABEL_PERMISSIONS,
   MAX_LABEL_ASSIGNMENTS,
   MAX_LABEL_DESCRIPTION_LENGTH,
+  MAX_LABEL_ICON_LENGTH,
   MAX_LABEL_ROLE_LENGTH,
 } from './label.constants';
-import type { LabelPermission } from './label.types';
+import type { LabelColorId, LabelPermission } from './label.types';
 import type { LabelValidation } from './label.utils';
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -66,29 +68,60 @@ export function validateLabelRoleInput(
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value };
 }
 
-/** Valida el cuerpo de cambiar la descripción de una etiqueta: `{ description }` (texto, o `null`/vacío para quitarla). */
+/** Lo que cambia quien cuida una etiqueta (`label:edit`): lo que venga en el cuerpo; `null` lo quita. */
+export type LabelDetailsInput = {
+  description?: string | null;
+  icon?: string | null;
+  color?: LabelColorId | null;
+};
+
+const ICON_PATTERN = /^[a-z0-9-]+$/;
+
+/**
+ * Valida el cuerpo de cambiar los datos de una etiqueta que cuida quien tiene `label:edit`:
+ * `{ description?, icon?, color? }` (al menos uno; texto o id, o `null`/vacío para quitarlo).
+ */
 export function validateLabelDescriptionInput(
   input: unknown,
-): LabelValidation<{ description: string | null }> {
-  if (!isObject(input) || input.description === undefined) {
-    return { ok: false, errors: ['Falta la descripción.'] };
+): LabelValidation<LabelDetailsInput> {
+  if (!isObject(input)) return { ok: false, errors: ['Falta qué cambiar.'] };
+  const errors: string[] = [];
+  const value: LabelDetailsInput = {};
+  if (input.description !== undefined) {
+    if (input.description === null) value.description = null;
+    else if (typeof input.description !== 'string') {
+      errors.push('La descripción tiene que ser texto.');
+    } else {
+      const description = input.description.trim();
+      if (description.length > MAX_LABEL_DESCRIPTION_LENGTH) {
+        errors.push(
+          `La descripción pasa de ${MAX_LABEL_DESCRIPTION_LENGTH} caracteres.`,
+        );
+      } else value.description = description || null;
+    }
   }
-  if (input.description === null) {
-    return { ok: true, value: { description: null } };
+  if (input.icon !== undefined) {
+    if (input.icon === null || input.icon === '') value.icon = null;
+    else if (
+      typeof input.icon !== 'string' ||
+      input.icon.length > MAX_LABEL_ICON_LENGTH ||
+      !ICON_PATTERN.test(input.icon)
+    ) {
+      errors.push('El icono no es válido.');
+    } else value.icon = input.icon;
   }
-  if (typeof input.description !== 'string') {
-    return { ok: false, errors: ['La descripción tiene que ser texto.'] };
+  if (input.color !== undefined) {
+    if (input.color === null || input.color === '') value.color = null;
+    else {
+      const color = LABEL_COLORS.find((item) => item.id === input.color);
+      if (color) value.color = color.id;
+      else errors.push('El color no es válido.');
+    }
   }
-  const description = input.description.trim();
-  if (description.length > MAX_LABEL_DESCRIPTION_LENGTH) {
-    return {
-      ok: false,
-      errors: [
-        `La descripción pasa de ${MAX_LABEL_DESCRIPTION_LENGTH} caracteres.`,
-      ],
-    };
+  if (errors.length === 0 && Object.keys(value).length === 0) {
+    errors.push('Falta qué cambiar.');
   }
-  return { ok: true, value: { description: description || null } };
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, value };
 }
 
 /** Una asignación pedida: el rol y la persona, por id. */

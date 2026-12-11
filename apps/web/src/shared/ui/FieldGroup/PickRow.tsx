@@ -1,4 +1,5 @@
 import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
+import type { JSX } from 'solid-js';
 import { FieldRow } from './FieldGroup';
 import fieldStyles from './FieldInput.module.css';
 import styles from './PickRow.module.css';
@@ -9,6 +10,8 @@ type Props = {
   value: string;
   /** Nada elegido: el valor («Ninguna», «Nadie») se ve como un placeholder. */
   empty?: boolean;
+  /** Una marca (icono, muestra de color) antes del valor. */
+  leading?: JSX.Element;
   /** Qué está mal en este campo; la fila se tiñe de rojo y lo dice. */
   error?: string;
   /** Abre la hoja con las opciones. */
@@ -28,6 +31,7 @@ export default function PickRow(props: Props) {
         aria-invalid={props.error ? 'true' : undefined}
         onClick={() => props.onPick()}
       >
+        {props.leading}
         {props.value}
         <ChevronRightIcon class={styles.chevron} aria-hidden="true" />
       </button>

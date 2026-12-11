@@ -1,5 +1,6 @@
 import type {
   CatalogLabel,
+  LabelColorId,
   LabelGroup,
   LabelPermission,
 } from '@colaboradocs/review-core';
@@ -33,6 +34,9 @@ export type LabelFormValue = {
   name: string;
   groupId: string | null;
   description: string;
+  /** Nombre del icono (`LABEL_ICONS`) y id del color (`LABEL_COLORS`); `null`: sin icono o sin color. */
+  icon: string | null;
+  color: LabelColorId | null;
   assignments: AssignmentsFormValue;
 };
 
@@ -40,7 +44,7 @@ export type LabelFormValue = {
 export type LabelFormFields = {
   /** Nombre y grupo: de quien administra etiquetas. */
   name: boolean;
-  /** La descripción: de quien tiene `label:edit` en la etiqueta. */
+  /** La descripción, el icono y el color: de quien tiene `label:edit` en la etiqueta. */
   description: boolean;
   /** Quién tiene cada rol: de quien tiene `label:assign` en la etiqueta. */
   assignments: boolean;

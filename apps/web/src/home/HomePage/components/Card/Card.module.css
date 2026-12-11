@@ -84,3 +84,14 @@
 .labels {
   font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
 }
+
+/* Con color, un filete arriba (hacia adentro: no mueve los bordes colapsados). */
+.card[data-label-color] {
+  box-shadow: inset 0 var(--space-1) 0 var(--label-accent);
+}
+
+/* La marca (icono de una etiqueta) va sobre el título, con un poco más de aire que el resto. */
+.mark {
+  display: flex;
+  margin-bottom: var(--space-2);
+}

@@ -1,6 +1,7 @@
 import type {
   CatalogLabel,
   LabelDetail,
+  LabelDetailsInput,
   LabelGroup,
   LabelPermission,
   LabelRole,
@@ -77,9 +78,9 @@ export function createLabelsStore(api: ReviewApi, onChange: () => void) {
     removeRole: (id: string) => act(() => api.deleteLabelRole(id), 'rol'),
     /** Una etiqueta con su descripción y quién tiene qué rol (lanza si falla: quien la pide decide qué mostrar). */
     fetchDetail: (id: string): Promise<LabelDetail> => api.fetchLabel(id),
-    /** Cambia la descripción; vuelve a pedir el catálogo, que la lleva. */
-    saveDescription: (id: string, description: string | null) =>
-      act(() => api.patchLabelDescription(id, description)),
+    /** Cambia la descripción, el icono o el color (lo que traiga `change`); vuelve a pedir el catálogo, que los lleva. */
+    saveDetails: (id: string, change: LabelDetailsInput) =>
+      act(() => api.patchLabelDetails(id, change)),
     /** Pone la lista completa de quién tiene qué rol. No toca el catálogo: no hace falta pedirlo de nuevo. */
     async saveAssignments(
       id: string,

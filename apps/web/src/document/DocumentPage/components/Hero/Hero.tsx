@@ -1,5 +1,5 @@
 import { type DocumentKind, KIND_GROUPS } from '@colaboradocs/review-core';
-import { Show } from 'solid-js';
+import { type JSX, Show } from 'solid-js';
 import styles from './Hero.module.css';
 
 type Props = {
@@ -9,6 +9,8 @@ type Props = {
   type?: DocumentKind;
   eyebrow?: string;
   lead?: string;
+  /** Una marca (el icono de una etiqueta) entre la línea de arriba y el título. */
+  mark?: JSX.Element;
   /** Menos aire arriba y abajo: para páginas que no son un documento. */
   compact?: boolean;
 };
@@ -30,6 +32,9 @@ export default function Hero(props: Props) {
             props.version,
           )}
         </span>
+        <Show when={props.mark}>
+          <div class={styles.mark}>{props.mark}</div>
+        </Show>
         <h1 class={styles.title}>{props.title}</h1>
         <Show when={props.lead}>
           <p class={styles.lead}>{props.lead}</p>

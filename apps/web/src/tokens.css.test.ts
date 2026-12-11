@@ -35,7 +35,7 @@ describe('tokens de index.css', () => {
     }
   });
 
-  /** Variables que no son de :root: las define editor.css para el editor de presentaciones, o las pone el código (TSX). */
+  /** Variables que no son del primer :root: las define editor.css para el editor de presentaciones, las de las etiquetas (index.css, por `data-label-color`) o las pone el código (TSX). */
   const PROVIDED = [
     '--panel-width',
     '--surface',
@@ -44,6 +44,9 @@ describe('tokens de index.css', () => {
     '--skeleton-h',
     '--tab-w',
     '--tab-x',
+    '--label-accent',
+    '--label-tint',
+    '--label-line',
   ];
 
   it('todo var(--token) que usa un componente está definido en :root', () => {

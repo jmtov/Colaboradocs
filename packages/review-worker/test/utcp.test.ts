@@ -230,7 +230,7 @@ describe('manual UTCP: un agente que lo sigue', () => {
     // El agente ve la lista, pero crear etiquetas es de admins.
     const labels = await call(find(m, 'list_labels'), {}, token);
     expect(await labels.json()).toEqual([
-      { ...label, groupId: null, description: null },
+      { ...label, groupId: null, description: null, icon: null, color: null },
     ]);
     const forbidden = await authed(token, '/admin/labels', {
       method: 'POST',

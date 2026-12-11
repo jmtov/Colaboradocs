@@ -1,0 +1,7 @@
+/* El icono de lo elegido, junto a su nombre en la fila. */
+.leading {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted);
+}

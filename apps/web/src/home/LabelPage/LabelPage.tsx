@@ -8,6 +8,8 @@ import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
+import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
+import { LABELS_PATH } from '@/shared/router/router';
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import CardGrid from '../HomePage/components/CardGrid/CardGrid';
@@ -54,7 +56,11 @@ export default function LabelPage(props: Props) {
 
   return (
     <>
-      <PageBar backLabel="Inicio" backHref="/" name={props.name} />
+      <PageBar
+        backLabel="Volver a las etiquetas"
+        backHref={LABELS_PATH}
+        name={props.name}
+      />
       <main class={styles.page}>
         <Switch>
           <Match when={page.notFound()}>
@@ -82,6 +88,13 @@ export default function LabelPage(props: Props) {
                       eyebrow={page.groupName() ?? 'Etiqueta'}
                       lead={label().description ?? undefined}
                       compact
+                      mark={
+                        <LabelBadge
+                          large
+                          icon={label().icon}
+                          color={label().color}
+                        />
+                      }
                     />
                     <Show when={page.canEdit()}>
                       <div class={styles.edit}>

@@ -25,7 +25,7 @@ import {
   listLabelGroups,
   listLabels,
   renameLabelGroup,
-  setLabelDescription,
+  setLabelDetails,
   updateLabel,
 } from '@/shared/label.queries';
 import {
@@ -114,11 +114,8 @@ export const labelsRoute = new Hono<AppEnv>()
     }
     const checked = validateLabelDescriptionInput(await readJsonObject(c));
     if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
-    await setLabelDescription(c.env.DB, id, checked.value.description);
-    return c.json({
-      ...label,
-      description: checked.value.description,
-    } satisfies CatalogLabel);
+    await setLabelDetails(c.env.DB, id, checked.value);
+    return c.json({ ...label, ...checked.value } satisfies CatalogLabel);
   })
 
   // La lista completa de quién tiene qué rol en la etiqueta; vacía las quita todas.
@@ -168,6 +165,8 @@ export const labelsRoute = new Hono<AppEnv>()
       name,
       groupId,
       description: null,
+      icon: null,
+      color: null,
     };
     await insertLabel(c.env.DB, label, new Date().toISOString());
     return c.json(label, 201);
@@ -191,6 +190,8 @@ export const labelsRoute = new Hono<AppEnv>()
       name,
       groupId,
       description: current.description,
+      icon: current.icon,
+      color: current.color,
     };
     await updateLabel(c.env.DB, label);
     return c.json(label);

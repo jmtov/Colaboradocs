@@ -1,13 +1,20 @@
+import type { LABEL_COLORS } from './label.constants';
+
 /** Una etiqueta tal como la lleva un elemento: lista cerrada por instancia, la crean y renombran los admins, y sirve igual a tareas, documentos y presentaciones. */
 export type Label = {
   id: string;
   name: string;
 };
 
-/** Una etiqueta del catálogo: además, el grupo al que pertenece y su descripción (`null` si no tiene). */
+/** Un color de etiqueta: el `id` de `LABEL_COLORS`. */
+export type LabelColorId = (typeof LABEL_COLORS)[number]['id'];
+
+/** Una etiqueta del catálogo: además, el grupo al que pertenece, su descripción, su icono (nombre del registro de iconos) y su color (`null` si no tiene). */
 export type CatalogLabel = Label & {
   groupId: string | null;
   description: string | null;
+  icon: string | null;
+  color: LabelColorId | null;
 };
 
 /** Un grupo de etiquetas: ordena el selector y los filtros, y permite filtrar por un grupo entero. */

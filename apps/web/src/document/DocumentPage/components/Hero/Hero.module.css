@@ -18,6 +18,10 @@
   color: var(--muted);
 }
 
+.mark {
+  margin-top: var(--space-3);
+}
+
 .title {
   margin: 0.875rem 0 1.125rem;
   font-size: var(--font-size-display);

@@ -1,4 +1,5 @@
 import { useOverlay } from '@colaboradocs/review-ui';
+import { Dynamic } from 'solid-js/web';
 import PickRow from '@/shared/ui/FieldGroup/PickRow';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import type {
@@ -9,6 +10,7 @@ import type {
   SelectSelection,
 } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { summarizeSelection } from '@/shared/ui/SelectSheet/SelectSheet.utils';
+import styles from './ItemSelectField.module.css';
 
 type Props = {
   /** El rótulo de la fila («Responsable», «Etiquetas»…). */
@@ -20,6 +22,8 @@ type Props = {
   /** Cuántos títulos se muestran en la fila; el resto, «+N» (por omisión 2). */
   maxShown?: number;
   items: SelectItem[];
+  /** Muestra el icono o la marca de lo elegido junto al valor (para iconos y colores). */
+  showLeading?: boolean;
   groups?: SelectGroup[];
   selection: SelectSelection;
   /** Los ids elegidos (en única, uno o ninguno). */
@@ -71,8 +75,22 @@ export default function ItemSelectField(props: Props) {
     if (result) props.onChange(result);
   }
 
+  /** Con un solo elemento elegido, su icono o su marca acompañan al valor. */
+  const leading = () => {
+    if (!props.showLeading || props.value.length !== 1) return undefined;
+    const item = props.items.find(
+      (candidate) => candidate.id === props.value[0],
+    );
+    if (item?.leading) return item.leading();
+    const icon = item?.icon;
+    return icon ? (
+      <Dynamic component={icon} class={styles.leading} />
+    ) : undefined;
+  };
+
   return (
     <PickRow
+      leading={leading()}
       label={props.label}
       value={summarizeSelection(
         props.items,

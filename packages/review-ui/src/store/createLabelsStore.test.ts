@@ -19,7 +19,7 @@ function fakeApi(overrides: Record<string, unknown> = {}) {
     patchLabelRole: vi.fn(async () => ROL),
     deleteLabelRole: vi.fn(async () => undefined),
     putLabelAssignments: vi.fn(async () => []),
-    patchLabelDescription: vi.fn(async () => UNA),
+    patchLabelDetails: vi.fn(async () => UNA),
     postLabel: vi.fn(async () => ({
       id: 'l2',
       name: 'Otra',
@@ -157,23 +157,27 @@ describe('createLabelsStore', () => {
     });
     const denied = createLabelsStore(
       fakeApi({
-        patchLabelDescription: vi.fn(async () => {
+        patchLabelDetails: vi.fn(async () => {
           throw new ApiRequestError('forbidden', 403);
         }),
       }) as unknown as ReviewApi,
       () => {},
     );
-    expect(await denied.saveDescription('l1', 'x')).toEqual({
+    expect(await denied.saveDetails('l1', { description: 'x' })).toEqual({
       ok: false,
       message: 'No tienes permiso para hacer eso.',
     });
   });
 
-  it('guardar la descripción vuelve a pedir el catálogo; guardar responsables no lo toca', async () => {
+  it('guardar los datos de la etiqueta vuelve a pedir el catálogo; guardar responsables no lo toca', async () => {
     const api = fakeApi();
     const store = createLabelsStore(api as unknown as ReviewApi, () => {});
-    expect((await store.saveDescription('l1', 'Texto')).ok).toBe(true);
-    expect(api.patchLabelDescription).toHaveBeenCalledWith('l1', 'Texto');
+    expect((await store.saveDetails('l1', { description: 'Texto' })).ok).toBe(
+      true,
+    );
+    expect(api.patchLabelDetails).toHaveBeenCalledWith('l1', {
+      description: 'Texto',
+    });
     expect(api.fetchLabels).toHaveBeenCalledTimes(1);
     const assignments = [{ roleId: 'r1', personId: 'p1' }];
     expect((await store.saveAssignments('l1', assignments)).ok).toBe(true);

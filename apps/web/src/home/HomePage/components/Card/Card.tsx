@@ -6,8 +6,8 @@ import styles from './Card.module.css';
 
 type Props = {
   href: string;
-  /** La línea de arriba, en monoespaciado («Acta · 2026-11-24»). */
-  meta: string;
+  /** La línea de arriba, en monoespaciado («Acta · 2026-11-24»); sin ella, la tarjeta empieza por la marca o el título. */
+  meta?: string;
   title: string;
   description?: string | null;
   /** Sus etiquetas, bajo el título. */
@@ -16,6 +16,10 @@ type Props = {
   footer?: JSX.Element;
   /** El pie, a la derecha («justo ahora»). */
   time?: string;
+  /** El color de acento (id de `LABEL_COLORS`): un filete arriba, como las tarjetas de categoría de las presentaciones. */
+  accent?: string | null;
+  /** Una marca sobre el título (el icono de una etiqueta). */
+  mark?: JSX.Element;
   /** El menú de la esquina (solo admins): va fuera del enlace. */
   menu?: JSX.Element;
   /** Entre el título y el pie (personas…). */
@@ -30,8 +34,14 @@ export default function Card(props: Props) {
         lift
         href={props.href}
         class={props.menu ? `${styles.card} ${styles.withMenu}` : styles.card}
+        data-label-color={props.accent ?? undefined}
       >
-        <span class={styles.meta}>{props.meta}</span>
+        <Show when={props.mark}>
+          <span class={styles.mark}>{props.mark}</span>
+        </Show>
+        <Show when={props.meta}>
+          <span class={styles.meta}>{props.meta}</span>
+        </Show>
         <span class={styles.title}>{props.title}</span>
         <Show when={props.description}>
           <span class={styles.description}>{props.description}</span>

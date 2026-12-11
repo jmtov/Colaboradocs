@@ -124,12 +124,23 @@ export function useLabelActions() {
             const outcome = await review.labels.update(id, change);
             if (!outcome.ok) return outcome;
           }
+          // Descripción, icono y color van en una sola llamada, con lo que cambió.
           const text = value.description.trim();
-          if (fields.description && text !== description.trim()) {
-            const outcome = await review.labels.saveDescription(
-              id,
-              text || null,
-            );
+          const details = fields.description
+            ? {
+                ...(text !== description.trim()
+                  ? { description: text || null }
+                  : {}),
+                ...(value.icon !== (label.icon ?? null)
+                  ? { icon: value.icon }
+                  : {}),
+                ...(value.color !== (label.color ?? null)
+                  ? { color: value.color }
+                  : {}),
+              }
+            : {};
+          if (Object.keys(details).length > 0) {
+            const outcome = await review.labels.saveDetails(id, details);
             if (!outcome.ok) return outcome;
           }
           if (

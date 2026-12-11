@@ -29,12 +29,7 @@ export default function LabelsTab() {
             >
               <CardGrid>
                 <For each={section.labels}>
-                  {(label) => (
-                    <LabelCard
-                      label={label}
-                      group={section.id === 'none' ? undefined : section.title}
-                    />
-                  )}
+                  {(label) => <LabelCard label={label} />}
                 </For>
               </CardGrid>
             </CollapsibleSection>

@@ -1,5 +1,7 @@
 import {
   type CatalogLabel,
+  LABEL_COLORS,
+  type LabelColorId,
   type LabelRole,
   MAX_LABEL_DESCRIPTION_LENGTH,
   MAX_LABEL_LENGTH,
@@ -14,6 +16,7 @@ import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { useLabelGroups } from '../../hooks/useLabelGroups.hooks';
+import { LABEL_ICONS } from '../../label.constants';
 import {
   type AssignmentsFormValue,
   type LabelFormFields,
@@ -46,6 +49,14 @@ export default function LabelForm(props: Props) {
   const groups = useLabelGroups();
   const fields = (): LabelFormFields =>
     props.fields ?? { name: true, description: false, assignments: false };
+  const iconItems: SelectItem[] = Object.entries(LABEL_ICONS).map(
+    ([id, entry]) => ({ id, title: entry.name, icon: entry.icon }),
+  );
+  const colorItems: SelectItem[] = LABEL_COLORS.map((item) => ({
+    id: item.id,
+    title: item.name,
+    leading: () => <span class={styles.swatch} data-label-color={item.id} />,
+  }));
   /** Lo que explica el grupo de campos, según cuáles ve quien edita. */
   const hint = () => {
     const shared =
@@ -57,6 +68,12 @@ export default function LabelForm(props: Props) {
   };
   const [description, setDescription] = createSignal(
     props.label?.description ?? '',
+  );
+  const [icon, setIcon] = createSignal<string | null>(
+    props.label?.icon ?? null,
+  );
+  const [color, setColor] = createSignal<LabelColorId | null>(
+    props.label?.color ?? null,
   );
   const [assignments, setAssignments] = createSignal<AssignmentsFormValue>(
     props.assignments ?? {},
@@ -77,6 +94,8 @@ export default function LabelForm(props: Props) {
       name: name().trim(),
       groupId: groupId() || null,
       description: description(),
+      icon: icon(),
+      color: color(),
       assignments: assignments(),
     });
     if (saved) props.onSaved();
@@ -139,6 +158,28 @@ export default function LabelForm(props: Props) {
                 onInput={(event) => setDescription(event.currentTarget.value)}
               />
             </FieldRow>
+            <ItemSelectField
+              label="Icono"
+              kicker="Etiquetas"
+              placeholder="Sin icono"
+              selection="single"
+              items={iconItems}
+              showLeading
+              value={icon() ? [icon() as string] : []}
+              onChange={(ids) => setIcon(ids[0] ?? null)}
+              sheet={{ noneLabel: 'Sin icono', searchLabel: 'Buscar iconos' }}
+            />
+            <ItemSelectField
+              label="Color"
+              kicker="Etiquetas"
+              placeholder="Sin color"
+              selection="single"
+              items={colorItems}
+              showLeading
+              value={color() ? [color() as string] : []}
+              onChange={(ids) => setColor((ids[0] as LabelColorId) ?? null)}
+              sheet={{ noneLabel: 'Sin color' }}
+            />
           </Show>
         </FieldGroup>
       </Show>

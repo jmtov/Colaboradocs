@@ -10,6 +10,8 @@ type CatalogRow = {
   name: string;
   group_id: string | null;
   description: string | null;
+  icon: string | null;
+  color: string | null;
 };
 
 const toCatalogLabel = (row: CatalogRow): CatalogLabel => ({
@@ -17,13 +19,15 @@ const toCatalogLabel = (row: CatalogRow): CatalogLabel => ({
   name: row.name,
   groupId: row.group_id,
   description: row.description,
+  icon: row.icon,
+  color: row.color as CatalogLabel['color'],
 });
 
 /** Las etiquetas, por nombre. */
 export async function listLabels(db: D1Database): Promise<CatalogLabel[]> {
   const { results } = await db
     .prepare(
-      'SELECT id, name, group_id, description FROM labels ORDER BY name COLLATE NOCASE',
+      'SELECT id, name, group_id, description, icon, color FROM labels ORDER BY name COLLATE NOCASE',
     )
     .all<CatalogRow>();
   return results.map(toCatalogLabel);
@@ -34,7 +38,9 @@ export async function findLabel(
   id: string,
 ): Promise<CatalogLabel | null> {
   const row = await db
-    .prepare('SELECT id, name, group_id, description FROM labels WHERE id = ?')
+    .prepare(
+      'SELECT id, name, group_id, description, icon, color FROM labels WHERE id = ?',
+    )
     .bind(id)
     .first<CatalogRow>();
   return row ? toCatalogLabel(row) : null;
@@ -76,15 +82,25 @@ export async function insertLabel(
     .run();
 }
 
-/** Cambia la descripción de la etiqueta (`null` la quita). */
-export async function setLabelDescription(
+/** Cambia lo que traiga `change` de la etiqueta (descripción, icono, color); `null` lo quita. */
+export async function setLabelDetails(
   db: D1Database,
   id: string,
-  description: string | null,
+  change: {
+    description?: string | null;
+    icon?: string | null;
+    color?: string | null;
+  },
 ): Promise<void> {
+  const columns = (['description', 'icon', 'color'] as const).filter(
+    (key) => change[key] !== undefined,
+  );
+  if (columns.length === 0) return;
   await db
-    .prepare('UPDATE labels SET description = ? WHERE id = ?')
-    .bind(description, id)
+    .prepare(
+      `UPDATE labels SET ${columns.map((key) => `${key} = ?`).join(', ')} WHERE id = ?`,
+    )
+    .bind(...columns.map((key) => change[key] ?? null), id)
     .run();
 }
 

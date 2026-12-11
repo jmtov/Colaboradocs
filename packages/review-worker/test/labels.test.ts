@@ -171,7 +171,14 @@ describe('el catálogo de etiquetas: administrarlo', () => {
     for (const token of [anaToken, agentToken, adminToken]) {
       const seen = (await (await authed(token, '/labels')).json()) as Label[];
       expect(seen).toEqual([
-        { id: label.id, name: 'Línea 1', groupId: null, description: null },
+        {
+          id: label.id,
+          name: 'Línea 1',
+          groupId: null,
+          description: null,
+          icon: null,
+          color: null,
+        },
       ]);
     }
 

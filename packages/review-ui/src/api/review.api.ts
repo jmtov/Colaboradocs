@@ -20,6 +20,7 @@ import type {
   Label,
   LabelAssignment,
   LabelDetail,
+  LabelDetailsInput,
   LabelGroup,
   LabelPermission,
   LabelRole,
@@ -348,14 +349,14 @@ export function createReviewApi(options: ApiOptions) {
       const response = await request('', {}, `/labels/${id}`);
       return (await response.json()) as LabelDetail;
     },
-    /** Cambia la descripción (`null` la quita): admins, o quien tenga un rol con `label:edit` en la etiqueta. */
-    async patchLabelDescription(
+    /** Cambia lo que traiga `change` (descripción, icono, color; `null` lo quita): admins, o quien tenga un rol con `label:edit` en la etiqueta. */
+    async patchLabelDetails(
       id: string,
-      description: string | null,
+      change: LabelDetailsInput,
     ): Promise<CatalogLabel> {
       const response = await request(
         '',
-        { method: 'PATCH', body: JSON.stringify({ description }) },
+        { method: 'PATCH', body: JSON.stringify(change) },
         `/labels/${id}`,
       );
       return (await response.json()) as CatalogLabel;

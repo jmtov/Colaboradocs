@@ -108,6 +108,8 @@ describe('LabelFormSheet', () => {
       name: 'Comunicaciones',
       groupId: null,
       description: '',
+      icon: null,
+      color: null,
       assignments: {},
     });
     expect(result).toBe(true);

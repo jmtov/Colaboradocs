@@ -218,6 +218,59 @@ describe('descripción y asignaciones de una etiqueta', () => {
     ).toBe(403);
   });
 
+  it('icono y color: quien tiene label:edit los cambia, un valor fuera del catálogo se rechaza y quien solo asigna no puede', async () => {
+    const label = await createLabel();
+    const { role: editor } = await createRole('Apoyo', ['label:edit']);
+    const { role: assigner } = await createRole('Responsable', [
+      'label:assign',
+    ]);
+    await assign(adminToken, label.id, [
+      { roleId: editor.id, personId: ana.id },
+      { roleId: assigner.id, personId: luis.id },
+    ]);
+    const done = await send(anaToken, 'PATCH', `/labels/${label.id}`, {
+      icon: 'shield',
+      color: 'purple',
+    });
+    expect(done.status).toBe(200);
+    expect(await done.json()).toMatchObject({
+      icon: 'shield',
+      color: 'purple',
+    });
+    expect(
+      (
+        await send(anaToken, 'PATCH', `/labels/${label.id}`, {
+          color: 'fucsia',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await send(luisToken, 'PATCH', `/labels/${label.id}`, {
+          color: 'blue',
+        })
+      ).status,
+    ).toBe(403);
+    // el catálogo los trae; quitarlos con null no toca la descripción
+    await send(adminToken, 'PATCH', `/labels/${label.id}`, {
+      description: 'Texto',
+    });
+    await send(adminToken, 'PATCH', `/labels/${label.id}`, { icon: null });
+    const list = (await (
+      await authed(anaToken, '/labels')
+    ).json()) as CatalogLabel[];
+    expect(list).toEqual([
+      { ...label, description: 'Texto', icon: null, color: 'purple' },
+    ]);
+    // renombrar no los pierde
+    await send(adminToken, 'PATCH', `/admin/labels/${label.id}`, {
+      name: 'Otro',
+    });
+    expect((await detail(adminToken, label.id)).label).toMatchObject({
+      color: 'purple',
+    });
+  });
+
   it('con un rol con label:assign, la persona asigna pero no edita la descripción', async () => {
     const label = await createLabel();
     const { role: lead } = await createRole('Responsable', ['label:assign']);

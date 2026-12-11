@@ -596,3 +596,74 @@ button {
     line-height: 1.5;
   }
 }
+
+/* Los colores de las etiquetas (los de las categorías de las presentaciones; la lista es `LABEL_COLORS` de
+   review-core, y un test comprueba que coinciden). Un elemento con `data-label-color` recibe `--label-accent`,
+   claro u oscuro según el tema. Solo de acento: nunca de texto. */
+:root {
+  --label-accent: var(--muted);
+  --label-tint: var(--tint);
+  --label-line: var(--line);
+}
+
+[data-label-color="blue"] {
+  --label-light: #2a78d6;
+  --label-dark: #3987e5;
+}
+
+[data-label-color="green"] {
+  --label-light: #1baf7a;
+  --label-dark: #199e70;
+}
+
+[data-label-color="purple"] {
+  --label-light: #6250d6;
+  --label-dark: #9085e9;
+}
+
+[data-label-color="amber"] {
+  --label-light: #eda100;
+  --label-dark: #c98500;
+}
+
+[data-label-color="pink"] {
+  --label-light: #e87ba4;
+  --label-dark: #d55181;
+}
+
+[data-label-color="forest"] {
+  --label-light: #008300;
+  --label-dark: #0ca30c;
+}
+
+[data-label-color="orange"] {
+  --label-light: #ff8a00;
+  --label-dark: #ff8a00;
+}
+
+[data-label-color="red"] {
+  --label-light: #d9382f;
+  --label-dark: #e5584f;
+}
+
+[data-label-color="teal"] {
+  --label-light: #0e8f8f;
+  --label-dark: #2bb3b3;
+}
+
+[data-label-color="gray"] {
+  --label-light: #5c5a4d;
+  --label-dark: #c9c5ab;
+}
+
+[data-label-color] {
+  --label-accent: var(--label-light);
+  --label-tint: color-mix(in srgb, var(--label-accent) 12%, transparent);
+  --label-line: color-mix(in srgb, var(--label-accent) 45%, transparent);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  [data-label-color] {
+    --label-accent: light-dark(var(--label-light), var(--label-dark));
+  }
+}

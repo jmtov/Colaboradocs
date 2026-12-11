@@ -44,6 +44,8 @@ export default function TaskDetailSheet(props: Props) {
             ...label,
             groupId: null,
             description: null,
+            icon: null,
+            color: null,
           },
       ),
       props.groups,

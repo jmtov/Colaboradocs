@@ -135,3 +135,29 @@ describe('validateAssignmentsInput', () => {
     expect(validateAssignmentsInput({ assignments: many }).ok).toBe(false);
   });
 });
+
+describe('validateLabelDescriptionInput: icono y color', () => {
+  it('acepta un icono y un color del catálogo, y null/vacío los quita', () => {
+    expect(
+      validateLabelDescriptionInput({ icon: 'shield', color: 'purple' }),
+    ).toEqual({ ok: true, value: { icon: 'shield', color: 'purple' } });
+    expect(validateLabelDescriptionInput({ icon: '', color: null })).toEqual({
+      ok: true,
+      value: { icon: null, color: null },
+    });
+  });
+
+  it('rechaza un color que no es del catálogo y un icono con caracteres raros', () => {
+    expect(validateLabelDescriptionInput({ color: 'fucsia' }).ok).toBe(false);
+    expect(validateLabelDescriptionInput({ color: '#ff0000' }).ok).toBe(false);
+    expect(validateLabelDescriptionInput({ icon: '<svg>' }).ok).toBe(false);
+    expect(validateLabelDescriptionInput({ icon: 'x'.repeat(41) }).ok).toBe(
+      false,
+    );
+  });
+
+  it('sin nada que cambiar es un error', () => {
+    expect(validateLabelDescriptionInput({}).ok).toBe(false);
+    expect(validateLabelDescriptionInput(null).ok).toBe(false);
+  });
+});
