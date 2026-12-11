@@ -244,4 +244,4 @@ Meta: quien cuida una etiqueta (un eje) crea documentos y presentaciones de su e
 - [ ] Botón «Llamada» quitado de la barra del documento (`onCall` sigue en `TopBar`); falta decidir cómo funciona y reconectarlo.
 - [ ] En la pestaña Tareas sigue el «Doc / Inicio ⌄» de la barra; decidir si se oculta.
 - [ ] Imprimir solo imprime la pestaña visible (la lista de tareas ya no sale al pie).
-- [ ] Probar a mano en producción.
+- [x] Probado a mano en producción (2026-12-11): OK.
