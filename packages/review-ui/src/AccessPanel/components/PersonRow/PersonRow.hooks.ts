@@ -11,11 +11,14 @@ import { useOverlay } from '../../../overlay/useOverlay';
 import { useReview } from '../../../ReviewProvider/review.context';
 import { useSnackbar } from '../../../snackbar/useSnackbar';
 import type { AccessOutcome } from '../../../store/createAccessStore';
+import type { EditPersonSheet, PersonEdit } from '../../AccessPanel.types';
 import PinResultSheet from '../PinResultSheet/PinResultSheet';
-import EditPersonSheet from './components/EditPersonSheet/EditPersonSheet';
 
 /** Estado, acciones y acceso a datos de una fila de persona. */
-export function usePersonRow(person: Accessor<ManagedReviewer>) {
+export function usePersonRow(
+  person: Accessor<ManagedReviewer>,
+  editSheet: Accessor<EditPersonSheet>,
+) {
   const review = useReview();
   const snackbar = useSnackbar();
   const overlay = useOverlay();
@@ -77,10 +80,12 @@ export function usePersonRow(person: Accessor<ManagedReviewer>) {
         label: 'Editar',
         icon: PencilIcon,
         onSelect: () =>
-          void overlay.sheet(EditPersonSheet, {
+          void overlay.sheet(editSheet(), {
             get person() {
               return person();
             },
+            roleLabel: review.role.label,
+            onSave: (value: PersonEdit) => access.update(person().id, value),
           }),
       },
     ];

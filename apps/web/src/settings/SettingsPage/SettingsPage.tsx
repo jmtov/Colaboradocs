@@ -1,8 +1,9 @@
 import { AccessPanel } from '@colaboradocs/review-ui';
+import KeyIcon from 'lucide-solid/icons/key';
 import TagIcon from 'lucide-solid/icons/tag';
 import UserIcon from 'lucide-solid/icons/user';
-import UsersIcon from 'lucide-solid/icons/users';
 import { Match, Show, Switch } from 'solid-js';
+import PersonFormSheet from '@/person/components/PersonFormSheet/PersonFormSheet';
 import { type SettingsPageName, settingsPath } from '@/shared/router/router';
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import TabContent from '@/shared/ui/TabContent/TabContent';
@@ -22,7 +23,7 @@ type Props = {
 
 const TAB_ICONS = {
   profile: UserIcon,
-  access: UsersIcon,
+  access: KeyIcon,
   labels: TagIcon,
 };
 
@@ -75,7 +76,10 @@ export default function SettingsPage(props: Props) {
                     <ProfilePanel />
                   </Match>
                   <Match when={shown() === 'access'}>
-                    <AccessPanel Toolbar={AccessToolbar} />
+                    <AccessPanel
+                      Toolbar={AccessToolbar}
+                      EditPersonSheet={PersonFormSheet}
+                    />
                   </Match>
                   <Match when={shown() === 'labels'}>
                     <LabelsPanel />

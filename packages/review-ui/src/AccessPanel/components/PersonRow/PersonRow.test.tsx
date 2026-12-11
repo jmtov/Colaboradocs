@@ -4,6 +4,7 @@ import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewProvider from '../../../ReviewProvider/ReviewProvider';
 import { openMenus } from '../../../test/openMenus';
+import type { EditPersonSheet } from '../../AccessPanel.types';
 import PersonRow from './PersonRow';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -17,6 +18,25 @@ const luis: ManagedReviewer = {
   locked: false,
 };
 
+/** Una hoja mínima: aquí solo importa que la fila la abra con la persona y guarde por el store. */
+const StubSheet: EditPersonSheet = (props) => (
+  <dialog open>
+    <p>Editar a {props.person.name}</p>
+    <button
+      type="button"
+      onClick={async () => {
+        const result = await props.onSave({
+          name: 'Luis Pérez',
+          municipality: 'Rionegro',
+        });
+        if (result.ok) props.close(true);
+      }}
+    >
+      Guardar
+    </button>
+  </dialog>
+);
+
 const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 const disposers: (() => void)[] = [];
 let calls: { url: string; method: string; body: string }[] = [];
@@ -29,7 +49,11 @@ function mount(person: ManagedReviewer, isMe = false) {
       () => (
         <ReviewProvider>
           <ul>
-            <PersonRow person={person} isMe={isMe} />
+            <PersonRow
+              person={person}
+              isMe={isMe}
+              EditPersonSheet={StubSheet}
+            />
           </ul>
         </ReviewProvider>
       ),
@@ -103,23 +127,14 @@ describe('PersonRow: menú de acciones', () => {
 });
 
 describe('PersonRow: Editar abre una hoja', () => {
-  it('guarda el nuevo valor y cierra la hoja', async () => {
+  it('abre la hoja con la persona y guarda nombre y rol en un solo PATCH', async () => {
     const host = mount(luis);
     press(host, 'Editar');
     await wait();
     expect(dialog()?.textContent).toContain('Editar a Luis');
-    const [nameField, field] = [...(dialog()?.querySelectorAll('input') ?? [])];
-    if (!nameField || !field) throw new Error('falta el campo');
-    expect(nameField.value).toBe('Luis');
-    expect(field.value).toBe('La Ceja');
-
-    nameField.value = 'Luis Pérez';
-    nameField.dispatchEvent(new Event('input', { bubbles: true }));
-    field.value = 'Rionegro';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
     dialog()
-      ?.querySelector('form')
-      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      ?.querySelector('button')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wait();
 
     const patch = calls.find((call) => call.method === 'PATCH');
@@ -128,8 +143,6 @@ describe('PersonRow: Editar abre una hoja', () => {
       name: 'Luis Pérez',
       municipality: 'Rionegro',
     });
-    await wait(700);
-    expect(dialog()).toBeNull();
   });
 });
 

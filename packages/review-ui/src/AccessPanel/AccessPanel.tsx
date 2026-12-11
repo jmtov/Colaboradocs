@@ -5,6 +5,7 @@ import { Dynamic } from 'solid-js/web';
 import Button from '../Button/Button';
 import { useAccessPanel } from './AccessPanel.hooks';
 import styles from './AccessPanel.module.css';
+import type { EditPersonSheet } from './AccessPanel.types';
 import PersonRow from './components/PersonRow/PersonRow';
 
 /** La barra de la lista (buscador y botones): la pone quien usa el panel, para que se vea como la del resto de la app. Los hijos son los botones de acción. */
@@ -16,6 +17,8 @@ export type AccessToolbar = Component<{
 }>;
 
 type Props = {
+  /** La hoja de «Editar» de cada persona. */
+  EditPersonSheet: EditPersonSheet;
   /** Sin esto, solo se ve el botón de agregar (sin buscador). */
   Toolbar?: AccessToolbar;
 };
@@ -69,7 +72,11 @@ export default function AccessPanel(props: Props) {
           }
         >
           {(person) => (
-            <PersonRow person={person} isMe={person.id === panel.myId()} />
+            <PersonRow
+              person={person}
+              isMe={person.id === panel.myId()}
+              EditPersonSheet={props.EditPersonSheet}
+            />
           )}
         </For>
       </ul>

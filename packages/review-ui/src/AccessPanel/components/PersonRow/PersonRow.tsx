@@ -1,16 +1,21 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
 import { Show } from 'solid-js';
 import ActionMenu from '../../../ActionMenu/ActionMenu';
+import type { EditPersonSheet } from '../../AccessPanel.types';
 import { usePersonRow } from './PersonRow.hooks';
 import styles from './PersonRow.module.css';
 
 type Props = {
   person: ManagedReviewer;
   isMe: boolean;
+  EditPersonSheet: EditPersonSheet;
 };
 
 export default function PersonRow(props: Props) {
-  const row = usePersonRow(() => props.person);
+  const row = usePersonRow(
+    () => props.person,
+    () => props.EditPersonSheet,
+  );
 
   return (
     <li class={styles.row}>

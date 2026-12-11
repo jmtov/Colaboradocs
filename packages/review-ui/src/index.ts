@@ -2,6 +2,12 @@ export {
   type AccessToolbar,
   default as AccessPanel,
 } from './AccessPanel/AccessPanel';
+export type {
+  EditPersonSheet,
+  EditPersonSheetProps,
+  PersonEdit,
+  PersonEditOutcome,
+} from './AccessPanel/AccessPanel.types';
 export { default as ActionMenu } from './ActionMenu/ActionMenu';
 export type {
   ActionMenuGroup,
