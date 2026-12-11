@@ -1,4 +1,5 @@
 import { useReview } from '@colaboradocs/review-ui';
+import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import { useConfirm } from './hooks/confirm.hooks';
 import { useEditorDraft } from './hooks/draft.hooks';
 import { useGlossaryActions } from './hooks/glossary.hooks';
@@ -33,11 +34,17 @@ export function useEditorPage(id: () => string) {
 
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
+  const documentAccess = useDocumentAccess(id);
+  /** Un admin siempre edita; el resto, si el servidor lo dice (un documento sin publicar es de quien lo empezó). */
+  const denied = () => !isAdmin() && documentAccess.access()?.canEdit === false;
 
   return {
     status: draft.status,
     loadError: draft.loadError,
     isAdmin,
+    denied,
+    access: documentAccess.access,
+    chooseEditors: documentAccess.chooseEditors,
     content: draft.content,
     sections: draft.sections,
     editor: instance.editor,

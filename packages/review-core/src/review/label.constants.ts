@@ -44,9 +44,11 @@ export const MAX_LABEL_ASSIGNMENTS = 30;
  * roles siguen siendo de `labels:admin`.
  * `label:tasks` gestiona las tareas que llevan la etiqueta: crearlas sin asignar o para otra persona, asignarlas,
  * reasignarlas y editarlas, y ordenar su lista (ver `managesTaskLabels`). No borra tareas.
+ * `label:content` crea documentos ya con la etiqueta (y, más adelante, gestiona los que la llevan).
  */
 export const LABEL_PERMISSIONS = [
   'label:edit',
   'label:assign',
   'label:tasks',
+  'label:content',
 ] as const;

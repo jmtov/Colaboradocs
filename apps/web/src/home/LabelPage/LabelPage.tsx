@@ -171,7 +171,11 @@ export default function LabelPage(props: Props) {
                             </For>
                             <AddCard
                               label="Nuevo documento"
-                              hint="Se etiqueta al publicarlo"
+                              hint={
+                                page.canCreateDocument()
+                                  ? 'Nace con esta etiqueta'
+                                  : 'Se etiqueta al publicarlo'
+                              }
                               onClick={page.newDocument}
                             />
                           </CardGrid>

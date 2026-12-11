@@ -16,7 +16,13 @@ const today = () => new Date().toISOString().slice(0, 10);
  * Estado del formulario «Crear desde cero»: pide título e id, guarda un borrador con una sección y abre el editor.
  * Nada se publica hasta que se publique desde el editor. `onSaved` cierra lo que lo contiene.
  */
-export function useDocumentForm({ onSaved }: { onSaved: () => void }) {
+export function useDocumentForm({
+  onSaved,
+  labelId,
+}: {
+  onSaved: () => void;
+  labelId?: string;
+}) {
   const review = useReview();
   const [title, setTitle] = createSignal('');
   const [type, setType] = createSignal<DocumentKind>('other');
@@ -38,6 +44,7 @@ export function useDocumentForm({ onSaved }: { onSaved: () => void }) {
       const result = await review.saveDraft(
         blankDocument(values.id, values.title.trim(), today(), type()),
         0,
+        labelId ? [labelId] : undefined,
       );
       return result.ok ? { ok: true } : { ok: false, message: result.message };
     },

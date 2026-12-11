@@ -120,11 +120,15 @@ export function useLabelPage(id: () => string) {
       void overlay.sheet(DeckFormSheet, {
         labelId: taskActions.isAdmin() ? id() : undefined,
       }),
-    /** Un documento nuevo: es un borrador hasta que se publica, y recién entonces se puede etiquetar. */
+    /** Quien tiene `label:content` aquí crea el documento ya con la etiqueta (la lleva al publicarlo). */
+    canCreateDocument: () => loaded()?.canManageContent === true,
+    /** Un documento nuevo: es un borrador hasta que se publica. Un admin sube archivos; el resto, desde cero. */
     newDocument: () =>
       void (taskActions.isAdmin()
         ? overlay.sheet(UploadSheet, { target: {} })
-        : overlay.sheet(DocumentFormSheet, {})),
+        : overlay.sheet(DocumentFormSheet, {
+            labelId: loaded()?.canManageContent ? id() : undefined,
+          })),
     taskActions,
     avatarUrl: (id: string, avatarAt: string | null) =>
       review.peopleAvatars.urlFor(id, avatarAt),

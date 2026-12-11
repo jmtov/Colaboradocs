@@ -1,0 +1,27 @@
+.pill {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  font: inherit;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Con caja: un fondo suave y un borde fino (cuadrada, como el resto de la app). */
+.pill[data-variant="pill"] {
+  background: var(--tint);
+  border: var(--border-w) solid var(--line);
+}
+
+/* De texto: sin caja, solo la foto y el nombre; el nombre se subraya al apuntarlo. */
+.pill[data-variant="text"] {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.pill[data-variant="text"]:hover .name {
+  text-decoration: underline;
+}

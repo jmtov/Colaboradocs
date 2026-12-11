@@ -5,6 +5,7 @@ import type {
   DraftListItem,
 } from '@colaboradocs/review-core';
 import { readStoredDocument } from './document.queries';
+import { editableDraftFilter } from './editors.queries';
 
 type DraftRow = {
   content: string;
@@ -14,6 +15,7 @@ type DraftRow = {
   name: string | null;
   municipality: string | null;
   current_updated_at: string | null;
+  label_ids: string;
 };
 
 /**
@@ -33,11 +35,12 @@ function toInfo(row: DraftRow): DraftInfo {
       : null,
     baseUpdatedAt: row.base_updated_at,
     stale: isStale(row.base_updated_at, row.current_updated_at),
+    labelIds: JSON.parse(row.label_ids) as string[],
   };
 }
 
 const SELECT_DRAFT = `
-  SELECT g.content, g.revision, g.base_updated_at, g.updated_at,
+  SELECT g.content, g.revision, g.base_updated_at, g.updated_at, g.label_ids,
          r.name, r.municipality, d.updated_at AS current_updated_at
   FROM document_drafts g
   LEFT JOIN reviewers r ON r.id = g.updated_by
@@ -68,7 +71,7 @@ export async function draftExists(
   return row !== null;
 }
 
-/** Los borradores, los más recientes primero; con `authorId`, solo los que empezó esa persona. */
+/** Los borradores, los más recientes primero; con `authorId`, solo los que empezó esa persona o los de documentos que puede editar. */
 export async function listDrafts(
   db: D1Database,
   authorId?: string,
@@ -80,10 +83,12 @@ export async function listDrafts(
        FROM document_drafts g
        LEFT JOIN reviewers r ON r.id = g.created_by
        LEFT JOIN documents d ON d.id = g.document_id
-       ${authorId ? 'WHERE g.created_by = ?' : ''}
+       ${authorId ? `WHERE g.created_by = ? OR ${editableDraftFilter(authorId).sql}` : ''}
        ORDER BY g.updated_at DESC`,
     )
-    .bind(...(authorId ? [authorId] : []))
+    .bind(
+      ...(authorId ? [authorId, ...editableDraftFilter(authorId).binds] : []),
+    )
     .all<{
       id: string;
       title: string | null;
@@ -138,26 +143,36 @@ export async function saveDraft(
   expectedRevision: number,
   reviewerId: string,
   now: string,
+  labelIds?: string[],
 ): Promise<DraftInfo | null> {
   const json = JSON.stringify(content);
+  const labelsJson = labelIds ? JSON.stringify(labelIds) : null;
   let changes: number;
   if (expectedRevision === 0) {
     const result = await db
       .prepare(
-        `INSERT OR IGNORE INTO document_drafts (document_id, content, revision, base_updated_at, updated_by, updated_at, created_by)
-         VALUES (?, ?, 1, (SELECT updated_at FROM documents WHERE id = ?), ?, ?, ?)`,
+        `INSERT OR IGNORE INTO document_drafts (document_id, content, revision, base_updated_at, updated_by, updated_at, created_by, label_ids)
+         VALUES (?, ?, 1, (SELECT updated_at FROM documents WHERE id = ?), ?, ?, ?, COALESCE(?, '[]'))`,
       )
-      .bind(content.id, json, content.id, reviewerId, now, reviewerId)
+      .bind(
+        content.id,
+        json,
+        content.id,
+        reviewerId,
+        now,
+        reviewerId,
+        labelsJson,
+      )
       .run();
     changes = result.meta.changes ?? 0;
   } else {
     const result = await db
       .prepare(
         `UPDATE document_drafts
-         SET content = ?, revision = revision + 1, updated_by = ?, updated_at = ?
+         SET content = ?, revision = revision + 1, updated_by = ?, updated_at = ?, label_ids = COALESCE(?, label_ids)
          WHERE document_id = ? AND revision = ?`,
       )
-      .bind(json, reviewerId, now, content.id, expectedRevision)
+      .bind(json, reviewerId, now, labelsJson, content.id, expectedRevision)
       .run();
     changes = result.meta.changes ?? 0;
   }

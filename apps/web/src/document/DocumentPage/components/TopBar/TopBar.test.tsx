@@ -8,7 +8,9 @@ import TopBar from './TopBar';
 const disposers: (() => void)[] = [];
 const wait = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function mount(isAdmin: boolean) {
+type Access = { canEdit: boolean; canManage: boolean };
+
+function mount(isAdmin: boolean, access?: Access) {
   const reviewer = { id: 'r1', name: 'Ana', isAdmin, municipality: null };
   localStorage.setItem(
     'review:session',
@@ -17,6 +19,17 @@ function mount(isAdmin: boolean) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
+      if (url === '/api/documents/mi-doc/access') {
+        return access
+          ? new Response(
+              JSON.stringify({
+                ...access,
+                createdBy: { id: 'r1', name: 'Ana' },
+                editors: { people: [], labelIds: [] },
+              }),
+            )
+          : new Response('{"error":"not_found"}', { status: 404 });
+      }
       const body =
         url === '/api/documents/mi-doc/review'
           ? { me: reviewer, comments: [], approvals: [], reviewers: {} }
@@ -47,10 +60,11 @@ function mount(isAdmin: boolean) {
   return host;
 }
 
-const editItem = (host: HTMLElement) =>
+const item = (host: HTMLElement, text: string) =>
   [...host.querySelectorAll('button')].find(
-    (item) => item.textContent?.trim() === 'Editar',
+    (button) => button.textContent?.trim() === text,
   );
+const editItem = (host: HTMLElement) => item(host, 'Editar');
 
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();
@@ -83,6 +97,19 @@ describe('TopBar', () => {
   it('quien no es admin no lo ve', async () => {
     const host = mount(false);
     await wait();
+    expect(editItem(host)).toBeUndefined();
+  });
+
+  it('quien puede editar el documento sin ser admin ve «Editar»; sin poder, no', async () => {
+    let host = mount(false, { canEdit: true, canManage: false });
+    await wait();
+    openMenus(host);
+    expect(editItem(host)).toBeDefined();
+    for (const dispose of disposers.splice(0)) dispose();
+    document.body.innerHTML = '';
+    host = mount(false, { canEdit: false, canManage: false });
+    await wait();
+    openMenus(host);
     expect(editItem(host)).toBeUndefined();
   });
 

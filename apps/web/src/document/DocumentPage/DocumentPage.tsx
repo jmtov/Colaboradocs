@@ -3,6 +3,7 @@ import { BlockLayer } from '@colaboradocs/review-ui';
 import UserIcon from 'lucide-solid/icons/user';
 import UsersIcon from 'lucide-solid/icons/users';
 import { For, Show } from 'solid-js';
+import { credits } from '@/document/access.utils';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
 import ReviewNavigation from '@/document/DocumentPage/components/ReviewNavigation/ReviewNavigation';
@@ -12,6 +13,7 @@ import SectionView from '@/document/DocumentPage/components/SectionView/SectionV
 import SideNav from '@/document/DocumentPage/components/SideNav/SideNav';
 import SourcesFooter from '@/document/DocumentPage/components/SourcesFooter/SourcesFooter';
 import TopBar from '@/document/DocumentPage/components/TopBar/TopBar';
+import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import HowToReview from '@/shared/ui/HowToReview/HowToReview';
 import DocumentTaskList from './components/DocumentTaskList/DocumentTaskList';
 import { useDocumentPage } from './DocumentPage.hooks';
@@ -23,6 +25,7 @@ export default function DocumentPage(props: {
   multiple?: boolean;
 }) {
   const page = useDocumentPage(() => props.content);
+  const access = useDocumentAccess(() => props.content.id);
 
   return (
     <>
@@ -42,7 +45,9 @@ export default function DocumentPage(props: {
           version={props.content.version}
           type={props.content.type}
           eyebrow={props.content.eyebrow}
-          lead={props.content.lead}
+          lead={props.content.lead ?? props.content.description}
+          credits={credits(access.access())}
+          onCredits={page.navigation.openVersions}
         />
         <Show when={page.peopleOf(props.content.owner).length > 0}>
           <PeopleCards

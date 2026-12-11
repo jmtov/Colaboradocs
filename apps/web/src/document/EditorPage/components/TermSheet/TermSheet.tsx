@@ -5,6 +5,7 @@ import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import styles from './TermSheet.module.css';
 import type { TermSheetProps } from './TermSheet.types';
 
@@ -51,17 +52,12 @@ export default function TermSheet(props: TermSheetProps) {
               onInput={(event) => setTerm(event.currentTarget.value)}
             />
           </FieldRow>
-          <FieldRow
+          <TextAreaField
             label="Definición"
+            value={definition()}
             error={missing(definition(), 'Escribe la definición.')}
-          >
-            <textarea
-              class={`${fieldStyles.input} ${styles.definition}`}
-              rows={1}
-              value={definition()}
-              onInput={(event) => setDefinition(event.currentTarget.value)}
-            />
-          </FieldRow>
+            onInput={setDefinition}
+          />
           <FieldRow label="Aparece como">
             <input
               class={fieldStyles.input}

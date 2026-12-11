@@ -109,7 +109,11 @@ export type DocumentVersionItem = {
   at: string;
   /** Quién la publicó (la actual) o la reemplazó (una anterior); null si ya no existe. */
   by: ReviewerLabel | null;
+  /** Su id, para abrir su tarjeta; null si ya no existe. */
+  byId: string | null;
   current: boolean;
+  /** La última fila de la lista: no es una versión, es cuándo y quién creó el documento (`version` va vacía). */
+  created?: boolean;
 };
 
 /**
@@ -126,6 +130,8 @@ export type DraftInfo = {
   baseUpdatedAt: string | null;
   /** El documento publicado cambió (alguien lo reemplazó) después de crearse el borrador. */
   stale: boolean;
+  /** Etiquetas con las que nace el documento al publicarlo (solo cuenta si el documento es nuevo). */
+  labelIds: string[];
 };
 
 export type DocumentDraft = DraftInfo & { content: DocumentContent };

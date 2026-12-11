@@ -1,5 +1,6 @@
 import { BottomSheet, type SheetLayerProps } from '@colaboradocs/review-ui';
 import { For, Show } from 'solid-js';
+import PersonPill from '@/shared/ui/PersonPill/PersonPill';
 import { useVersionsSheet } from './VersionsSheet.hooks';
 import styles from './VersionsSheet.module.css';
 import { describeVersion } from './VersionsSheet.utils';
@@ -35,12 +36,33 @@ export default function VersionsSheet(props: Props) {
                 {(item) => (
                   <li class={styles.item}>
                     <span class={styles.version}>
-                      {item.version}
+                      {item.created ? 'Creación' : item.version}
                       <Show when={item.current}>
                         <span class={styles.badge}>Actual</span>
                       </Show>
                     </span>
                     <span class={styles.detail}>{describeVersion(item)}</span>
+                    <Show when={item.by}>
+                      {(by) => (
+                        <span class={styles.by}>
+                          Por
+                          <PersonPill
+                            variant="text"
+                            name={by().name}
+                            src={sheet.avatarOf(item.byId, by().avatarAt)}
+                            title="Ver quién es"
+                            onClick={() =>
+                              sheet.openPerson({
+                                id: item.byId,
+                                name: by().name,
+                                municipality: by().municipality,
+                                avatarAt: by().avatarAt,
+                              })
+                            }
+                          />
+                        </span>
+                      )}
+                    </Show>
                   </li>
                 )}
               </For>

@@ -74,6 +74,7 @@ type Detail = typeof LABEL & {
   }[];
   canEdit: boolean;
   canAssign: boolean;
+  canManageContent?: boolean;
 };
 
 type Call = { method: string; url: string; body: unknown };
@@ -255,6 +256,35 @@ describe('página de una etiqueta', () => {
       title: 'Llamar al puesto',
       labelIds: ['l1'],
     });
+  });
+
+  it('«Nuevo documento» con `label:content` crea el borrador ya con la etiqueta; sin él, sin etiqueta', async () => {
+    for (const [canManageContent, expected] of [
+      [true, ['l1']],
+      [false, undefined],
+    ] as const) {
+      const calls = fakeApi({ detail: { canManageContent } });
+      const host = mount();
+      await wait(300);
+      buttons('Nuevo documento', host)[0]?.click();
+      await wait(400);
+      const sheet = document.querySelector('dialog[open]') as HTMLElement;
+      const title = sheet.querySelector<HTMLInputElement>('input');
+      if (!title) throw new Error('falta el campo del título');
+      title.value = 'Plan del eje';
+      title.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(20);
+      buttons('Crear', sheet)[0]?.click();
+      await wait(300);
+      const saved = calls.find(
+        (call) => call.method === 'PUT' && call.url.endsWith('/draft'),
+      );
+      const body = (saved?.body ?? {}) as { labelIds?: string[] };
+      expect(body).toMatchObject({ expectedRevision: 0 });
+      expect(body.labelIds).toEqual(expected);
+      for (const dispose of disposers.splice(0)) dispose();
+      document.body.innerHTML = '';
+    }
   });
 
   it('quien no puede editar no ve los botones de editar', async () => {

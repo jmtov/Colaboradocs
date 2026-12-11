@@ -1,7 +1,12 @@
 .title {
   margin: 0;
   font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  line-height: var(--leading-normal);
   color: var(--muted);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
+}
+
+.title[data-inset] {
+  padding-inline: var(--field-inset);
 }

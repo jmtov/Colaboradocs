@@ -4,6 +4,7 @@ import {
   canTouchDraft,
   isLimitedAuthor,
   validateDocument,
+  validateEditorsInput,
   validateLabelIdsInput,
 } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
@@ -22,13 +23,51 @@ import {
   listDrafts,
   saveDraft,
 } from '@/document/drafts.queries';
+import {
+  bornLabelEditorStatements,
+  canEditDocument,
+  findCreatorId,
+  setEditors,
+} from '@/document/editors.queries';
+import { auditStatements } from '@/shared/audit.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import {
   labelsByItem,
   missingLabelIds,
   setItemLabels,
+  setItemLabelsStatements,
 } from '@/shared/label.queries';
+import {
+  invalidAssigneeIds,
+  managedLabelIdsFor,
+} from '@/shared/label-role.queries';
+
+/**
+ * Las etiquetas con las que un documento nuevo puede nacer. Un admin o el agente, cualquiera que exista;
+ * quien solo crea, únicamente donde tiene `label:content`. Devuelve los ids que no puede poner (vacío: todo bien).
+ */
+async function forbiddenDraftLabels(
+  db: D1Database,
+  reviewer: { id: string; isAdmin: boolean; isAgent: boolean },
+  labelIds: string[],
+): Promise<string[]> {
+  if (labelIds.length === 0) return [];
+  if (!isLimitedAuthor(reviewer)) return [];
+  const allowed = new Set(
+    await managedLabelIdsFor(db, reviewer.id, 'label:content'),
+  );
+  return labelIds.filter((id) => !allowed.has(id));
+}
+
+/** Si puede editar el documento. Quien no es un autor limitado ya tiene sus propias reglas: no se pregunta. */
+async function editsExisting(
+  db: D1Database,
+  reviewer: { id: string; isAdmin: boolean; isAgent: boolean },
+  id: string,
+): Promise<boolean> {
+  return isLimitedAuthor(reviewer) && (await canEditDocument(db, reviewer, id));
+}
 
 function isRevision(value: unknown, min: number): value is number {
   return Number.isInteger(value) && (value as number) >= min;
@@ -104,8 +143,13 @@ export const documentAdminRoute = new Hono<AppEnv>()
 
   .get('/admin/documents/:id/draft', async (c) => {
     const id = c.req.param('id');
+    const reviewer = c.get('reviewer');
     if (
-      !canTouchDraft(c.get('reviewer'), await findDraftOwnerId(c.env.DB, id))
+      !canTouchDraft(
+        reviewer,
+        await findDraftOwnerId(c.env.DB, id),
+        await editsExisting(c.env.DB, reviewer, id),
+      )
     ) {
       return errorResponse(c, 'not_found');
     }
@@ -130,12 +174,28 @@ export const documentAdminRoute = new Hono<AppEnv>()
       ]);
     }
     const reviewer = c.get('reviewer');
+    let labelIds: string[] | undefined;
+    if ('labelIds' in body) {
+      const checked = validateLabelIdsInput(body);
+      if (!checked.ok)
+        return errorResponse(c, 'invalid_request', checked.errors);
+      labelIds = checked.value.labelIds;
+      if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+        return errorResponse(c, 'invalid_request', [
+          'Alguna etiqueta no existe.',
+        ]);
+      }
+      if ((await forbiddenDraftLabels(c.env.DB, reviewer, labelIds)).length) {
+        return errorResponse(c, 'forbidden');
+      }
+    }
     if (body.expectedRevision === 0) {
       // Empezar un borrador: quien crea no puede usar el id de un documento que ya existe.
       if (
         !canStartDraft(
           reviewer,
           await documentExists(c.env.DB, result.value.id),
+          await editsExisting(c.env.DB, reviewer, result.value.id),
         )
       ) {
         return errorResponse(c, 'forbidden');
@@ -144,6 +204,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
       !canTouchDraft(
         reviewer,
         await findDraftOwnerId(c.env.DB, result.value.id),
+        await editsExisting(c.env.DB, reviewer, result.value.id),
       )
     ) {
       return errorResponse(c, 'forbidden');
@@ -154,14 +215,20 @@ export const documentAdminRoute = new Hono<AppEnv>()
       body.expectedRevision,
       reviewer.id,
       new Date().toISOString(),
+      labelIds,
     );
     return saved ? c.json(saved) : errorResponse(c, 'conflict');
   })
 
   .delete('/admin/documents/:id/draft', async (c) => {
     const id = c.req.param('id');
+    const reviewer = c.get('reviewer');
     if (
-      !canTouchDraft(c.get('reviewer'), await findDraftOwnerId(c.env.DB, id))
+      !canTouchDraft(
+        reviewer,
+        await findDraftOwnerId(c.env.DB, id),
+        await editsExisting(c.env.DB, reviewer, id),
+      )
     ) {
       return errorResponse(c, 'not_found');
     }
@@ -187,6 +254,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
         authorId: await findDraftOwnerId(c.env.DB, id),
         documentExists: await documentExists(c.env.DB, id),
         force: body.force === true,
+        canEditDocument: await editsExisting(c.env.DB, caller, id),
       });
       if (!allowed) return errorResponse(c, 'forbidden');
     }
@@ -209,12 +277,62 @@ export const documentAdminRoute = new Hono<AppEnv>()
     if (draft.stale && body.force !== true) {
       return errorResponse(c, 'draft_stale');
     }
-    const saved = await saveDocument(
-      c.env.DB,
-      draft.content,
-      c.get('reviewer').id,
-      new Date().toISOString(),
-    );
+    // Las etiquetas del borrador solo valen para un documento nuevo, y se vuelven a revisar (el rol pudo cambiar).
+    const isNew = !(await documentExists(c.env.DB, id));
+    const labelIds = isNew ? draft.labelIds : [];
+    if ((await forbiddenDraftLabels(c.env.DB, caller, labelIds)).length) {
+      return errorResponse(c, 'forbidden');
+    }
+    const now = new Date().toISOString();
+    const saved = await saveDocument(c.env.DB, draft.content, caller.id, now);
+    if (saved.created && labelIds.length > 0) {
+      const existing = await missingLabelIds(c.env.DB, labelIds);
+      const valid = labelIds.filter((label) => !existing.includes(label));
+      await c.env.DB.batch([
+        ...setItemLabelsStatements(c.env.DB, 'document', id, valid),
+        // Las etiquetas con las que nace quedan como editoras: quienes cuidan el eje lo siguen editando.
+        ...bornLabelEditorStatements(c.env.DB, id, valid),
+        ...auditStatements(c.env.DB, 'document', id, caller.id, now, [
+          { field: 'labels', from: null, to: valid.join(', ') },
+        ]),
+      ]);
+    }
     await deleteDraftAtRevision(c.env.DB, id, draft.revision);
     return c.json(saved, saved.created ? 201 : 200);
+  })
+  // Quién puede editar el documento: lo cambia quien lo creó o un admin (el guard solo deja entrar a quien crea).
+  .put('/admin/documents/:id/editors', async (c) => {
+    const id = c.req.param('id');
+    const reviewer = c.get('reviewer');
+    if (!(await documentIsActive(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    if (
+      !reviewer.isAdmin &&
+      (await findCreatorId(c.env.DB, id)) !== reviewer.id
+    ) {
+      return errorResponse(c, 'forbidden');
+    }
+    const checked = validateEditorsInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { personIds, labelIds } = checked.value;
+    if ((await invalidAssigneeIds(c.env.DB, personIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna persona no existe o no puede editar.',
+      ]);
+    }
+    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    await setEditors(
+      c.env.DB,
+      id,
+      personIds,
+      labelIds,
+      reviewer.id,
+      new Date().toISOString(),
+    );
+    return c.body(null, 204);
   });

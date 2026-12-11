@@ -1,6 +1,7 @@
 import AlertIcon from 'lucide-solid/icons/circle-exclamation-point';
 import type { JSX } from 'solid-js';
 import { createEffect, createSignal, Show } from 'solid-js';
+import SectionTitle from '../SectionTitle/SectionTitle';
 import styles from './FieldGroup.module.css';
 
 type GroupProps = {
@@ -16,20 +17,26 @@ export function FieldGroup(props: GroupProps) {
   return (
     <div class={styles.group}>
       <Show when={props.title}>
-        <h2 class={styles.title}>{props.title}</h2>
+        <SectionTitle inset>{props.title}</SectionTitle>
       </Show>
       <div class={styles.box}>{props.children}</div>
       <Show when={props.hint}>
-        <p class={styles.hint}>{props.hint}</p>
+        <FieldHint>{props.hint}</FieldHint>
       </Show>
     </div>
   );
 }
 
+/**
+ * La nota que explica un grupo de campos, bajo su caja. Lleva el mismo margen lateral que las filas, para que su texto
+ * quede alineado con el de las etiquetas. `FieldGroup` la pone sola con `hint`; suelta sirve para una nota bajo algo que no es un grupo.
+ */
+export function FieldHint(props: { children: JSX.Element }) {
+  return <p class={styles.hint}>{props.children}</p>;
+}
+
 type RowProps = {
   label: string;
-  /** La etiqueta arriba y el campo debajo, a todo el ancho: para textos largos. */
-  stacked?: boolean;
   /** Qué está mal en este campo; sin esto, el campo está bien. El mensaje se despliega bajo la fila. */
   error?: string;
   /** El campo (normalmente un `<input>` con `class={fieldStyles.input}`) y lo que lo acompañe. */
@@ -50,7 +57,7 @@ export function FieldRow(props: RowProps) {
   return (
     <div class={styles.item} data-invalid={props.error ? '' : undefined}>
       {/* biome-ignore lint/a11y/noLabelWithoutControl: el campo llega como `children` */}
-      <label class={styles.row} classList={{ [styles.stacked]: props.stacked }}>
+      <label class={styles.row}>
         <span class={styles.label}>{props.label}</span>
         {props.children}
       </label>
@@ -66,5 +73,5 @@ export function FieldRow(props: RowProps) {
 
 /** Un rótulo suelto, con el mismo aspecto que el de un grupo (para lo que no son filas). */
 export function FieldTitle(props: { children: string }) {
-  return <h3 class={styles.title}>{props.children}</h3>;
+  return <SectionTitle as="h3">{props.children}</SectionTitle>;
 }

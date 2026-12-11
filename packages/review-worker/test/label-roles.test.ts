@@ -4,6 +4,7 @@ import type {
   LabelAssignment,
   LabelDetail,
   LabelRole,
+  PersonProfile,
 } from '@colaboradocs/review-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -467,5 +468,36 @@ describe('descripción y asignaciones de una etiqueta', () => {
       await authed(anaToken, '/labels')
     ).json()) as CatalogLabel[];
     expect(list).toEqual([{ ...label, description: 'Texto' }]);
+  });
+});
+
+describe('ficha de una persona', () => {
+  it('trae su rol y las etiquetas donde tiene un rol, con el nombre de cada rol', async () => {
+    const salud = await createLabel('Salud');
+    const { role: lider } = await createRole('Líder');
+    const { role: apoyo } = await createRole('Apoyo');
+    await assign(adminToken, salud.id, [
+      { roleId: lider.id, personId: ana.id },
+      { roleId: apoyo.id, personId: ana.id },
+    ]);
+    const response = await authed(martaToken, `/people/${ana.id}`);
+    expect(response.status).toBe(200);
+    const profile = (await response.json()) as PersonProfile;
+    expect(profile).toMatchObject({ id: ana.id, name: 'Ana' });
+    expect(profile.labels).toHaveLength(1);
+    expect(profile.labels[0]).toMatchObject({
+      id: salud.id,
+      name: 'Salud',
+      roles: ['Apoyo', 'Líder'],
+    });
+  });
+
+  it('sin roles, la lista va vacía; si no existe o no hay sesión, no se entrega', async () => {
+    const profile = (await (
+      await authed(martaToken, `/people/${luis.id}`)
+    ).json()) as PersonProfile;
+    expect(profile.labels).toEqual([]);
+    expect((await authed(martaToken, '/people/nadie')).status).toBe(404);
+    expect((await authed('', `/people/${luis.id}`)).status).toBe(401);
   });
 });

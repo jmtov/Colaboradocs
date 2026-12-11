@@ -108,6 +108,13 @@ describe('permissionForAdminRoute', () => {
 });
 
 describe('canUseAdminRoute', () => {
+  it('la persona común entra a la lista de editores (la ruta acota a quien creó el documento); el agente no', () => {
+    const editors = '/api/admin/documents/x/editors';
+    expect(canUseAdminRoute(person, 'PUT', editors)).toBe(true);
+    expect(canUseAdminRoute(person, 'DELETE', editors)).toBe(false);
+    expect(canUseAdminRoute(agent, 'PUT', editors)).toBe(false);
+  });
+
   it('un admin entra a todo', () => {
     expect(
       canUseAdminRoute(admin, 'POST', '/api/admin/documents/x/publish'),

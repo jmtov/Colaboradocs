@@ -15,9 +15,9 @@ import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import Avatar from '@/shared/ui/Avatar/Avatar';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
-import AssigneeSheet from '@/task/components/AssigneeSheet/AssigneeSheet';
-import TaskSectionTitle from '@/task/components/TaskSectionTitle/TaskSectionTitle';
+import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useTaskComments } from './TaskComments.hooks';
 import styles from './TaskComments.module.css';
 
@@ -41,7 +41,7 @@ export default function TaskComments(props: Props) {
 
   /** La tarjeta de quien comentó (nombre y municipio). */
   function openAuthor(comment: TaskComment) {
-    void overlay.sheet(AssigneeSheet, {
+    void overlay.sheet(PersonSheet, {
       person: {
         id: comment.authorId,
         name: comment.authorName,
@@ -53,12 +53,12 @@ export default function TaskComments(props: Props) {
 
   return (
     <section class={styles.section} aria-label="Comentarios de la tarea">
-      <TaskSectionTitle>
+      <SectionTitle as="h3">
         Comentarios
         <Show when={list.comments()}>
           {(items) => <> ({items().length})</>}
         </Show>
-      </TaskSectionTitle>
+      </SectionTitle>
       <Show
         when={!list.failed()}
         fallback={<p class={styles.empty}>No se pudieron cargar.</p>}

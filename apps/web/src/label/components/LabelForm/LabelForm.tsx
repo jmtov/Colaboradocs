@@ -15,6 +15,7 @@ import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
+import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import { useLabelGroups } from '../../hooks/useLabelGroups.hooks';
 import { LABEL_ICONS } from '../../label.constants';
 import {
@@ -148,16 +149,13 @@ export default function LabelForm(props: Props) {
             />
           </Show>
           <Show when={fields().description}>
-            <FieldRow label="Descripción">
-              <textarea
-                class={`${fieldStyles.input} ${styles.description}`}
-                rows={1}
-                value={description()}
-                maxLength={MAX_LABEL_DESCRIPTION_LENGTH}
-                placeholder="De qué trata"
-                onInput={(event) => setDescription(event.currentTarget.value)}
-              />
-            </FieldRow>
+            <TextAreaField
+              label="Descripción"
+              value={description()}
+              maxLength={MAX_LABEL_DESCRIPTION_LENGTH}
+              placeholder="De qué trata"
+              onInput={setDescription}
+            />
             <ItemSelectField
               label="Icono"
               kicker="Etiquetas"

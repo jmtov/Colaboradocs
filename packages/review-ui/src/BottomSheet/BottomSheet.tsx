@@ -9,6 +9,8 @@ type Props = {
   title: string;
   /** Etiqueta pequeña sobre el título ("Glosario", "Fuentes"…). */
   kicker?: string;
+  /** El título solo para lectores de pantalla: el contenido ya muestra el nombre (la hoja de persona). */
+  titleHidden?: boolean;
   /** Título pequeño, para hojas cuyo contenido es lo importante. */
   compact?: boolean;
   /** Crece hasta todo el alto de la pantalla (100 %) antes de hacer scroll: para hojas con formularios largos. */
@@ -64,7 +66,10 @@ export default function BottomSheet(props: Props) {
           <h2
             id={sheet.titleId}
             class={styles.title}
-            classList={{ [styles.compact]: props.compact }}
+            classList={{
+              [styles.compact]: props.compact,
+              [styles.hidden]: props.titleHidden,
+            }}
           >
             {props.title}
           </h2>

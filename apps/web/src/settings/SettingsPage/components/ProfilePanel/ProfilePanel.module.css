@@ -17,14 +17,6 @@
   gap: var(--space-3);
 }
 
-.heading {
-  margin: 0;
-  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .value {
   flex: 1;
   min-width: 0;

@@ -3,7 +3,9 @@ import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import DocumentForm from '../DocumentForm/DocumentForm';
 
 /** Crear un documento desde cero (lo que puede hacer cualquier persona; subir archivos es de admins), en una hoja inferior. */
-export default function DocumentFormSheet(props: SheetLayerProps) {
+export default function DocumentFormSheet(
+  props: SheetLayerProps & { labelId?: string },
+) {
   return (
     <FormSheet
       open={props.open}
@@ -11,7 +13,11 @@ export default function DocumentFormSheet(props: SheetLayerProps) {
       title="Nuevo documento"
       onClose={props.onClose}
     >
-      <DocumentForm onSaved={props.close} onCancel={props.close} />
+      <DocumentForm
+        labelId={props.labelId}
+        onSaved={props.close}
+        onCancel={props.close}
+      />
     </FormSheet>
   );
 }

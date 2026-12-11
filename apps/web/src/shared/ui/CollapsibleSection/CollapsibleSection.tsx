@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-solid';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import { createSignal, type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import Title from '@/shared/ui/Title/Title';
 import styles from './CollapsibleSection.module.css';
 
 type Props = {
@@ -41,13 +41,12 @@ export default function CollapsibleSection(props: Props) {
           aria-expanded={open()}
           onClick={() => setOpen(!open())}
         >
-          <Show when={props.icon}>
-            {(Icon) => <Dynamic component={Icon()} class={styles.icon} />}
-          </Show>
-          <span class={styles.title}>{props.title}</span>
-          <Show when={(props.noteAlways || !open()) && props.note}>
-            <span class={styles.note}>{props.note}</span>
-          </Show>
+          <Title
+            icon={props.icon}
+            note={props.noteAlways || !open() ? props.note : undefined}
+          >
+            {props.title}
+          </Title>
           <ChevronDownIcon
             class={`${styles.chevron} ${open() ? '' : styles.closed}`}
           />

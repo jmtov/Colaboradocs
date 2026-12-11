@@ -91,6 +91,8 @@ type Calls = {
   newTasks: Record<string, unknown>[];
   /** Los cambios a tareas: la ruta y lo que se envió. */
   taskPatches: { url: string; body: Record<string, unknown> }[];
+  /** Las listas de editores que se guardaron. */
+  editors: { personIds: string[]; labelIds: string[] }[];
 };
 
 type Options = {
@@ -110,6 +112,9 @@ type Options = {
   people?: { id: string; name: string; municipality: string | null }[];
   /** El documento no existe publicado (uno nuevo, solo borrador). */
   unpublished?: boolean;
+  /** Lo que el servidor dice que puede quien mira (por omisión, nada). */
+  canEdit?: boolean;
+  canManage?: boolean;
 };
 
 /** Una API simulada: lleva la cuenta de lo que se guardó, publicó y descartó. */
@@ -120,6 +125,7 @@ function fakeApi(options: Options = {}) {
     discards: 0,
     newTasks: [],
     taskPatches: [],
+    editors: [],
   };
   let revision = options.draft?.revision ?? 0;
   const publishResults = [...(options.publishResults ?? ['ok'])];
@@ -137,6 +143,22 @@ function fakeApi(options: Options = {}) {
           approvals: [],
           reviewers: options.reviewers ?? {},
         });
+      }
+      if (url === '/api/documents/doc/access') {
+        if (options.unpublished) return json({ error: 'not_found' }, 404);
+        return json({
+          canEdit: options.canEdit ?? false,
+          canManage: options.canManage ?? false,
+          createdBy: { id: 'r1', name: 'Ana' },
+          createdAt: '2026-01-01T10:00:00Z',
+          updatedBy: { id: 'r2', name: 'Luis' },
+          updatedAt: '2026-01-02T10:00:00Z',
+          editors: { people: [], labelIds: [] },
+        });
+      }
+      if (url === '/api/admin/documents/doc/editors' && method === 'PUT') {
+        calls.editors.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: 204 });
       }
       if (url === '/api/tasks?document=doc') return json(options.tasks ?? []);
       if (url === '/api/tasks/people') return json(options.people ?? []);
@@ -1689,7 +1711,49 @@ describe('EditorPage', () => {
     expect(window.location.pathname).toBe('/d/doc');
   });
 
-  it('quien no es admin no ve el editor', async () => {
+  it('quien puede editar el documento sin ser admin sí ve el editor', async () => {
+    localStorage.setItem(
+      'review:session',
+      JSON.stringify({ token: 't', reviewer: member }),
+    );
+    fakeApi({ me: member as typeof admin, canEdit: true });
+    const host = mount();
+    await editorOf(host);
+    expect(host.textContent).not.toContain('No puedes editar este documento');
+    expect(host.querySelector('.ProseMirror')).not.toBeNull();
+  });
+
+  it('en la configuración, quien creó elige quién puede editar', async () => {
+    const calls = fakeApi({ canEdit: true, canManage: true });
+    const host = mount();
+    await editorOf(host);
+    await wait(200);
+    const text = host.textContent ?? '';
+    expect(text).toContain('Configuración');
+    // Quién creó y editó va en la página del documento, no aquí.
+    expect(text).not.toContain('Creado');
+    expect(text).toContain('Solo admins y quien lo creó');
+    button(host, 'Solo admins y quien lo creó').click();
+    await wait(400);
+    button(document.body, 'Guardar').click();
+    await wait(300);
+    expect(calls.editors).toEqual([{ personIds: [], labelIds: [] }]);
+  });
+
+  it('sin permiso para gestionarlo, la lista se ve pero no se abre', async () => {
+    fakeApi({ canEdit: true, canManage: false });
+    const host = mount();
+    await editorOf(host);
+    await wait(200);
+    expect(host.textContent).toContain('Solo admins y quien lo creó');
+    expect(
+      [...host.querySelectorAll('button')].some((item) =>
+        item.textContent?.includes('Solo admins y quien lo creó'),
+      ),
+    ).toBe(false);
+  });
+
+  it('quien no puede editar el documento no ve el editor', async () => {
     localStorage.setItem(
       'review:session',
       JSON.stringify({ token: 't', reviewer: member }),
@@ -1697,7 +1761,7 @@ describe('EditorPage', () => {
     fakeApi({ me: member as typeof admin });
     const host = mount();
     await wait();
-    expect(host.textContent).toContain('Solo para administradores');
+    expect(host.textContent).toContain('No puedes editar este documento');
     expect(host.querySelector('.ProseMirror')).toBeNull();
   });
 });

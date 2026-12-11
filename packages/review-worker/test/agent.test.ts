@@ -219,7 +219,8 @@ describe('agente: publicar', () => {
     const versions = (await (
       await authed(adminToken, '/documents/guia/versions')
     ).json()) as unknown[];
-    expect(versions.length).toBe(2);
+    // La actual, la anterior y la fila de cuándo se creó.
+    expect(versions.length).toBe(3);
   });
 
   it('no publica si un admin tocó el borrador después', async () => {

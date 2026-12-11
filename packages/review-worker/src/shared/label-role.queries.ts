@@ -2,6 +2,7 @@ import type {
   LabelAssignment,
   LabelPermission,
   LabelRole,
+  PersonLabel,
 } from '@colaboradocs/review-core';
 
 type RoleRow = { id: string; name: string };
@@ -155,6 +156,44 @@ export async function setLabelAssignments(
   ]);
 }
 
+/** Las etiquetas donde la persona tiene algún rol, con el nombre de cada rol (una fila por etiqueta). */
+export async function listPersonLabels(
+  db: D1Database,
+  personId: string,
+): Promise<PersonLabel[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT l.id, l.name, l.icon, l.color, lr.name AS role_name
+       FROM label_assignments a
+       JOIN labels l ON l.id = a.label_id
+       JOIN label_roles lr ON lr.id = a.role_id
+       WHERE a.person_id = ?
+       ORDER BY l.name COLLATE NOCASE, lr.name COLLATE NOCASE`,
+    )
+    .bind(personId)
+    .all<{
+      id: string;
+      name: string;
+      icon: string | null;
+      color: PersonLabel['color'];
+      role_name: string;
+    }>();
+  const byLabel = new Map<string, PersonLabel>();
+  for (const row of results) {
+    const found = byLabel.get(row.id);
+    if (found) found.roles.push(row.role_name);
+    else
+      byLabel.set(row.id, {
+        id: row.id,
+        name: row.name,
+        icon: row.icon,
+        color: row.color,
+        roles: [row.role_name],
+      });
+  }
+  return [...byLabel.values()];
+}
+
 /** Los permisos que los roles de la persona le dan en esa etiqueta (vacío si no tiene ninguno). */
 export async function labelPermissionsFor(
   db: D1Database,
@@ -173,19 +212,20 @@ export async function labelPermissionsFor(
   return results.map((row) => row.permission);
 }
 
-/** Los ids de las etiquetas donde la persona tiene `label:tasks`, por un rol que se le asignó ahí. */
+/** Los ids de las etiquetas donde la persona tiene ese permiso (por omisión `label:tasks`), por un rol que se le asignó ahí. */
 export async function managedLabelIdsFor(
   db: D1Database,
   personId: string,
+  permission: LabelPermission = 'label:tasks',
 ): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT DISTINCT a.label_id
        FROM label_assignments a
        JOIN label_role_permissions p ON p.role_id = a.role_id
-       WHERE a.person_id = ? AND p.permission = 'label:tasks'`,
+       WHERE a.person_id = ? AND p.permission = ?`,
     )
-    .bind(personId)
+    .bind(personId, permission)
     .all<{ label_id: string }>();
   return results.map((row) => row.label_id);
 }

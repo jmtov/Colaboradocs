@@ -1,0 +1,11 @@
+/* Crece y encoge solo con las líneas del texto: sin tirador, sin tope de alto y con el ancho de la fila. El texto va a la derecha, como los demás campos. */
+.area {
+  field-sizing: content;
+  flex: 1;
+  width: 100%;
+  min-height: 1.5rem;
+  padding: calc((var(--field-row-height) - 1lh) / 2) 0;
+  line-height: var(--leading-normal);
+  text-align: right;
+  resize: none;
+}

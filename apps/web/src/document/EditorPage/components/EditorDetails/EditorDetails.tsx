@@ -4,6 +4,7 @@ import { kindItems } from '@/document/components/DocumentForm/DocumentForm.utils
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
+import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import { DATE_HINTS } from './EditorDetails.constants';
 import styles from './EditorDetails.module.css';
 import type { EditorDetailsProps } from './EditorDetails.types';
@@ -29,16 +30,13 @@ export default function EditorDetails(props: EditorDetailsProps) {
             onInput={(event) => set('title', event.currentTarget.value)}
           />
         </FieldRow>
-        <FieldRow label="Descripción" stacked>
-          <textarea
-            class={`${fieldStyles.input} ${styles.description}`}
-            rows={1}
-            maxLength={400}
-            placeholder="—"
-            value={props.details.description}
-            onInput={(event) => set('description', event.currentTarget.value)}
-          />
-        </FieldRow>
+        <TextAreaField
+          label="Descripción"
+          value={props.details.description}
+          maxLength={400}
+          placeholder="—"
+          onInput={(value) => set('description', value)}
+        />
       </FieldGroup>
       <FieldGroup hint={DATE_HINTS[props.details.type]}>
         <ItemSelectField

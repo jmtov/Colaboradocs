@@ -27,7 +27,11 @@ export type LabelGroup = {
 export type LabelledKind = 'task' | 'document' | 'deck';
 
 /** Un permiso que un rol de etiqueta da dentro de esa etiqueta (ver `LABEL_PERMISSIONS`). */
-export type LabelPermission = 'label:edit' | 'label:assign' | 'label:tasks';
+export type LabelPermission =
+  | 'label:edit'
+  | 'label:assign'
+  | 'label:tasks'
+  | 'label:content';
 
 /** Un rol de etiqueta (responsable, apoyo…) con los permisos que da dentro de la etiqueta. */
 export type LabelRole = {
@@ -42,6 +46,25 @@ export type LabelAssignment = {
   person: { id: string; name: string; avatarAt: string | null };
 };
 
+/** Una etiqueta donde la persona tiene algún rol, con el nombre (o nombres) de ese rol. */
+export type PersonLabel = {
+  id: string;
+  name: string;
+  icon: string | null;
+  color: LabelColorId | null;
+  roles: string[];
+};
+
+/** La ficha de una persona (la hoja que se abre al tocarla): su dato de rol y las etiquetas donde tiene un rol. */
+export type PersonProfile = {
+  id: string;
+  name: string;
+  /** El valor del campo de rol de la instancia (municipio, rol…); null si no se registró. */
+  municipality: string | null;
+  avatarAt: string | null;
+  labels: PersonLabel[];
+};
+
 /** Una etiqueta con sus asignaciones y lo que quien pregunta puede hacer en ella. */
 export type LabelDetail = CatalogLabel & {
   assignments: LabelAssignment[];
@@ -49,4 +72,6 @@ export type LabelDetail = CatalogLabel & {
   canAssign: boolean;
   /** Gestiona las tareas de la etiqueta y su orden (`label:tasks`). */
   canManageTasks: boolean;
+  /** Crea documentos con la etiqueta (`label:content`). */
+  canManageContent: boolean;
 };

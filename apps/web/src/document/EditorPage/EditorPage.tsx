@@ -6,10 +6,12 @@ import UploadIcon from 'lucide-solid/icons/upload';
 import { For, Match, Show, Switch } from 'solid-js';
 import DocumentEditor from '@/document/editor/DocumentEditor/DocumentEditor';
 import PageBar from '@/shared/ui/PageBar/PageBar';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import ChangeWarnings from './components/ChangeWarnings/ChangeWarnings';
 import EditorDetails from './components/EditorDetails/EditorDetails';
 import EditorOutline from './components/EditorOutline/EditorOutline';
+import EditorSettings from './components/EditorSettings/EditorSettings';
 import EditorToolbar from './components/EditorToolbar/EditorToolbar';
 import GlossaryLinks from './components/GlossaryLinks/GlossaryLinks';
 import GlossaryList from './components/GlossaryList/GlossaryList';
@@ -24,7 +26,7 @@ type Props = {
   name: string;
 };
 
-/** Editor de un documento (solo admins): todo el documento en un editor, con borrador y publicación. */
+/** Editor de un documento (admins y quienes pueden editarlo): todo el documento en un editor, con borrador y publicación. */
 export default function EditorPage(props: Props) {
   const page = useEditorPage(() => props.id);
 
@@ -44,10 +46,10 @@ export default function EditorPage(props: Props) {
 
       <main class={styles.page}>
         <Show
-          when={page.isAdmin()}
+          when={!page.denied()}
           fallback={
             <section class={styles.intro}>
-              <h1 class={styles.title}>Solo para administradores</h1>
+              <h1 class={styles.title}>No puedes editar este documento</h1>
             </section>
           }
         >
@@ -108,6 +110,62 @@ export default function EditorPage(props: Props) {
                       </div>
                     </section>
 
+                    <div class={styles.top}>
+                      <section class={styles.section}>
+                        <SectionTitle inset>Datos</SectionTitle>
+                        <EditorDetails
+                          details={page.details()}
+                          onChange={page.setDetails}
+                          onPickPeople={(field) => void page.pickPeople(field)}
+                        />
+                      </section>
+
+                      <section class={styles.section}>
+                        <SectionTitle inset>Configuración</SectionTitle>
+                        <EditorSettings
+                          access={page.access()}
+                          onChooseEditors={() => void page.chooseEditors()}
+                        />
+                      </section>
+
+                      <Show when={page.stale()}>
+                        <p class={styles.warn} role="status">
+                          El documento publicado cambió después de que empezaste
+                          este borrador. Al publicar se te va a preguntar.
+                        </p>
+                      </Show>
+
+                      <ChangeWarnings
+                        affected={page.losses()}
+                        renumbered={page.renumbered()}
+                      />
+
+                      <Show when={page.problem()}>
+                        {(current) => (
+                          <div class={styles.problem} role="alert">
+                            <strong>{current().message}</strong>
+                            <Show when={current().details.length > 0}>
+                              <ul>
+                                <For each={current().details}>
+                                  {(detail) => <li>{detail}</li>}
+                                </For>
+                              </ul>
+                            </Show>
+                            <Show when={current().code === 'conflict'}>
+                              <Button
+                                icon={RefreshIcon}
+                                onClick={() => void page.reload()}
+                              >
+                                Recargar el borrador
+                              </Button>
+                            </Show>
+                          </div>
+                        )}
+                      </Show>
+                    </div>
+
+                    <hr class={styles.divider} />
+
                     <div class={styles.layout}>
                       <aside class={styles.side}>
                         <EditorOutline
@@ -122,50 +180,7 @@ export default function EditorPage(props: Props) {
                       </aside>
 
                       <div class={styles.content}>
-                        <h2 class={styles.heading}>Datos</h2>
-                        <EditorDetails
-                          details={page.details()}
-                          onChange={page.setDetails}
-                          onPickPeople={(field) => void page.pickPeople(field)}
-                        />
-
-                        <Show when={page.stale()}>
-                          <p class={styles.warn} role="status">
-                            El documento publicado cambió después de que
-                            empezaste este borrador. Al publicar se te va a
-                            preguntar.
-                          </p>
-                        </Show>
-
-                        <ChangeWarnings
-                          affected={page.losses()}
-                          renumbered={page.renumbered()}
-                        />
-
-                        <Show when={page.problem()}>
-                          {(current) => (
-                            <div class={styles.problem} role="alert">
-                              <strong>{current().message}</strong>
-                              <Show when={current().details.length > 0}>
-                                <ul>
-                                  <For each={current().details}>
-                                    {(detail) => <li>{detail}</li>}
-                                  </For>
-                                </ul>
-                              </Show>
-                              <Show when={current().code === 'conflict'}>
-                                <Button
-                                  icon={RefreshIcon}
-                                  onClick={() => void page.reload()}
-                                >
-                                  Recargar el borrador
-                                </Button>
-                              </Show>
-                            </div>
-                          )}
-                        </Show>
-
-                        <h2 class={styles.heading}>Contenido</h2>
+                        <SectionTitle>Contenido</SectionTitle>
                         <div class={styles.editing}>
                           <div class={styles.editorBlock}>
                             <div class={styles.toolbar}>

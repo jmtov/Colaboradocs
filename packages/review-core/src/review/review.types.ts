@@ -23,6 +23,14 @@ export type MyDevices = {
 };
 
 /** Cómo se muestra a un revisor en comentarios y OK. */
+/** Una persona tal como se le pasa a la hoja de persona (la que se abre al tocar a alguien); `id` null si no se sabe cuál es. */
+export type PersonRef = {
+  id: string | null;
+  name: string;
+  municipality: string | null;
+  avatarAt: string | null;
+};
+
 export type ReviewerLabel = {
   name: string;
   municipality: string | null;

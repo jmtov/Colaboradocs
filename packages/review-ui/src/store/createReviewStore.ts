@@ -4,15 +4,23 @@ import type {
   DocumentListItem,
   DraftPublish,
   NewComment,
+  PersonRef,
   ReviewSnapshot,
   SpaceInfo,
 } from '@colaboradocs/review-core';
-import { createEffect, createSignal, onCleanup, untrack } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  type JSX,
+  onCleanup,
+  untrack,
+} from 'solid-js';
 import {
   ApiRequestError,
   createReviewApi,
   loginRequest,
 } from '../api/review.api';
+import type { SheetLayerProps } from '../overlay/overlay.types';
 import {
   createSessionStorage,
   type StoredSession,
@@ -38,12 +46,18 @@ export type LoginOutcome = { ok: true } | { ok: false; message: string };
 
 export type ReviewStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+type ReviewProviderPersonSheet = (
+  props: SheetLayerProps<undefined> & { person: PersonRef },
+) => JSX.Element;
+
 export type ReviewStoreOptions = {
   /** Documento abierto ahora (reactivo); null en la home, donde no hay uno. */
   documentId: () => string | null;
   storage: Storage | null;
   /** Rol de las personas (lo define el espacio); reactivo porque llega después de cargar. */
   roleField?: () => RoleField | undefined;
+  /** La hoja de persona de la app (ver `ReviewProvider`). */
+  personSheet?: () => ReviewProviderPersonSheet | undefined;
   /** Prefijos de sesiones guardadas por documento, a adoptar (ver `createSessionStorage`). */
   legacyPrefixes?: string[];
   /** Da un aviso breve (la capa de avisos); el store solo avisa de lo suyo: sesión vencida, acciones que fallan. */
@@ -325,6 +339,10 @@ export function createReviewStore(options: ReviewStoreOptions) {
     peopleAvatars,
     /** Las imágenes adjuntas de los documentos (ver y subir). */
     images,
+    /** La hoja de persona de la app, si la puso; sin ella, quien la use dibuja algo propio. */
+    get personSheet() {
+      return options.personSheet?.();
+    },
     role: {
       get label() {
         return roleField().label;
@@ -356,6 +374,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     publishDeckDraft: (id: string) => api.publishDeckDraft(id),
     /** Versiones del documento: la actual y las que se reemplazaron. */
     fetchVersions: (id: string) => api.fetchVersions(id),
+    /** La ficha de una persona (para la hoja que se abre al tocarla). */
+    fetchPerson: (id: string) => api.fetchPerson(id),
     /** La sala de la llamada del documento. */
     fetchCall: (id: string) => api.fetchCall(id),
     loadDocuments,
@@ -367,8 +387,15 @@ export function createReviewStore(options: ReviewStoreOptions) {
     archiveDocument,
     /** Borrador del documento (admins): null si no hay. */
     fetchDraft: (id: string) => draftCall(() => api.fetchDraft(id)),
-    saveDraft: (content: DocumentContent, expectedRevision: number) =>
-      draftCall(() => api.saveDraft(content, expectedRevision)),
+    saveDraft: (
+      content: DocumentContent,
+      expectedRevision: number,
+      labelIds?: string[],
+    ) => draftCall(() => api.saveDraft(content, expectedRevision, labelIds)),
+    documentAccess: (id: string) =>
+      draftCall(() => api.fetchDocumentAccess(id)),
+    setDocumentEditors: (id: string, personIds: string[], labelIds: string[]) =>
+      draftCall(() => api.setDocumentEditors(id, personIds, labelIds)),
     discardDraft: (id: string) => draftCall(() => api.discardDraft(id)),
     publishDraft,
     saveSpace,

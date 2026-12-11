@@ -5,6 +5,7 @@ import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
+import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import styles from './SourceSheet.module.css';
 import type { SourceSheetProps } from './SourceSheet.types';
 
@@ -35,16 +36,14 @@ export default function SourceSheet(props: SourceSheetProps) {
           title="Fuente"
           hint="La referencia es lo que se lee en el pie del documento. El enlace es opcional."
         >
-          <FieldRow label="Referencia" error={error()}>
-            <textarea
-              class={`${fieldStyles.input} ${styles.label}`}
-              rows={1}
-              maxLength={300}
-              placeholder="Autor, título, año"
-              value={label()}
-              onInput={(event) => setLabel(event.currentTarget.value)}
-            />
-          </FieldRow>
+          <TextAreaField
+            label="Referencia"
+            value={label()}
+            error={error()}
+            maxLength={300}
+            placeholder="Autor, título, año"
+            onInput={setLabel}
+          />
           <FieldRow label="Enlace">
             <input
               class={fieldStyles.input}

@@ -9,6 +9,7 @@ import type {
   ApiError,
   ApiErrorCode,
   CatalogLabel,
+  DocumentAccess,
   DocumentContent,
   DocumentDraft,
   DocumentListItem,
@@ -30,6 +31,7 @@ import type {
   NewComment,
   NewReviewer,
   NewTask,
+  PersonProfile,
   Pin,
   ReviewComment,
   ReviewerPatch,
@@ -228,6 +230,30 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as { created: boolean };
     },
+    /** Quién edita el documento y qué puede hacer quien pregunta; null si todavía no está publicado. */
+    async fetchDocumentAccess(id: string): Promise<DocumentAccess | null> {
+      try {
+        const response = await request(`/${id}/access`, {}, '/documents');
+        return (await response.json()) as DocumentAccess;
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.code === 'not_found') {
+          return null;
+        }
+        throw error;
+      }
+    },
+    /** Deja a esas personas y etiquetas como editoras del documento (quien lo creó o un admin). */
+    async setDocumentEditors(
+      id: string,
+      personIds: string[],
+      labelIds: string[],
+    ): Promise<void> {
+      await request(
+        `/documents/${id}/editors`,
+        { method: 'PUT', body: JSON.stringify({ personIds, labelIds }) },
+        '/admin',
+      );
+    },
     /** El borrador del documento, o null si no hay (admins). */
     async fetchDraft(id: string): Promise<DocumentDraft | null> {
       try {
@@ -243,10 +269,14 @@ export function createReviewApi(options: ApiOptions) {
     async saveDraft(
       content: DocumentContent,
       expectedRevision: number,
+      labelIds?: string[],
     ): Promise<DraftInfo> {
       const response = await request(
         `/documents/${content.id}/draft`,
-        { method: 'PUT', body: JSON.stringify({ content, expectedRevision }) },
+        {
+          method: 'PUT',
+          body: JSON.stringify({ content, expectedRevision, labelIds }),
+        },
         '/admin',
       );
       return (await response.json()) as DraftInfo;
@@ -511,6 +541,15 @@ export function createReviewApi(options: ApiOptions) {
         }
         throw error;
       }
+    },
+    /** La ficha de una persona: su dato de rol y las etiquetas donde tiene un rol. */
+    async fetchPerson(id: string): Promise<PersonProfile> {
+      const response = await request(
+        '',
+        {},
+        `/people/${encodeURIComponent(id)}`,
+      );
+      return (await response.json()) as PersonProfile;
     },
     /** La imagen de perfil de otra persona; `null` si no tiene. */
     async fetchPersonAvatar(id: string): Promise<Blob | null> {

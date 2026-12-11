@@ -4,6 +4,7 @@ import {
   type LabelDetail,
   type LabelGroup,
   type LabelRole,
+  type PersonProfile,
   sameLabelName,
   validateAssignmentsInput,
   validateLabelDescriptionInput,
@@ -36,6 +37,7 @@ import {
   labelPermissionsFor,
   listLabelAssignments,
   listLabelRoles,
+  listPersonLabels,
   missingLabelRoleIds,
   setLabelAssignments,
   updateLabelRole,
@@ -101,8 +103,34 @@ export const labelsRoute = new Hono<AppEnv>()
       canEdit: canOnLabel(viewer, 'label:edit', held),
       canAssign: canOnLabel(viewer, 'label:assign', held),
       canManageTasks: canOnLabel(viewer, 'label:tasks', held),
+      canManageContent: canOnLabel(viewer, 'label:content', held),
     };
     return c.json(detail);
+  })
+
+  // La ficha de una persona (su dato de rol y las etiquetas donde tiene un rol): la ve cualquiera con sesión.
+  .get('/people/:id', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    const person = await c.env.DB.prepare(
+      `SELECT r.id, r.name, r.municipality, av.updated_at AS avatar_at
+       FROM reviewers r LEFT JOIN avatars av ON av.reviewer_id = r.id
+       WHERE r.id = ? AND r.revoked_at IS NULL`,
+    )
+      .bind(id)
+      .first<{
+        id: string;
+        name: string;
+        municipality: string | null;
+        avatar_at: string | null;
+      }>();
+    if (!person) return errorResponse(c, 'not_found');
+    return c.json({
+      id: person.id,
+      name: person.name,
+      municipality: person.municipality,
+      avatarAt: person.avatar_at,
+      labels: await listPersonLabels(c.env.DB, id),
+    } satisfies PersonProfile);
   })
 
   .patch('/labels/:id', requireReviewer, async (c) => {

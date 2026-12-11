@@ -39,4 +39,20 @@ describe('autor limitado', () => {
     );
     expect(canPublishAsAuthor(ana, { ...ok, force: true })).toBe(false);
   });
+
+  it('quien puede editar un documento publicado empieza, toca y publica su borrador (sin forzar)', () => {
+    expect(canStartDraft(ana, true, true)).toBe(true);
+    expect(canTouchDraft(ana, 'luis', true)).toBe(true);
+    const ok = {
+      authorId: 'luis',
+      documentExists: true,
+      force: false,
+      canEditDocument: true,
+    };
+    expect(canPublishAsAuthor(ana, ok)).toBe(true);
+    expect(canPublishAsAuthor(ana, { ...ok, canEditDocument: false })).toBe(
+      false,
+    );
+    expect(canPublishAsAuthor(ana, { ...ok, force: true })).toBe(false);
+  });
 });

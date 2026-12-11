@@ -32,11 +32,9 @@
   display: inline-flex;
   flex: none;
   gap: var(--space-2);
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
+  padding: var(--space-3) var(--tab-inset);
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
@@ -87,18 +85,6 @@
   outline-offset: -4px;
 }
 
-.icon {
-  align-self: center;
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-}
-
-.count {
-  font: var(--font-size-xs) var(--font-mono);
-  color: var(--muted);
-}
-
 /* En el celular, menos aire entre tabs para que quepan sin scroll si se puede (los de ancho mínimo siguen con su mínimo). */
 @media (width <= 480px) {
   .tabs {
@@ -107,7 +93,5 @@
 
   .tab {
     gap: var(--space-1);
-    padding-inline: var(--space-2);
-    font-size: var(--font-size-sm);
   }
 }

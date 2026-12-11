@@ -260,55 +260,70 @@ export async function listDocumentVersions(
   db: D1Database,
   id: string,
 ): Promise<DocumentVersionItem[] | null> {
+  type Row = {
+    id: string | null;
+    name: string | null;
+    municipality: string | null;
+    avatar_at: string | null;
+  };
   const current = await db
     .prepare(
-      `SELECT d.version, d.created_at, d.updated_at, r.name, r.municipality
-       FROM documents d LEFT JOIN reviewers r ON r.id = d.created_by
+      `SELECT d.version, d.created_at, d.updated_at,
+              r.id, r.name, r.municipality, av.updated_at AS avatar_at
+       FROM documents d
+       LEFT JOIN reviewers r ON r.id = d.created_by
+       LEFT JOIN avatars av ON av.reviewer_id = r.id
        WHERE d.id = ? AND d.archived_at IS NULL`,
     )
     .bind(id)
-    .first<{
-      version: string;
-      created_at: string;
-      updated_at: string;
-      name: string | null;
-      municipality: string | null;
-    }>();
+    .first<Row & { version: string; created_at: string; updated_at: string }>();
   if (!current) return null;
 
   const { results } = await db
     .prepare(
-      `SELECT json_extract(v.content, '$.version') AS version, v.saved_at, r.name, r.municipality
-       FROM document_versions v LEFT JOIN reviewers r ON r.id = v.saved_by
+      `SELECT json_extract(v.content, '$.version') AS version, v.saved_at,
+              r.id, r.name, r.municipality, av.updated_at AS avatar_at
+       FROM document_versions v
+       LEFT JOIN reviewers r ON r.id = v.saved_by
+       LEFT JOIN avatars av ON av.reviewer_id = r.id
        WHERE v.document_id = ?
        ORDER BY v.saved_at DESC, v.id DESC`,
     )
     .bind(id)
-    .all<{
-      version: string | null;
-      saved_at: string;
-      name: string | null;
-      municipality: string | null;
-    }>();
+    .all<Row & { version: string | null; saved_at: string }>();
 
-  const label = (name: string | null, municipality: string | null) =>
-    name ? { name, municipality } : null;
+  const who = (row: Row) => ({
+    by: row.name
+      ? {
+          name: row.name,
+          municipality: row.municipality,
+          avatarAt: row.avatar_at,
+        }
+      : null,
+    byId: row.name ? row.id : null,
+  });
   // Quien publicó la versión actual es quien reemplazó la anterior más reciente.
   const latest = results[0];
   return [
     {
       version: current.version,
       at: latest ? latest.saved_at : current.created_at,
-      by: latest
-        ? label(latest.name, latest.municipality)
-        : label(current.name, current.municipality),
+      ...who(latest ?? current),
       current: true,
     },
     ...results.map((row) => ({
       version: row.version ?? '?',
       at: row.saved_at,
-      by: label(row.name, row.municipality),
+      ...who(row),
       current: false,
     })),
+    // Al final, cuándo y quién creó el documento.
+    {
+      version: '',
+      at: current.created_at,
+      ...who(current),
+      current: false,
+      created: true,
+    },
   ];
 }

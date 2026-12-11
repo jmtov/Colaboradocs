@@ -5,12 +5,13 @@ import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PrinterIcon from 'lucide-solid/icons/printer';
 import VideoIcon from 'lucide-solid/icons/video';
 import { Show } from 'solid-js';
+import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import { editPath, navigate } from '@/shared/router/router';
 import UserMenu, { type UserMenuAction } from '@/shared/ui/UserMenu/UserMenu';
 import styles from './TopBar.module.css';
 
 type Props = {
-  /** Id del documento: el enlace «Editar» (solo admins) va a su editor. */
+  /** Id del documento: el enlace «Editar» (admins y quienes pueden editarlo) va a su editor. */
   documentId: string;
   documentName: string;
   /** Enlace de regreso a la home de documentos. */
@@ -29,14 +30,17 @@ type Props = {
 export default function TopBar(props: Props) {
   const review = useReview();
 
+  const documentAccess = useDocumentAccess(() => props.documentId);
+
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
+  const canEdit = () => isAdmin() || documentAccess.access()?.canEdit === true;
 
-  /** Imprimir, llamar y, para quien administra, editar: van en el menú de la sesión. */
+  /** Imprimir, llamar y, para quien puede, editar: van en el menú de la sesión. */
   const actions = (): UserMenuAction[] => [
     { label: 'Imprimir', icon: PrinterIcon, onSelect: props.onPrint },
     { label: 'Llamada', icon: VideoIcon, onSelect: props.onCall },
-    ...(isAdmin()
+    ...(canEdit()
       ? [
           {
             label: 'Editar',
@@ -48,7 +52,7 @@ export default function TopBar(props: Props) {
   ];
 
   /** Quien administra siempre vuelve a la home (con un solo documento, los demás no tienen adónde volver). */
-  const backHref = () => (props.showBack || isAdmin() ? '/' : undefined);
+  const backHref = () => (props.showBack || canEdit() ? '/' : undefined);
 
   const statusText = () => {
     switch (review.status()) {

@@ -55,8 +55,16 @@
      de los tabs y la barra, entre la barra y su resumen, y entre el resumen (o la barra) y la lista.
   */
   --list-gap: var(--space-4);
+  /* Conjuntos de campos (`FieldGroup`, ver DESIGN.md): el alto de una fila y su margen lateral. El título y la nota
+     del grupo llevan el mismo margen lateral, para que su texto quede alineado con las etiquetas. */
+  --field-row-height: 2.75rem;
+  --field-inset: var(--space-4);
   /* Ancho mínimo de un tab que lo pide (`roomy`): cabe «Equipo» sin quedar apretado. */
   --tab-min-width: 7.5rem;
+  /* El relleno lateral de un tab (y lo que se alinea con su texto: el título de «Fijados»); en el celular es menor. */
+  --tab-inset: var(--space-4);
+  /* El color del icono de un `Title`: el del texto, salvo que quien lo usa lo apague. */
+  --title-icon-color: currentcolor;
 
   /* Color del tema.
      Estos cambian con el tema claro y oscuro (se redefinen más abajo). Un componente no escribe un color:
@@ -668,5 +676,11 @@ button {
 @supports (color: light-dark(#000, #fff)) {
   [data-label-color] {
     --label-accent: light-dark(var(--label-light), var(--label-dark));
+  }
+}
+
+@media (width <= 480px) {
+  :root {
+    --tab-inset: var(--space-2);
   }
 }

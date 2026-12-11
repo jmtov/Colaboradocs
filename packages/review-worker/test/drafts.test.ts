@@ -262,7 +262,8 @@ describe('publicar', () => {
     const versions = (await (
       await authed(memberToken, '/documents/mi-doc/versions')
     ).json()) as DocumentVersionItem[];
-    expect(versions).toHaveLength(2);
+    // La actual, la anterior y la fila de cuándo se creó.
+    expect(versions).toHaveLength(3);
   });
 
   it('sin borrador, 404', async () => {

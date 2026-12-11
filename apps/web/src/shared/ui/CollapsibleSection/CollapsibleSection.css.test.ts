@@ -7,6 +7,11 @@ const css = readFileSync(
   'utf8',
 );
 
+const title = readFileSync(
+  join(import.meta.dirname, '../Title/Title.module.css'),
+  'utf8',
+);
+
 describe('CollapsibleSection en el celular', () => {
   it('el título se alinea a la izquierda (el botón lo centra por defecto)', () => {
     expect(css).toMatch(/\.toggle \{[^}]*text-align:\s*left/);
@@ -15,7 +20,7 @@ describe('CollapsibleSection en el celular', () => {
   it('icono, título, contador y chevron van en una sola fila: sin grid ni media query que baje el contador', () => {
     expect(css).not.toMatch(/inline-grid|grid-row|@media/);
     expect(css).toMatch(/\.toggle \{[^}]*display:\s*inline-flex/);
-    // el contador no parte línea ni se encoge
-    expect(css).toMatch(/\.note \{[^}]*white-space:\s*nowrap/);
+    // el contador (el `note` del Title) no parte línea ni se encoge
+    expect(title).toMatch(/\.note \{[^}]*white-space:\s*nowrap/);
   });
 });

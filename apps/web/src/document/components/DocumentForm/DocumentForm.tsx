@@ -12,11 +12,16 @@ type Props = {
   onSaved: () => void;
   /** Sin esto, no hay botón de cancelar (el formulario va dentro de otra hoja con su propio cierre). */
   onCancel?: () => void;
+  /** Una etiqueta con la que nace el documento (al publicarlo; hace falta `label:content` en ella o ser admin). */
+  labelId?: string;
 };
 
 /** «Crear desde cero»: título, id y tipo; se abre el editor con un borrador de una sección. No sabe dónde se muestra. */
 export default function DocumentForm(props: Props) {
-  const document = useDocumentForm({ onSaved: props.onSaved });
+  const document = useDocumentForm({
+    onSaved: props.onSaved,
+    labelId: props.labelId,
+  });
 
   return (
     <>

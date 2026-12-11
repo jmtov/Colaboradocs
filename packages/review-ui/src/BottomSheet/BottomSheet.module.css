@@ -132,6 +132,19 @@
   letter-spacing: var(--tracking-tighter);
 }
 
+/* Se queda para el lector de pantalla (da nombre al diálogo) pero no se ve ni ocupa sitio. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
 /* Teclado abierto (ver BottomSheet.hooks.ts): iOS lo dibuja encima sin achicar nada. La hoja no se
    mueve; al final queda un relleno del alto del teclado (--kb) para poder subir hasta el último campo. */
 .sheet[data-keyboard] .inner {

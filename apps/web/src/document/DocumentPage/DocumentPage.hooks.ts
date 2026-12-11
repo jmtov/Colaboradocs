@@ -12,6 +12,7 @@ import DocumentSheet from '@/document/DocumentPage/components/DocumentSheet/Docu
 import type { SheetState } from '@/document/DocumentPage/components/DocumentSheet/sheet.types';
 import type { PersonCard } from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
 import { useReviewNavigation } from '@/document/DocumentPage/components/ReviewNavigation/ReviewNavigation.hooks';
+import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { printTitle } from './print.utils';
 
 /** La sección activa es la última cuyo borde superior ya pasó este punto. */
@@ -124,7 +125,17 @@ export function useDocumentPage(content: () => DocumentContent) {
 
   /** Tocar a una persona de las que salen bajo el título: se abre su tarjeta. */
   function openPerson(name: string) {
-    openSheet({ kind: 'person', name });
+    const found = Object.entries(review.snapshot()?.reviewers ?? {}).find(
+      ([, item]) => item.name === name,
+    );
+    void overlay.sheet(PersonSheet, {
+      person: {
+        id: found?.[0] ?? null,
+        name,
+        municipality: found?.[1].municipality ?? null,
+        avatarAt: found?.[1].avatarAt ?? null,
+      },
+    });
   }
 
   /** Las personas de un campo («Ana, Luis»), con su municipio si están registradas. */
@@ -161,7 +172,7 @@ export function useDocumentPage(content: () => DocumentContent) {
     }
     const person = target.closest<HTMLElement>('[data-person]');
     if (person?.dataset.person) {
-      openSheet({ kind: 'person', name: person.dataset.person });
+      openPerson(person.dataset.person);
       return;
     }
     const cite = target.closest<HTMLElement>('[data-cite]');

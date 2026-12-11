@@ -9,10 +9,10 @@ import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
-import AssigneeSheet, {
+import PersonSheet, {
   assigneeOf,
   type PersonInfo,
-} from '@/task/components/AssigneeSheet/AssigneeSheet';
+} from '@/task/components/PersonSheet/PersonSheet';
 import TaskBlockedSheet from '@/task/components/TaskBlockedSheet/TaskBlockedSheet';
 import TaskDetailSheet from '@/task/components/TaskDetailSheet/TaskDetailSheet';
 import TaskFormSheet from '@/task/components/TaskFormSheet/TaskFormSheet';
@@ -142,12 +142,12 @@ export function useTaskActions() {
   /** La información de la persona a cargo de la tarea. */
   async function openAssignee(task: Task) {
     if (task.assigneeId === null) return;
-    await overlay.sheet(AssigneeSheet, { person: assigneeOf(task) });
+    await overlay.sheet(PersonSheet, { person: assigneeOf(task) });
   }
 
   /** La tarjeta de una persona (nombre y municipio). */
   async function openPerson(person: PersonInfo) {
-    await overlay.sheet(AssigneeSheet, { person });
+    await overlay.sheet(PersonSheet, { person });
   }
 
   /** El detalle de la tarea; «Editar» desde ahí abre el formulario. */

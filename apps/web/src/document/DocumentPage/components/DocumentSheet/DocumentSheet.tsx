@@ -2,7 +2,6 @@ import type { DocumentContent } from '@colaboradocs/review-core';
 import {
   BottomSheet,
   Button,
-  PersonCard,
   type SheetLayerProps,
 } from '@colaboradocs/review-ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
@@ -47,14 +46,6 @@ export default function DocumentSheet(props: Props) {
           <Button icon={BookOpenIcon} onClick={sheet.openGlossaryTerm}>
             Ver en el glosario
           </Button>
-        </Match>
-        <Match when={sheet.person()}>
-          {(person) => (
-            <PersonCard
-              name={person().name}
-              municipality={person().municipality}
-            />
-          )}
         </Match>
         <Match when={sheet.kind() === 'cite'}>
           <CiteList

@@ -1,5 +1,5 @@
 import { type DocumentKind, KIND_GROUPS } from '@colaboradocs/review-core';
-import { type JSX, Show } from 'solid-js';
+import { For, type JSX, Show } from 'solid-js';
 import styles from './Hero.module.css';
 
 type Props = {
@@ -9,6 +9,10 @@ type Props = {
   type?: DocumentKind;
   eyebrow?: string;
   lead?: string;
+  /** Líneas de autoría bajo el texto («Creado por…», «Editado por…»). */
+  credits?: string[];
+  /** Con esto, las líneas de autoría son un botón (abre las versiones). */
+  onCredits?: () => void;
   /** Una marca (el icono de una etiqueta) entre la línea de arriba y el título. */
   mark?: JSX.Element;
   /** Menos aire arriba y abajo: para páginas que no son un documento. */
@@ -38,6 +42,29 @@ export default function Hero(props: Props) {
         <h1 class={styles.title}>{props.title}</h1>
         <Show when={props.lead}>
           <p class={styles.lead}>{props.lead}</p>
+        </Show>
+        <Show when={props.credits?.length}>
+          <Show
+            when={props.onCredits}
+            fallback={
+              <div class={styles.credits}>
+                <For each={props.credits}>{(line) => <span>{line}</span>}</For>
+              </div>
+            }
+          >
+            {(open) => (
+              <button
+                type="button"
+                data-flat
+                class={`${styles.credits} ${styles.creditsButton}`}
+                title="Ver el historial de versiones"
+                aria-haspopup="dialog"
+                onClick={() => open()()}
+              >
+                <For each={props.credits}>{(line) => <span>{line}</span>}</For>
+              </button>
+            )}
+          </Show>
         </Show>
       </div>
     </section>

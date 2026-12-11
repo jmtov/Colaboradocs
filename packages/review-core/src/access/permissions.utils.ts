@@ -121,6 +121,13 @@ const ADMIN_ROUTES: AdminRoute[] = [
     permission: 'documents:publish',
     authorPermission: 'documents:create',
   },
+  // Quién puede editar un documento: lo cambia quien lo creó (la ruta lo comprueba) o un admin.
+  {
+    methods: ['PUT'],
+    pattern: /\/admin\/documents\/[^/]+\/editors$/,
+    permission: 'documents:admin',
+    authorPermission: 'documents:create',
+  },
   {
     methods: '*',
     pattern: /\/admin\/documents\/[^/]+(\/draft|\/labels)?$/,

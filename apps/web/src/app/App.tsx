@@ -13,6 +13,7 @@ import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import Link from '@/shared/router/Link';
 import type { HomeTab } from '@/shared/router/router';
 import Loading from '@/shared/ui/Loading/Loading';
+import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
 
@@ -102,6 +103,7 @@ export default function App() {
     <ReviewProvider
       documentId={app.documentId()}
       roleField={app.space()?.roleField}
+      personSheet={PersonSheet}
     >
       <PinGate title={app.name()}>
         <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>

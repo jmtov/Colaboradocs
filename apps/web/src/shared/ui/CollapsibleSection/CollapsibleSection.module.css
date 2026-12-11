@@ -1,14 +1,11 @@
 .heading {
   margin: 0;
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-tighter);
 }
 
 /* En la home: el título entra lo que el relleno de un tab, para que quede alineado con ellos. */
 .inset {
-  padding-inline-start: var(--space-4);
+  padding-inline-start: var(--tab-inset);
 }
 
 .toggle {
@@ -16,6 +13,8 @@
   gap: var(--space-2);
   align-items: center;
   max-width: 100%;
+  /* El icono del título, apagado (en los tabs sigue el color del texto). */
+  --title-icon-color: var(--muted);
   padding: 0;
   font: inherit;
   color: inherit;
@@ -41,25 +40,6 @@
 
 .closed {
   transform: rotate(-90deg);
-}
-
-/* Lo que cuenta la sección plegada: más discreto que el título. */
-.note {
-  flex-shrink: 0;
-  font: var(--font-size-xs) var(--font-mono);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.title {
-  min-width: 0;
-}
-
-.icon {
-  flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
-  color: var(--muted);
 }
 
 /* El aire bajo el título es del contenido: plegada, la sección no deja un hueco de más. */

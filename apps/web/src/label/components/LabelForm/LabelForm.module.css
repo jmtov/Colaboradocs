@@ -1,15 +1,3 @@
-/* La descripción crece con su texto: la etiqueta de la fila se alinea con la primera línea. */
-.description {
-  field-sizing: content;
-  flex: 1;
-  width: 100%;
-  min-height: 1.5rem;
-  max-height: 16rem;
-  padding: var(--space-3) 0;
-  line-height: var(--leading-normal);
-  resize: vertical;
-}
-
 /* La muestra de un color en la lista de colores (el color llega por `data-label-color`, ver index.css). */
 .swatch {
   display: inline-block;

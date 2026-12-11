@@ -1,0 +1,73 @@
+.content {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.card {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.role {
+  color: var(--muted);
+}
+
+.labels {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3) 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.labelText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.labelName {
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.label:hover .labelName {
+  text-decoration: underline;
+}
+
+.labelRole {
+  font: var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+}

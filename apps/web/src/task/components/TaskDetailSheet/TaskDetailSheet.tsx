@@ -16,12 +16,12 @@ import { For, Show } from 'solid-js';
 import { documentPath, labelPath, navigate } from '@/shared/router/router';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import RichTextView from '@/shared/ui/RichText/RichTextView';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
-import AssigneeSheet, { assigneeOf } from '../AssigneeSheet/AssigneeSheet';
+import PersonSheet, { assigneeOf } from '../PersonSheet/PersonSheet';
 import TaskComments from '../TaskComments/TaskComments';
 import { formatDueDate } from '../TaskRow/task.utils';
-import TaskSectionTitle from '../TaskSectionTitle/TaskSectionTitle';
 import styles from './TaskDetailSheet.module.css';
 
 type Props = SheetLayerProps<'edit'> & {
@@ -55,7 +55,7 @@ export default function TaskDetailSheet(props: Props) {
 
   /** Abre la información de la persona (la hoja del detalle queda debajo). */
   async function openAssignee() {
-    await overlay.sheet(AssigneeSheet, { person: assigneeOf(props.task) });
+    await overlay.sheet(PersonSheet, { person: assigneeOf(props.task) });
   }
 
   /** Cierra la hoja y lleva a la página de la etiqueta. */
@@ -144,7 +144,7 @@ export default function TaskDetailSheet(props: Props) {
         </dl>
         <div class={styles.divider} />
         <section class={styles.description}>
-          <TaskSectionTitle>Descripción</TaskSectionTitle>
+          <SectionTitle as="h3">Descripción</SectionTitle>
           <Show
             when={props.task.description}
             fallback={<p class={styles.empty}>Sin descripción.</p>}

@@ -6,6 +6,7 @@ import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useProfilePanel } from './ProfilePanel.hooks';
 import styles from './ProfilePanel.module.css';
@@ -71,7 +72,7 @@ export default function ProfilePanel() {
       </Show>
 
       <div class={styles.block}>
-        <h2 class={styles.heading}>Dispositivos</h2>
+        <SectionTitle>Dispositivos</SectionTitle>
         <Show
           when={profile.devices()}
           fallback={
@@ -124,7 +125,7 @@ export default function ProfilePanel() {
       </div>
 
       <div class={styles.block}>
-        <h2 class={styles.heading}>Tema</h2>
+        <SectionTitle>Tema</SectionTitle>
         <ThemeSwitch fill />
       </div>
 

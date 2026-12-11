@@ -376,11 +376,19 @@ describe('versiones de un documento', () => {
     const { status, body } = await versions(memberToken);
     expect(status).toBe(200);
     const items = body as DocumentVersionItem[];
-    expect(items).toHaveLength(1);
+    // La actual y, al final, cuándo se creó.
+    expect(items).toHaveLength(2);
     expect(items[0]).toMatchObject({
       version: '0.1',
       current: true,
       by: { name: 'Admin', municipality: 'Rionegro' },
+      byId: expect.any(String),
+    });
+    expect(items[1]).toMatchObject({
+      created: true,
+      current: false,
+      by: { name: 'Admin' },
+      byId: items[0]?.byId,
     });
   });
 
@@ -393,7 +401,10 @@ describe('versiones de un documento', () => {
       ['0.3', true],
       ['0.2', false],
       ['0.1', false],
+      ['', false],
     ]);
+    expect(items.at(-1)?.created).toBe(true);
+    expect(items.filter((item) => item.created)).toHaveLength(1);
   });
 
   it('exige sesión y da 404 si no existe', async () => {

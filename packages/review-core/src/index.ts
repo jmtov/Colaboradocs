@@ -8,6 +8,8 @@ export * from './access/reviewers.utils';
 export * from './document/document.constants';
 export * from './document/document.types';
 export * from './document/document.utils';
+export * from './document/document-editors.types';
+export * from './document/document-editors.utils';
 export * from './document/document-groups.utils';
 export * from './document/image.utils';
 export * from './review/approvals.utils';

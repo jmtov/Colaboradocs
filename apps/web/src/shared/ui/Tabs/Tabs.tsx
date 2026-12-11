@@ -1,5 +1,7 @@
-import { type Component, For, Show } from 'solid-js';
+import type { Component } from 'solid-js';
+import { For } from 'solid-js';
 import Link from '@/shared/router/Link';
+import Title from '@/shared/ui/Title/Title';
 import { useTabIndicator } from './Tabs.hooks';
 import styles from './Tabs.module.css';
 
@@ -47,16 +49,9 @@ export default function Tabs(props: Props) {
               class={styles.tab}
               aria-current={props.current === entry.key ? 'page' : undefined}
             >
-              <Show when={entry.icon}>
-                {(Icon) => {
-                  const TabIcon = Icon();
-                  return <TabIcon class={styles.icon} />;
-                }}
-              </Show>
-              {entry.label}
-              <Show when={entry.count !== undefined && entry.count !== null}>
-                <span class={styles.count}>{entry.count}</span>
-              </Show>
+              <Title icon={entry.icon} note={entry.count}>
+                {entry.label}
+              </Title>
             </Link>
           )}
         </For>

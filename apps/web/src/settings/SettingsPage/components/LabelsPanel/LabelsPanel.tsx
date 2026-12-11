@@ -8,6 +8,7 @@ import { describePermissions } from '@/label/label.utils';
 import Link from '@/shared/router/Link';
 import { labelPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import { useLabelsPanel } from './LabelsPanel.hooks';
 import styles from './LabelsPanel.module.css';
 
@@ -63,9 +64,9 @@ export default function LabelsPanel() {
             <div class={styles.section}>
               <Show when={section.group || panel.hasGroups()}>
                 <div class={styles.heading}>
-                  <h2 class={styles.groupName}>
+                  <SectionTitle>
                     {section.group?.name ?? 'Sin grupo'}
-                  </h2>
+                  </SectionTitle>
                   <Show when={section.group}>
                     {(group) => (
                       <ActionMenu
@@ -135,7 +136,7 @@ export default function LabelsPanel() {
       </Show>
       <div class={styles.section}>
         <div class={styles.heading}>
-          <h2 class={styles.groupName}>Roles de etiqueta</h2>
+          <SectionTitle>Roles de etiqueta</SectionTitle>
           <Button icon={PlusIcon} onClick={panel.createRole}>
             Nuevo rol
           </Button>

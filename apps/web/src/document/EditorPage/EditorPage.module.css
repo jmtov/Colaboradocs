@@ -27,6 +27,30 @@
   letter-spacing: var(--tracking-tightest);
 }
 
+/* Los datos y la configuración del documento van arriba, a lo ancho del texto;
+   el índice lateral es solo del contenido. */
+.top {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 780px;
+  min-width: 0;
+}
+
+/* La línea que separa los datos del contenido, de un borde de la pantalla al otro (sale del contenedor, como la de los tabs). */
+.divider {
+  width: 100vw;
+  height: 0;
+  margin: var(--space-6) calc(50% - 50vw);
+  border: 0;
+  border-top: var(--border-w) solid var(--line);
+}
+
+/* Una sección: su título y lo suyo, con el mismo hueco que entre una caja y su nota. */
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
 /* Columna con el índice y la sección actual, y a su lado el documento (angosto, que se lee mejor). */
 .layout {
   display: grid;
@@ -46,23 +70,8 @@
 
 .content {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-2);
   min-width: 0;
-}
-
-/* Separa los datos del texto: más que las etiquetas y menos que un título de sección del documento. */
-.heading {
-  margin: 0;
-  padding-bottom: var(--space-2);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-tighter);
-  border-bottom: var(--border-w) solid var(--line);
-}
-
-/* El segundo, con más aire arriba para que se note el cambio. */
-.heading ~ .heading {
-  margin-top: var(--space-5);
 }
 
 .editing {
