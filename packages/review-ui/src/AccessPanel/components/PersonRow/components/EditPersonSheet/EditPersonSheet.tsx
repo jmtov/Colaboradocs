@@ -1,4 +1,7 @@
-import type { ManagedReviewer } from '@colaboradocs/review-core';
+import {
+  MAX_NAME_LENGTH,
+  type ManagedReviewer,
+} from '@colaboradocs/review-core';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import BottomSheet from '../../../../../BottomSheet/BottomSheet';
@@ -10,7 +13,7 @@ import styles from './EditPersonSheet.module.css';
 
 type Props = SheetLayerProps & { person: ManagedReviewer };
 
-/** Edita a una persona: hoy, su rol (p. ej., el municipio). */
+/** Edita a una persona: su nombre y su rol (p. ej., el municipio). */
 export default function EditPersonSheet(props: Props) {
   const sheet = useEditPersonSheet({
     person: () => props.person,
@@ -32,6 +35,15 @@ export default function EditPersonSheet(props: Props) {
           sheet.save();
         }}
       >
+        <label class={styles.label}>
+          Nombre
+          <input
+            class={styles.field}
+            value={sheet.name()}
+            maxLength={MAX_NAME_LENGTH}
+            onInput={(event) => sheet.updateName(event.currentTarget.value)}
+          />
+        </label>
         <label class={styles.label}>
           {sheet.roleLabel()}
           <input

@@ -131,6 +131,7 @@ export type NewReviewer = {
 
 /** Cambios sobre una persona; lo que no viene no se toca. */
 export type ReviewerPatch = {
+  name?: string;
   municipality?: string;
   isAdmin?: boolean;
 };

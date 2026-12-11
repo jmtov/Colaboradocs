@@ -162,6 +162,17 @@ export async function reactivateReviewer(
   ]);
 }
 
+export async function updateName(
+  db: D1Database,
+  id: string,
+  name: string,
+): Promise<void> {
+  await db
+    .prepare('UPDATE reviewers SET name = ? WHERE id = ?')
+    .bind(name, id)
+    .run();
+}
+
 export async function updateMunicipality(
   db: D1Database,
   id: string,

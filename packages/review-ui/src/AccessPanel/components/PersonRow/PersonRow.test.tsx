@@ -108,10 +108,13 @@ describe('PersonRow: Editar abre una hoja', () => {
     press(host, 'Editar');
     await wait();
     expect(dialog()?.textContent).toContain('Editar a Luis');
-    const field = dialog()?.querySelector('input');
-    if (!field) throw new Error('falta el campo');
+    const [nameField, field] = [...(dialog()?.querySelectorAll('input') ?? [])];
+    if (!nameField || !field) throw new Error('falta el campo');
+    expect(nameField.value).toBe('Luis');
     expect(field.value).toBe('La Ceja');
 
+    nameField.value = 'Luis Pérez';
+    nameField.dispatchEvent(new Event('input', { bubbles: true }));
     field.value = 'Rionegro';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     dialog()
@@ -122,6 +125,7 @@ describe('PersonRow: Editar abre una hoja', () => {
     const patch = calls.find((call) => call.method === 'PATCH');
     expect(patch?.url).toBe('/api/admin/reviewers/p1');
     expect(JSON.parse(patch?.body ?? '{}')).toEqual({
+      name: 'Luis Pérez',
       municipality: 'Rionegro',
     });
     await wait(700);

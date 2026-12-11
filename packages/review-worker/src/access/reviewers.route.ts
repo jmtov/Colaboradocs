@@ -24,6 +24,7 @@ import {
   updateAdmin,
   updateMaxDevices,
   updateMunicipality,
+  updateName,
 } from '@/access/access.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
@@ -101,10 +102,11 @@ export const reviewersRoute = new Hono<AppEnv>()
     const { person, locked } = await target(c);
     if (!person) return errorResponse(c, 'not_found');
     const body = await readJsonObject(c);
+    const hasName = body !== null && 'name' in body;
     const hasRole = body !== null && 'municipality' in body;
     const hasAdmin = body !== null && 'isAdmin' in body;
     const hasMax = body !== null && 'maxDevices' in body;
-    if (!hasRole && !hasAdmin && !hasMax) {
+    if (!hasName && !hasRole && !hasAdmin && !hasMax) {
       return errorResponse(c, 'invalid_request');
     }
     const maxDevices = body?.maxDevices;
@@ -118,6 +120,16 @@ export const reviewersRoute = new Hono<AppEnv>()
       )
     ) {
       return errorResponse(c, 'invalid_request');
+    }
+
+    const name = hasName ? cleanText(body?.name, MAX_NAME_LENGTH) : null;
+    if (hasName && !name) return errorResponse(c, 'invalid_request');
+    if (name && name !== person.name) {
+      // `name` es único en la tabla, también entre personas eliminadas (conservan el suyo).
+      const other = await findStoredReviewerByName(c.env.DB, name);
+      if (other && other.id !== person.id) {
+        return errorResponse(c, 'name_taken');
+      }
     }
 
     const municipality = hasRole
@@ -136,6 +148,9 @@ export const reviewersRoute = new Hono<AppEnv>()
       return errorResponse(c, 'forbidden');
     }
 
+    if (name && name !== person.name) {
+      await updateName(c.env.DB, person.id, name);
+    }
     if (municipality)
       await updateMunicipality(c.env.DB, person.id, municipality);
     if (hasMax && typeof maxDevices === 'number') {

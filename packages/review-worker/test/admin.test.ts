@@ -82,6 +82,42 @@ describe('máximo de dispositivos', () => {
   });
 });
 
+describe('cambiar el nombre', () => {
+  it('un admin renombra a cualquiera, también a sí mismo; no admite vacío ni repetido', async () => {
+    const root = await createReviewer('Raíz', {
+      isAdmin: true,
+      municipality: 'Rionegro',
+    });
+    const token = await tokenFor(root);
+    const luis = await addOk(token, {
+      name: 'Luis',
+      municipality: 'Guarne',
+      isAdmin: false,
+    });
+    const id = luis.reviewer.id;
+    expect((await patch(token, id, { name: '  Luis   Pérez ' })).status).toBe(
+      204,
+    );
+    expect((await patch(token, root.id, { name: 'Quique' })).status).toBe(204);
+    const names = (await list(token)).map((p) => p.name);
+    expect(names).toContain('Luis Pérez');
+    expect(names).toContain('Quique');
+    expect((await patch(token, id, { name: 'Quique' })).status).toBe(409);
+    expect((await patch(token, id, { name: 'Luis Pérez' })).status).toBe(204);
+    for (const bad of ['', '   ', 7, null, 'x'.repeat(81)]) {
+      expect((await patch(token, id, { name: bad })).status).toBe(400);
+    }
+  });
+
+  it('una persona sin ser admin no puede', async () => {
+    const root = await createReviewer('Raíz', { isAdmin: true });
+    const member = await createReviewer('Miembro');
+    const token = await tokenFor(member);
+    expect((await patch(token, root.id, { name: 'X' })).status).toBe(403);
+    expect((await patch(token, member.id, { name: 'X' })).status).toBe(403);
+  });
+});
+
 describe('acceso a la pantalla de accesos', () => {
   it('exige sesión y ser admin', async () => {
     const member = await createReviewer('Miembro');

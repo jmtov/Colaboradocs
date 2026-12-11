@@ -136,7 +136,9 @@ describe('manual UTCP: forma', () => {
       expect(url).not.toMatch(/reviewers|space|\/admin\/themes|files/);
       expect(url).not.toMatch(/decks\/.*publish/);
       if (url.includes('/admin/')) {
-        expect(url).toMatch(/\/draft$|\/publish$|\/images\/upload$|\/import-markdown$/);
+        expect(url).toMatch(
+          /\/draft$|\/publish$|\/images\/upload$|\/import-markdown$/,
+        );
         expect(['GET', 'PUT', 'POST']).toContain(method);
         if (url.endsWith('/publish')) expect(method).toBe('POST');
       }

@@ -12,25 +12,32 @@ type Options = {
 export function useEditPersonSheet(options: Options) {
   const review = useReview();
   const snackbar = useSnackbar();
+  const [name, setName] = createSignal(options.person().name);
   const [draft, setDraft] = createSignal(options.person().municipality ?? '');
   const [busy, setBusy] = createSignal(false);
 
   async function save() {
     const value = draft().trim();
-    if (!value || busy()) return;
+    const newName = name().trim().replace(/\s+/g, ' ');
+    if (!value || !newName || busy()) return;
     setBusy(true);
-    const result = await review.access.setRole(options.person().id, value);
+    const result = await review.access.update(options.person().id, {
+      name: newName,
+      municipality: value,
+    });
     setBusy(false);
     if (result.ok) options.close();
     else snackbar.error(result.message);
   }
 
   return {
+    name,
     draft,
     busy,
     roleLabel: () => review.role.label,
+    updateName: (value: string) => setName(value),
     updateDraft: (value: string) => setDraft(value),
-    canSave: () => !busy() && draft().trim() !== '',
+    canSave: () => !busy() && draft().trim() !== '' && name().trim() !== '',
     save: () => void save(),
   };
 }
