@@ -2,14 +2,30 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, type ReviewApi } from '../api/review.api';
 import { createLabelsStore } from './createLabelsStore';
 
-const UNA = { id: 'l1', name: 'Una', groupId: null };
+const UNA = { id: 'l1', name: 'Una', groupId: null, description: null };
 const GRUPO = { id: 'g1', name: 'Áreas' };
+const ROL = {
+  id: 'r1',
+  name: 'Responsable',
+  permissions: ['label:edit'] as const,
+};
 
 function fakeApi(overrides: Record<string, unknown> = {}) {
   return {
     fetchLabels: vi.fn(async () => [UNA]),
     fetchLabelGroups: vi.fn(async () => [GRUPO]),
-    postLabel: vi.fn(async () => ({ id: 'l2', name: 'Otra', groupId: null })),
+    fetchLabelRoles: vi.fn(async () => [ROL]),
+    postLabelRole: vi.fn(async () => ROL),
+    patchLabelRole: vi.fn(async () => ROL),
+    deleteLabelRole: vi.fn(async () => undefined),
+    putLabelAssignments: vi.fn(async () => []),
+    patchLabelDescription: vi.fn(async () => UNA),
+    postLabel: vi.fn(async () => ({
+      id: 'l2',
+      name: 'Otra',
+      groupId: null,
+      description: null,
+    })),
     patchLabel: vi.fn(async () => ({ ...UNA, name: 'Nueva' })),
     deleteLabel: vi.fn(async () => undefined),
     postLabelGroup: vi.fn(async () => GRUPO),
@@ -93,5 +109,75 @@ describe('createLabelsStore', () => {
       message: 'Ya hay un grupo con ese nombre.',
     });
     expect(store.labels()).toEqual([UNA]);
+  });
+
+  it('los roles se cargan con el catálogo; si fallan, las etiquetas se ven igual', async () => {
+    const ok = createLabelsStore(fakeApi() as unknown as ReviewApi, () => {});
+    await ok.load();
+    expect(ok.roles()).toEqual([ROL]);
+    const down = createLabelsStore(
+      fakeApi({
+        fetchLabelRoles: vi.fn(async () => {
+          throw new ApiRequestError('network', 0);
+        }),
+      }) as unknown as ReviewApi,
+      () => {},
+    );
+    await down.load();
+    expect(down.labels()).toEqual([UNA]);
+    expect(down.roles()).toEqual([]);
+  });
+
+  it('crear, cambiar y borrar un rol vuelve a pedir el catálogo y avisa', async () => {
+    const api = fakeApi();
+    const onChange = vi.fn();
+    const store = createLabelsStore(api as unknown as ReviewApi, onChange);
+    expect((await store.createRole('Apoyo', ['label:edit'])).ok).toBe(true);
+    expect(api.postLabelRole).toHaveBeenCalledWith('Apoyo', ['label:edit']);
+    expect((await store.updateRole('r1', { permissions: [] })).ok).toBe(true);
+    expect(api.patchLabelRole).toHaveBeenCalledWith('r1', { permissions: [] });
+    expect((await store.removeRole('r1')).ok).toBe(true);
+    expect(api.deleteLabelRole).toHaveBeenCalledWith('r1');
+    expect(api.fetchLabelRoles).toHaveBeenCalledTimes(3);
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it('un rol con nombre repetido o sin permiso explica el motivo', async () => {
+    const taken = createLabelsStore(
+      fakeApi({
+        postLabelRole: vi.fn(async () => {
+          throw new ApiRequestError('name_taken', 409);
+        }),
+      }) as unknown as ReviewApi,
+      () => {},
+    );
+    expect(await taken.createRole('Apoyo', [])).toEqual({
+      ok: false,
+      message: 'Ya hay un rol con ese nombre.',
+    });
+    const denied = createLabelsStore(
+      fakeApi({
+        patchLabelDescription: vi.fn(async () => {
+          throw new ApiRequestError('forbidden', 403);
+        }),
+      }) as unknown as ReviewApi,
+      () => {},
+    );
+    expect(await denied.saveDescription('l1', 'x')).toEqual({
+      ok: false,
+      message: 'No tienes permiso para hacer eso.',
+    });
+  });
+
+  it('guardar la descripción vuelve a pedir el catálogo; guardar responsables no lo toca', async () => {
+    const api = fakeApi();
+    const store = createLabelsStore(api as unknown as ReviewApi, () => {});
+    expect((await store.saveDescription('l1', 'Texto')).ok).toBe(true);
+    expect(api.patchLabelDescription).toHaveBeenCalledWith('l1', 'Texto');
+    expect(api.fetchLabels).toHaveBeenCalledTimes(1);
+    const assignments = [{ roleId: 'r1', personId: 'p1' }];
+    expect((await store.saveAssignments('l1', assignments)).ok).toBe(true);
+    expect(api.putLabelAssignments).toHaveBeenCalledWith('l1', assignments);
+    expect(api.fetchLabels).toHaveBeenCalledTimes(1);
   });
 });

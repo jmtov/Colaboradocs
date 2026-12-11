@@ -1,0 +1,191 @@
+import type {
+  LabelAssignment,
+  LabelPermission,
+  LabelRole,
+} from '@colaboradocs/review-core';
+
+type RoleRow = { id: string; name: string };
+type PermissionRow = { role_id: string; permission: LabelPermission };
+
+/** Los roles de etiqueta con sus permisos, por nombre. */
+export async function listLabelRoles(db: D1Database): Promise<LabelRole[]> {
+  const [roles, permissions] = await Promise.all([
+    db
+      .prepare('SELECT id, name FROM label_roles ORDER BY name COLLATE NOCASE')
+      .all<RoleRow>(),
+    db
+      .prepare('SELECT role_id, permission FROM label_role_permissions')
+      .all<PermissionRow>(),
+  ]);
+  return roles.results.map((role) => ({
+    ...role,
+    permissions: permissions.results
+      .filter((row) => row.role_id === role.id)
+      .map((row) => row.permission),
+  }));
+}
+
+export async function findLabelRole(
+  db: D1Database,
+  id: string,
+): Promise<LabelRole | null> {
+  const roles = await listLabelRoles(db);
+  return roles.find((role) => role.id === id) ?? null;
+}
+
+/** Los ids de `ids` que no existen en el catálogo de roles (vacío si todos existen). */
+export async function missingLabelRoleIds(
+  db: D1Database,
+  ids: string[],
+): Promise<string[]> {
+  const known = new Set((await listLabelRoles(db)).map((role) => role.id));
+  return ids.filter((id) => !known.has(id));
+}
+
+function permissionStatements(
+  db: D1Database,
+  role: LabelRole,
+): D1PreparedStatement[] {
+  return role.permissions.map((permission) =>
+    db
+      .prepare(
+        'INSERT INTO label_role_permissions (role_id, permission) VALUES (?, ?)',
+      )
+      .bind(role.id, permission),
+  );
+}
+
+export async function insertLabelRole(
+  db: D1Database,
+  role: LabelRole,
+  nowIso: string,
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        'INSERT INTO label_roles (id, name, created_at) VALUES (?, ?, ?)',
+      )
+      .bind(role.id, role.name, nowIso),
+    ...permissionStatements(db, role),
+  ]);
+}
+
+/** Guarda el rol ya cambiado: nombre y la lista completa de permisos. Una sola transacción. */
+export async function updateLabelRole(
+  db: D1Database,
+  role: LabelRole,
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare('UPDATE label_roles SET name = ? WHERE id = ?')
+      .bind(role.name, role.id),
+    db
+      .prepare('DELETE FROM label_role_permissions WHERE role_id = ?')
+      .bind(role.id),
+    ...permissionStatements(db, role),
+  ]);
+}
+
+/** Borra el rol y lo suelta de todas las etiquetas que lo usaban (las personas y las etiquetas siguen). Una sola transacción. */
+export async function deleteLabelRole(
+  db: D1Database,
+  id: string,
+): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM label_assignments WHERE role_id = ?').bind(id),
+    db.prepare('DELETE FROM label_role_permissions WHERE role_id = ?').bind(id),
+    db.prepare('DELETE FROM label_roles WHERE id = ?').bind(id),
+  ]);
+}
+
+type AssignmentRow = {
+  role_id: string;
+  person_id: string;
+  person_name: string;
+  avatar_at: string | null;
+};
+
+/**
+ * Quién tiene qué rol en una etiqueta, por rol y nombre. Las personas revocadas no salen: ya no pueden
+ * entrar, y su asignación no cuenta (sigue guardada por si se les devuelve el acceso).
+ */
+export async function listLabelAssignments(
+  db: D1Database,
+  labelId: string,
+): Promise<LabelAssignment[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT a.role_id, a.person_id, r.name AS person_name, av.updated_at AS avatar_at
+       FROM label_assignments a
+       JOIN reviewers r ON r.id = a.person_id AND r.revoked_at IS NULL
+       JOIN label_roles lr ON lr.id = a.role_id
+       LEFT JOIN avatars av ON av.reviewer_id = a.person_id
+       WHERE a.label_id = ?
+       ORDER BY lr.name COLLATE NOCASE, r.name COLLATE NOCASE`,
+    )
+    .bind(labelId)
+    .all<AssignmentRow>();
+  return results.map((row) => ({
+    roleId: row.role_id,
+    person: {
+      id: row.person_id,
+      name: row.person_name,
+      avatarAt: row.avatar_at,
+    },
+  }));
+}
+
+/** Deja a la etiqueta con exactamente esas asignaciones (la lista vacía las quita todas). Una sola transacción. */
+export async function setLabelAssignments(
+  db: D1Database,
+  labelId: string,
+  assignments: { roleId: string; personId: string }[],
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare('DELETE FROM label_assignments WHERE label_id = ?')
+      .bind(labelId),
+    ...assignments.map((assignment) =>
+      db
+        .prepare(
+          'INSERT INTO label_assignments (label_id, role_id, person_id) VALUES (?, ?, ?)',
+        )
+        .bind(labelId, assignment.roleId, assignment.personId),
+    ),
+  ]);
+}
+
+/** Los permisos que los roles de la persona le dan en esa etiqueta (vacío si no tiene ninguno). */
+export async function labelPermissionsFor(
+  db: D1Database,
+  labelId: string,
+  personId: string,
+): Promise<LabelPermission[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT p.permission
+       FROM label_assignments a
+       JOIN label_role_permissions p ON p.role_id = a.role_id
+       WHERE a.label_id = ? AND a.person_id = ?`,
+    )
+    .bind(labelId, personId)
+    .all<{ permission: LabelPermission }>();
+  return results.map((row) => row.permission);
+}
+
+/** ¿Cada id es una persona activa y no un agente? Devuelve los que no. */
+export async function invalidAssigneeIds(
+  db: D1Database,
+  ids: string[],
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM reviewers
+       WHERE revoked_at IS NULL AND is_agent = 0 AND id IN (${ids.map(() => '?').join(',')})`,
+    )
+    .bind(...ids)
+    .all<{ id: string }>();
+  const valid = new Set(results.map((row) => row.id));
+  return ids.filter((id) => !valid.has(id));
+}

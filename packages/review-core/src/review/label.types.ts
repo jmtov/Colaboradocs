@@ -4,9 +4,10 @@ export type Label = {
   name: string;
 };
 
-/** Una etiqueta del catálogo: además, el grupo al que pertenece (`null` si no tiene). */
+/** Una etiqueta del catálogo: además, el grupo al que pertenece y su descripción (`null` si no tiene). */
 export type CatalogLabel = Label & {
   groupId: string | null;
+  description: string | null;
 };
 
 /** Un grupo de etiquetas: ordena el selector y los filtros, y permite filtrar por un grupo entero. */
@@ -17,3 +18,26 @@ export type LabelGroup = {
 
 /** Lo que se puede etiquetar. */
 export type LabelledKind = 'task' | 'document' | 'deck';
+
+/** Un permiso que un rol de etiqueta da dentro de esa etiqueta (ver `LABEL_PERMISSIONS`). */
+export type LabelPermission = 'label:edit' | 'label:assign';
+
+/** Un rol de etiqueta (responsable, apoyo…) con los permisos que da dentro de la etiqueta. */
+export type LabelRole = {
+  id: string;
+  name: string;
+  permissions: LabelPermission[];
+};
+
+/** Quién tiene un rol en una etiqueta. `avatarAt` es la versión de su imagen de perfil (sin ella, no tiene). */
+export type LabelAssignment = {
+  roleId: string;
+  person: { id: string; name: string; avatarAt: string | null };
+};
+
+/** Una etiqueta con sus asignaciones y lo que quien pregunta puede hacer en ella. */
+export type LabelDetail = CatalogLabel & {
+  assignments: LabelAssignment[];
+  canEdit: boolean;
+  canAssign: boolean;
+};

@@ -1,6 +1,7 @@
 export * from './access/access.constants';
 export * from './access/access.utils';
 export * from './access/author.permissions.utils';
+export * from './access/label.permissions.utils';
 export * from './access/permissions.utils';
 export * from './access/pin.utils';
 export * from './access/reviewers.utils';
@@ -15,6 +16,7 @@ export * from './review/blocks.utils';
 export * from './review/label.constants';
 export * from './review/label.types';
 export * from './review/label.utils';
+export * from './review/label-role.utils';
 export * from './review/mentions.utils';
 export * from './review/review.constants';
 export * from './review/review.types';

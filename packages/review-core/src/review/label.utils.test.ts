@@ -141,7 +141,7 @@ describe('groupLabels', () => {
     { id: 'c', name: 'C', groupId: 'g1' },
     { id: 'd', name: 'D', groupId: 'g1' },
     { id: 'e', name: 'E', groupId: 'borrado' },
-  ];
+  ].map((label) => ({ ...label, description: null }));
 
   it('un grupo con sus etiquetas, en el orden de los grupos; sin las vacías', () => {
     const sections = groupLabels(labels, groups);

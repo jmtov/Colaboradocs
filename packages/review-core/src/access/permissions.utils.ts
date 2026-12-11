@@ -1,8 +1,13 @@
+import { LABEL_PERMISSIONS } from '../review/label.constants';
 import type { Reviewer } from '../review/review.types';
 
 /**
  * Las acciones del sistema. Un nivel de acceso (rol) es un conjunto de ellas.
- * `labels:admin` es crear, renombrar y borrar las etiquetas (de tareas, documentos y presentaciones).
+ * `labels:admin` es crear, renombrar y borrar las etiquetas (de tareas, documentos y presentaciones), sus grupos
+ * y los roles de etiqueta. `label:edit` y `label:assign` son por etiqueta: cambiar su descripción y cambiar
+ * quién tiene qué rol en ella (`LABEL_PERMISSIONS`, el catálogo que puede llevar un rol de etiqueta).
+ * Globalmente solo los tiene el admin; una persona los recibe en una etiqueta por un rol de etiqueta
+ * (ver `canOnLabel`).
  * `documents:create` es crear documentos propios: guardar y descartar sus borradores y publicar uno
  * suyo **nuevo** (las rutas lo acotan por autor; ver `author.permissions.utils.ts`).
  * `documents:read`, `decks:read` y `tasks:own` no las exigen las rutas (basta el PIN);
@@ -22,6 +27,7 @@ export const PERMISSIONS = [
   'tasks:own',
   'tasks:assign',
   'labels:admin',
+  ...LABEL_PERMISSIONS,
   'access:admin',
   'space:admin',
 ] as const;
@@ -148,7 +154,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
   { methods: '*', pattern: /\/admin\/space$/, permission: 'space:admin' },
   {
     methods: '*',
-    pattern: /\/admin\/(labels|label-groups)(\/[^/]+)?$/,
+    pattern: /\/admin\/(labels|label-groups|label-roles)(\/[^/]+)?$/,
     permission: 'labels:admin',
   },
 ];

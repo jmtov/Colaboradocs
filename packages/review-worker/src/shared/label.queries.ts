@@ -5,19 +5,25 @@ import type {
   LabelledKind,
 } from '@colaboradocs/review-core';
 
-type CatalogRow = { id: string; name: string; group_id: string | null };
+type CatalogRow = {
+  id: string;
+  name: string;
+  group_id: string | null;
+  description: string | null;
+};
 
 const toCatalogLabel = (row: CatalogRow): CatalogLabel => ({
   id: row.id,
   name: row.name,
   groupId: row.group_id,
+  description: row.description,
 });
 
 /** Las etiquetas, por nombre. */
 export async function listLabels(db: D1Database): Promise<CatalogLabel[]> {
   const { results } = await db
     .prepare(
-      'SELECT id, name, group_id FROM labels ORDER BY name COLLATE NOCASE',
+      'SELECT id, name, group_id, description FROM labels ORDER BY name COLLATE NOCASE',
     )
     .all<CatalogRow>();
   return results.map(toCatalogLabel);
@@ -28,7 +34,7 @@ export async function findLabel(
   id: string,
 ): Promise<CatalogLabel | null> {
   const row = await db
-    .prepare('SELECT id, name, group_id FROM labels WHERE id = ?')
+    .prepare('SELECT id, name, group_id, description FROM labels WHERE id = ?')
     .bind(id)
     .first<CatalogRow>();
   return row ? toCatalogLabel(row) : null;
@@ -67,6 +73,18 @@ export async function insertLabel(
       'INSERT INTO labels (id, name, group_id, created_at) VALUES (?, ?, ?, ?)',
     )
     .bind(label.id, label.name, label.groupId, nowIso)
+    .run();
+}
+
+/** Cambia la descripción de la etiqueta (`null` la quita). */
+export async function setLabelDescription(
+  db: D1Database,
+  id: string,
+  description: string | null,
+): Promise<void> {
+  await db
+    .prepare('UPDATE labels SET description = ? WHERE id = ?')
+    .bind(description, id)
     .run();
 }
 
@@ -132,10 +150,11 @@ export async function deleteLabelGroup(
   ]);
 }
 
-/** Borra la etiqueta y la suelta de todo lo que la llevaba (que sigue existiendo, sin ella). Una sola transacción. */
+/** Borra la etiqueta, suelta lo que la llevaba (que sigue existiendo, sin ella) y sus asignaciones. Una sola transacción. */
 export async function deleteLabel(db: D1Database, id: string): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM item_labels WHERE label_id = ?').bind(id),
+    db.prepare('DELETE FROM label_assignments WHERE label_id = ?').bind(id),
     db.prepare('DELETE FROM labels WHERE id = ?').bind(id),
   ]);
 }

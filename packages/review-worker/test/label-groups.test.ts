@@ -125,6 +125,7 @@ describe('grupos de etiquetas', () => {
       id: label.id,
       name: 'Salud pública',
       groupId: dos.id,
+      description: null,
     });
     const freed = await send(adminToken, 'PATCH', `/admin/labels/${label.id}`, {
       groupId: null,

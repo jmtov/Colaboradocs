@@ -1,9 +1,15 @@
 import {
   type CatalogLabel,
+  canOnLabel,
+  type LabelDetail,
   type LabelGroup,
+  type LabelRole,
   sameLabelName,
+  validateAssignmentsInput,
+  validateLabelDescriptionInput,
   validateLabelGroupInput,
   validateLabelInput,
+  validateLabelRoleInput,
 } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
@@ -19,8 +25,21 @@ import {
   listLabelGroups,
   listLabels,
   renameLabelGroup,
+  setLabelDescription,
   updateLabel,
 } from '@/shared/label.queries';
+import {
+  deleteLabelRole,
+  findLabelRole,
+  insertLabelRole,
+  invalidAssigneeIds,
+  labelPermissionsFor,
+  listLabelAssignments,
+  listLabelRoles,
+  missingLabelRoleIds,
+  setLabelAssignments,
+  updateLabelRole,
+} from '@/shared/label-role.queries';
 
 /** ¿Hay otra etiqueta con ese nombre (sin distinguir mayúsculas ni acentos)? `exceptId` es la que se renombra. */
 async function nameTaken(
@@ -46,14 +65,89 @@ async function groupNameTaken(
   );
 }
 
+/** ¿Hay otro rol de etiqueta con ese nombre (sin distinguir mayúsculas ni acentos)? `exceptId` es el que se renombra. */
+async function roleNameTaken(
+  db: D1Database,
+  name: string,
+  exceptId?: string,
+): Promise<boolean> {
+  const roles = await listLabelRoles(db);
+  return roles.some(
+    (role) => role.id !== exceptId && sameLabelName(role.name, name),
+  );
+}
+
 /**
- * El catálogo de etiquetas y sus grupos, el mismo para tareas, documentos y presentaciones. Verlo es de
- * todas las personas (`GET /labels`, `GET /label-groups`); crear, renombrar, agrupar y borrar es
- * `/admin/*`: el guard y el permiso (`labels:admin`) los pone `index.ts` con la tabla de `review-core`.
+ * El catálogo de etiquetas, sus grupos y los roles de etiqueta, el mismo para tareas, documentos y
+ * presentaciones. Verlo es de todas las personas (`GET /labels`, `/labels/:id`, `/label-groups`,
+ * `/label-roles`); crear, renombrar, agrupar y borrar etiquetas, grupos y roles es `/admin/*`: el guard y el
+ * permiso (`labels:admin`) los pone `index.ts` con la tabla de `review-core`. Lo que se hace **dentro de una
+ * etiqueta** (su descripción y quién tiene qué rol) lo decide `canOnLabel`: un admin, o quien tenga en esa
+ * etiqueta un rol con el permiso.
  */
 export const labelsRoute = new Hono<AppEnv>()
   .get('/labels', requireReviewer, async (c) =>
     c.json(await listLabels(c.env.DB)),
+  )
+
+  .get('/labels/:id', requireReviewer, async (c) => {
+    const label = await findLabel(c.env.DB, c.req.param('id'));
+    if (!label) return errorResponse(c, 'not_found');
+    const viewer = c.get('reviewer');
+    const held = await labelPermissionsFor(c.env.DB, label.id, viewer.id);
+    const detail: LabelDetail = {
+      ...label,
+      assignments: await listLabelAssignments(c.env.DB, label.id),
+      canEdit: canOnLabel(viewer, 'label:edit', held),
+      canAssign: canOnLabel(viewer, 'label:assign', held),
+    };
+    return c.json(detail);
+  })
+
+  .patch('/labels/:id', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    const label = await findLabel(c.env.DB, id);
+    if (!label) return errorResponse(c, 'not_found');
+    const held = await labelPermissionsFor(c.env.DB, id, c.get('reviewer').id);
+    if (!canOnLabel(c.get('reviewer'), 'label:edit', held)) {
+      return errorResponse(c, 'forbidden');
+    }
+    const checked = validateLabelDescriptionInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    await setLabelDescription(c.env.DB, id, checked.value.description);
+    return c.json({
+      ...label,
+      description: checked.value.description,
+    } satisfies CatalogLabel);
+  })
+
+  // La lista completa de quién tiene qué rol en la etiqueta; vacía las quita todas.
+  .put('/labels/:id/assignments', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await findLabel(c.env.DB, id))) return errorResponse(c, 'not_found');
+    const held = await labelPermissionsFor(c.env.DB, id, c.get('reviewer').id);
+    if (!canOnLabel(c.get('reviewer'), 'label:assign', held)) {
+      return errorResponse(c, 'forbidden');
+    }
+    const checked = validateAssignmentsInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { assignments } = checked.value;
+    const roleIds = [...new Set(assignments.map((item) => item.roleId))];
+    if ((await missingLabelRoleIds(c.env.DB, roleIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', ['Algún rol no existe.']);
+    }
+    const personIds = [...new Set(assignments.map((item) => item.personId))];
+    if ((await invalidAssigneeIds(c.env.DB, personIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna persona no existe, está revocada o es un agente.',
+      ]);
+    }
+    await setLabelAssignments(c.env.DB, id, assignments);
+    return c.json(await listLabelAssignments(c.env.DB, id));
+  })
+
+  .get('/label-roles', requireReviewer, async (c) =>
+    c.json(await listLabelRoles(c.env.DB)),
   )
 
   .get('/label-groups', requireReviewer, async (c) =>
@@ -69,7 +163,12 @@ export const labelsRoute = new Hono<AppEnv>()
     if (groupId !== null && !(await findLabelGroup(c.env.DB, groupId))) {
       return errorResponse(c, 'invalid_request', ['El grupo no existe.']);
     }
-    const label: CatalogLabel = { id: crypto.randomUUID(), name, groupId };
+    const label: CatalogLabel = {
+      id: crypto.randomUUID(),
+      name,
+      groupId,
+      description: null,
+    };
     await insertLabel(c.env.DB, label, new Date().toISOString());
     return c.json(label, 201);
   })
@@ -87,7 +186,12 @@ export const labelsRoute = new Hono<AppEnv>()
     if (groupId !== null && !(await findLabelGroup(c.env.DB, groupId))) {
       return errorResponse(c, 'invalid_request', ['El grupo no existe.']);
     }
-    const label: CatalogLabel = { id, name, groupId };
+    const label: CatalogLabel = {
+      id,
+      name,
+      groupId,
+      description: current.description,
+    };
     await updateLabel(c.env.DB, label);
     return c.json(label);
   })
@@ -134,5 +238,44 @@ export const labelsRoute = new Hono<AppEnv>()
       return errorResponse(c, 'not_found');
     }
     await deleteLabelGroup(c.env.DB, id);
+    return c.body(null, 204);
+  })
+
+  .post('/admin/label-roles', async (c) => {
+    const checked = validateLabelRoleInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { name, permissions = [] } = checked.value;
+    if (name === undefined) return errorResponse(c, 'invalid_request');
+    if (await roleNameTaken(c.env.DB, name)) {
+      return errorResponse(c, 'name_taken');
+    }
+    const role: LabelRole = { id: crypto.randomUUID(), name, permissions };
+    await insertLabelRole(c.env.DB, role, new Date().toISOString());
+    return c.json(role, 201);
+  })
+
+  .patch('/admin/label-roles/:id', async (c) => {
+    const id = c.req.param('id');
+    const current = await findLabelRole(c.env.DB, id);
+    if (!current) return errorResponse(c, 'not_found');
+    const checked = validateLabelRoleInput(await readJsonObject(c), false);
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { name = current.name, permissions = current.permissions } =
+      checked.value;
+    if (await roleNameTaken(c.env.DB, name, id)) {
+      return errorResponse(c, 'name_taken');
+    }
+    const role: LabelRole = { id, name, permissions };
+    await updateLabelRole(c.env.DB, role);
+    return c.json(role);
+  })
+
+  // Borrar un rol en uso lo suelta de todas las etiquetas: las personas y las etiquetas siguen.
+  .delete('/admin/label-roles/:id', async (c) => {
+    const id = c.req.param('id');
+    if (!(await findLabelRole(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    await deleteLabelRole(c.env.DB, id);
     return c.body(null, 204);
   });

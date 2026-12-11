@@ -125,14 +125,28 @@ export function describeDraftError(error: unknown): {
 /** Mensaje para mostrar cuando falla un cambio al catálogo de etiquetas o de grupos (`what` dice cuál). */
 export function describeLabelError(
   error: unknown,
-  what: 'etiqueta' | 'grupo',
+  what: 'etiqueta' | 'grupo' | 'rol',
 ): string {
+  const article = {
+    etiqueta: 'una etiqueta',
+    grupo: 'un grupo',
+    rol: 'un rol',
+  };
+  const subject = {
+    etiqueta: 'Esa etiqueta',
+    grupo: 'Ese grupo',
+    rol: 'Ese rol',
+  };
   if (error instanceof ApiRequestError) {
     if (error.code === 'name_taken') {
-      return `Ya hay ${what === 'grupo' ? 'un grupo' : 'una etiqueta'} con ese nombre.`;
+      return `Ya hay ${article[what]} con ese nombre.`;
     }
     if (error.code === 'not_found') {
-      return `${what === 'grupo' ? 'Ese grupo' : 'Esa etiqueta'} ya no existe. Se actualizó la lista.`;
+      return `${subject[what]} ya no existe. Se actualizó la lista.`;
+    }
+    if (error.code === 'forbidden') return 'No tienes permiso para hacer eso.';
+    if (error.code === 'invalid_request' && error.details[0]) {
+      return error.details[0];
     }
   }
   return describeTaskError(error);

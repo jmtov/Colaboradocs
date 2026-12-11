@@ -18,7 +18,11 @@ import type {
   DraftPublish,
   IssuedPin,
   Label,
+  LabelAssignment,
+  LabelDetail,
   LabelGroup,
+  LabelPermission,
+  LabelRole,
   LoginResponse,
   ManagedReviewer,
   MyDevices,
@@ -338,6 +342,66 @@ export function createReviewApi(options: ApiOptions) {
     },
     async deleteLabel(id: string): Promise<void> {
       await request(`/labels/${id}`, { method: 'DELETE' }, '/admin');
+    },
+    /** Una etiqueta con su descripción, quién tiene qué rol y lo que quien pregunta puede hacer en ella. */
+    async fetchLabel(id: string): Promise<LabelDetail> {
+      const response = await request('', {}, `/labels/${id}`);
+      return (await response.json()) as LabelDetail;
+    },
+    /** Cambia la descripción (`null` la quita): admins, o quien tenga un rol con `label:edit` en la etiqueta. */
+    async patchLabelDescription(
+      id: string,
+      description: string | null,
+    ): Promise<CatalogLabel> {
+      const response = await request(
+        '',
+        { method: 'PATCH', body: JSON.stringify({ description }) },
+        `/labels/${id}`,
+      );
+      return (await response.json()) as CatalogLabel;
+    },
+    /** Pone la lista completa de quién tiene qué rol (vacía las quita): admins, o quien tenga `label:assign` ahí. */
+    async putLabelAssignments(
+      id: string,
+      assignments: { roleId: string; personId: string }[],
+    ): Promise<LabelAssignment[]> {
+      const response = await request(
+        '/assignments',
+        { method: 'PUT', body: JSON.stringify({ assignments }) },
+        `/labels/${id}`,
+      );
+      return (await response.json()) as LabelAssignment[];
+    },
+    /** Los roles de etiqueta con los permisos que dan. */
+    async fetchLabelRoles(): Promise<LabelRole[]> {
+      const response = await request('', {}, '/label-roles');
+      return (await response.json()) as LabelRole[];
+    },
+    // Crear, cambiar y borrar roles de etiqueta es de admins.
+    async postLabelRole(
+      name: string,
+      permissions: LabelPermission[],
+    ): Promise<LabelRole> {
+      const response = await request(
+        '/label-roles',
+        { method: 'POST', body: JSON.stringify({ name, permissions }) },
+        '/admin',
+      );
+      return (await response.json()) as LabelRole;
+    },
+    async patchLabelRole(
+      id: string,
+      change: { name?: string; permissions?: LabelPermission[] },
+    ): Promise<LabelRole> {
+      const response = await request(
+        `/label-roles/${id}`,
+        { method: 'PATCH', body: JSON.stringify(change) },
+        '/admin',
+      );
+      return (await response.json()) as LabelRole;
+    },
+    async deleteLabelRole(id: string): Promise<void> {
+      await request(`/label-roles/${id}`, { method: 'DELETE' }, '/admin');
     },
     async postLabelGroup(name: string): Promise<LabelGroup> {
       const response = await request(

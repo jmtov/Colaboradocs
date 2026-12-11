@@ -55,7 +55,7 @@ export function taskTools(api: string): ToolEntry[] {
     tool(
       'list_labels',
       'tasks:own',
-      'Etiquetas del espacio: las mismas sirven a tareas, documentos y presentaciones. Solo los admins las crean y renombran; el agente elige entre ellas.',
+      'Etiquetas del espacio, cada una con su `description` (de qué trata; null si no tiene): las mismas sirven a tareas, documentos y presentaciones. Solo los admins las crean y renombran; el agente elige entre ellas.',
       ['tareas'],
       {
         inputs: inputs({}),
