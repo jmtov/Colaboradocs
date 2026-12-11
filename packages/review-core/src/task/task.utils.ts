@@ -3,7 +3,10 @@ import { labelIdsFrom } from '../review/label.utils';
 import { isIsoDate } from '../shared/date.utils';
 import { parseDescription } from './description.utils';
 import {
+  MAX_BLOCKED_REASON_LENGTH,
   MAX_TASK_BATCH,
+  MAX_TASK_COMMENT_LENGTH,
+  MAX_TASK_ORDER,
   MAX_TASK_TITLE_LENGTH,
   TASK_STATUSES,
 } from './task.constants';
@@ -128,6 +131,61 @@ export function validateNewTask(input: unknown): TaskValidation<NewTask> {
   };
 }
 
+const TASK_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+
+/** Reordenar la lista de tareas de una etiqueta: la etiqueta y los ids de sus tareas, en el orden pedido. */
+export type TaskOrder = { labelId: string; taskIds: string[] };
+
+/** Valida el cuerpo de reordenar: `{ labelId, taskIds }`, sin ids repetidos. */
+export function validateTaskOrder(input: unknown): TaskValidation<TaskOrder> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return { ok: false, errors: ['Falta la etiqueta y las tareas.'] };
+  }
+  const raw = input as Record<string, unknown>;
+  const errors: string[] = [];
+  if (typeof raw.labelId !== 'string' || !TASK_ID_PATTERN.test(raw.labelId)) {
+    errors.push('«labelId» no es válido.');
+  }
+  const ids = raw.taskIds;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    errors.push('«taskIds» tiene que ser una lista con tareas.');
+  } else if (ids.length > MAX_TASK_ORDER) {
+    errors.push(`Se pueden ordenar hasta ${MAX_TASK_ORDER} tareas a la vez.`);
+  } else if (
+    !ids.every((id) => typeof id === 'string' && TASK_ID_PATTERN.test(id))
+  ) {
+    errors.push('«taskIds» trae un id que no es válido.');
+  } else if (new Set(ids).size !== ids.length) {
+    errors.push('«taskIds» trae una tarea repetida.');
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { labelId: raw.labelId as string, taskIds: ids as string[] },
+  };
+}
+
+/** Valida el cuerpo de comentar una tarea: `{ text }`, con texto y sin pasarse del largo. */
+export function validateTaskComment(
+  input: unknown,
+): TaskValidation<{ text: string }> {
+  const raw =
+    typeof input === 'object' && input !== null && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : {};
+  if (typeof raw.text !== 'string' || !raw.text.trim()) {
+    return { ok: false, errors: ['Falta el texto del comentario.'] };
+  }
+  const text = raw.text.trim();
+  if (text.length > MAX_TASK_COMMENT_LENGTH) {
+    return {
+      ok: false,
+      errors: [`El comentario pasa de ${MAX_TASK_COMMENT_LENGTH} caracteres.`],
+    };
+  }
+  return { ok: true, value: { text } };
+}
+
 /** Valida un lote: `{ tasks: [...] }`. Todo o nada: un error en una tarea rechaza el lote, y cada error dice cuál. */
 export function validateNewTasks(input: unknown): TaskValidation<NewTask[]> {
   const list =
@@ -197,6 +255,19 @@ export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
     if (raw.dueDate === null) patch.dueDate = null;
     else if (isIsoDate(raw.dueDate)) patch.dueDate = raw.dueDate;
     else errors.push('La fecha tiene que ser AAAA-MM-DD.');
+  }
+  if (raw.blockedReason !== undefined) {
+    if (raw.blockedReason === null) patch.blockedReason = null;
+    else if (typeof raw.blockedReason !== 'string') {
+      errors.push('«blockedReason» tiene que ser texto.');
+    } else if (raw.blockedReason.trim().length > MAX_BLOCKED_REASON_LENGTH) {
+      errors.push(
+        `El motivo del bloqueo pasa de ${MAX_BLOCKED_REASON_LENGTH} caracteres.`,
+      );
+    } else {
+      // Un motivo vacío quita el bloqueo.
+      patch.blockedReason = raw.blockedReason.trim() || null;
+    }
   }
   if (raw.assigneeId !== undefined) {
     if (raw.assigneeId === null) {

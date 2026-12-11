@@ -18,6 +18,7 @@ export * from './review/label.types';
 export * from './review/label.utils';
 export * from './review/label-role.utils';
 export * from './review/mentions.utils';
+export * from './review/pin.types';
 export * from './review/review.constants';
 export * from './review/review.types';
 export * from './review/threads.utils';

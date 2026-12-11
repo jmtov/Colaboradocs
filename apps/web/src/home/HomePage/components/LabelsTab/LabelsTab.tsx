@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
+import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import CardGrid from '../CardGrid/CardGrid';
 import GridMessage from '../GridMessage/GridMessage';
 import LabelCard from '../LabelCard/LabelCard';
@@ -25,6 +25,7 @@ export default function LabelsTab() {
             <CollapsibleSection
               id={`labels-${section.id}`}
               title={section.title}
+              inset
               class={styles.group}
             >
               <CardGrid>

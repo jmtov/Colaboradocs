@@ -5,6 +5,12 @@ import {
   MenuItem,
   MenuPanel,
 } from '@colaboradocs/review-ui';
+import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
+import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
+import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
+import ArrowUpDownIcon from 'lucide-solid/icons/arrow-up-down';
+import ArrowUpToLineIcon from 'lucide-solid/icons/arrow-up-to-line';
+import BanIcon from 'lucide-solid/icons/ban';
 import ChevronLeftIcon from 'lucide-solid/icons/chevron-left';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -17,6 +23,7 @@ import {
   TASK_STATUS_LABELS,
   TASK_STATUS_TONES,
 } from '@/task/task.constants';
+import type { PriorityMove } from '@/task/task.order.utils';
 import { useTaskMenu } from './TaskMenu.hooks';
 
 type Props = {
@@ -30,10 +37,20 @@ type Props = {
   onAssignMe?: () => void;
   /** Sin esto no hay «Reasignar». */
   onReassign?: () => void;
+  /** Sin esto no hay «Marcar bloqueada» (o «Cambiar el bloqueo», si ya lo está). */
+  onBlock?: () => void;
+  /** Si la tarea está bloqueada: cambia el texto de la acción. */
+  blocked?: boolean;
   /** El estado de la tarea, para ofrecer el paso siguiente (por hacer ⇄ en curso). */
   status?: TaskStatus;
   /** Sin esto no hay cambio de estado en el menú (la marca de hecha va aparte, en la fila). */
   onSetStatus?: (status: TaskStatus) => void;
+  /** Con esto el menú tiene la sección «Prioridad»; `up` y `down` dicen si queda lugar para subir o bajar. */
+  priority?: {
+    up: boolean;
+    down: boolean;
+    onMove: (move: PriorityMove) => void;
+  };
 };
 
 const STATUS_ORDER: TaskStatus[] = ['todo', 'doing', 'done'];
@@ -77,7 +94,42 @@ export default function TaskMenu(props: Props) {
             )}
           </For>
         </Show>
-        <Show when={!menu.choosingStatus()}>
+        <Show when={menu.choosingPriority() && props.priority}>
+          {(priority) => (
+            <>
+              <MenuItem
+                icon={ChevronLeftIcon}
+                label="Prioridad"
+                onClick={menu.closePriority}
+              />
+              <MenuItem
+                icon={ArrowUpToLineIcon}
+                label="Llevar al principio"
+                disabled={!priority().up}
+                onClick={() => menu.move('top')}
+              />
+              <MenuItem
+                icon={ArrowUpIcon}
+                label="Subir de prioridad"
+                disabled={!priority().up}
+                onClick={() => menu.move('up')}
+              />
+              <MenuItem
+                icon={ArrowDownIcon}
+                label="Bajar de prioridad"
+                disabled={!priority().down}
+                onClick={() => menu.move('down')}
+              />
+              <MenuItem
+                icon={ArrowDownToLineIcon}
+                label="Llevar al final"
+                disabled={!priority().down}
+                onClick={() => menu.move('bottom')}
+              />
+            </>
+          )}
+        </Show>
+        <Show when={!menu.choosingStatus() && !menu.choosingPriority()}>
           <Show
             when={menu.confirming()}
             fallback={
@@ -89,6 +141,14 @@ export default function TaskMenu(props: Props) {
                     label="Cambiar estado"
                     description={`Ahora: ${TASK_STATUS_LABELS[props.status as TaskStatus]}`}
                     onClick={menu.openStatus}
+                  />
+                </Show>
+                <Show when={props.priority}>
+                  <MenuItem
+                    icon={ArrowUpDownIcon}
+                    label="Prioridad"
+                    description="Su lugar en la lista"
+                    onClick={menu.openPriority}
                   />
                 </Show>
                 <Show when={props.onAssignMe}>
@@ -104,6 +164,16 @@ export default function TaskMenu(props: Props) {
                     label="Reasignar"
                     description="Pasarla a otra persona"
                     onClick={menu.reassign}
+                  />
+                </Show>
+                <Show when={props.onBlock}>
+                  <MenuItem
+                    icon={BanIcon}
+                    label={
+                      props.blocked ? 'Cambiar el bloqueo' : 'Marcar bloqueada'
+                    }
+                    description="Lo que la frena, para que el equipo lo vea"
+                    onClick={menu.block}
                   />
                 </Show>
                 <Show when={props.onEdit}>

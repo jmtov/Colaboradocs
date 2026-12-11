@@ -114,6 +114,12 @@ export const LABEL_PERMISSION_ITEMS: SelectItem[] = [
     title: 'Cambiar responsables',
     description: 'Cambia quién tiene qué rol en la etiqueta.',
   },
+  {
+    id: 'label:tasks',
+    title: 'Gestionar las tareas',
+    description:
+      'Crea, asigna, reasigna, edita y ordena las tareas que llevan la etiqueta.',
+  },
 ];
 
 /** Los permisos de un rol, en palabras («Editar la descripción, Cambiar responsables»); «Solo figura» si no da ninguno. */

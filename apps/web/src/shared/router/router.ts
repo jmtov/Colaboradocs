@@ -117,6 +117,31 @@ export function labelPath(id: string): string {
   return `/etiquetas/${encodeURIComponent(id)}`;
 }
 
+/** Las partes de la página de una etiqueta (sus tabs); la primera es la de entrada. */
+export type LabelSection = 'documents' | 'decks' | 'tasks';
+
+const LABEL_SECTION_PARAMS: Record<LabelSection, string> = {
+  documents: 'documentos',
+  decks: 'presentaciones',
+  tasks: 'tareas',
+};
+
+/** La parte de la etiqueta que pide la URL (`?seccion=tareas`); los documentos si no hay o no es una conocida. */
+export function labelSectionFromSearch(search: string): LabelSection {
+  const value = new URLSearchParams(search).get('seccion');
+  const found = (
+    Object.entries(LABEL_SECTION_PARAMS) as [LabelSection, string][]
+  ).find(([, param]) => param === value);
+  return found ? found[0] : 'documents';
+}
+
+/** El enlace a una parte de la etiqueta: los documentos son la ruta sola; las otras, con `?seccion=`. */
+export function labelSectionPath(id: string, section: LabelSection): string {
+  return section === 'documents'
+    ? labelPath(id)
+    : `${labelPath(id)}?seccion=${LABEL_SECTION_PARAMS[section]}`;
+}
+
 /** Una presentación. */
 export function deckPath(id: string): string {
   return `/p/${encodeURIComponent(id)}`;

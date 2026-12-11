@@ -27,7 +27,7 @@ export type LabelGroup = {
 export type LabelledKind = 'task' | 'document' | 'deck';
 
 /** Un permiso que un rol de etiqueta da dentro de esa etiqueta (ver `LABEL_PERMISSIONS`). */
-export type LabelPermission = 'label:edit' | 'label:assign';
+export type LabelPermission = 'label:edit' | 'label:assign' | 'label:tasks';
 
 /** Un rol de etiqueta (responsable, apoyo…) con los permisos que da dentro de la etiqueta. */
 export type LabelRole = {
@@ -47,4 +47,6 @@ export type LabelDetail = CatalogLabel & {
   assignments: LabelAssignment[];
   canEdit: boolean;
   canAssign: boolean;
+  /** Gestiona las tareas de la etiqueta y su orden (`label:tasks`). */
+  canManageTasks: boolean;
 };

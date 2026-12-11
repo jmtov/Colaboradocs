@@ -24,14 +24,13 @@ export default function DeckCard(props: Props) {
       labels={props.deck.labels}
       time={timeAgo(props.deck.updatedAt)}
       menu={
-        props.isAdmin ? (
-          <DeckMenu
-            id={props.deck.id}
-            title={props.deck.title}
-            labels={props.deck.labels}
-            onChange={props.onChange}
-          />
-        ) : undefined
+        <DeckMenu
+          id={props.deck.id}
+          title={props.deck.title}
+          labels={props.deck.labels}
+          onChange={props.onChange}
+          isAdmin={props.isAdmin}
+        />
       }
     />
   );

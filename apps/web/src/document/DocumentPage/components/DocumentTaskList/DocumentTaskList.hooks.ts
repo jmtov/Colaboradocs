@@ -72,6 +72,7 @@ export function useDocumentTaskList(documentId: () => string) {
     canAssignMe: actions.canAssignMe,
     canReassign: actions.canReassign,
     assignMe: actions.assignMe,
+    block: actions.block,
     reassign: actions.reassign,
     setStatus: actions.setStatus,
     toggle: actions.toggle,

@@ -29,6 +29,8 @@ export type Task = {
   descriptionText: string;
   /** Sus etiquetas, por nombre; vacío si no tiene. */
   labels: Label[];
+  /** Por qué está bloqueada (lo que la frena); null si no lo está. */
+  blockedReason: string | null;
   createdById: string;
   createdByName: string;
   createdAt: string;
@@ -63,12 +65,29 @@ export type TaskPatch = {
   description?: RichDoc | null;
   /** La fecha nueva, o `null` para quitarla. */
   dueDate?: string | null;
+  /** Marcarla bloqueada con el motivo, o `null` para quitar el bloqueo. Lo hace quien puede cambiar su estado. */
+  blockedReason?: string | null;
   /** Pasarla a otra persona, o `null` para dejarla sin asignar. Solo admins. */
   assigneeId?: string | null;
   /** Asociarla a un documento, o `null` para soltarla. Al cambiar de documento se suelta el bloque. */
   documentId?: string | null;
   /** Colgarla de un bloque del documento (el de la tarea o el que viene en el mismo cambio), o `null`. */
   blockId?: string | null;
+};
+
+/** Un comentario en una tarea. */
+export type TaskComment = {
+  id: string;
+  taskId: string;
+  authorId: string;
+  authorName: string;
+  authorMunicipality: string | null;
+  /** Versión de la imagen de perfil de quien comentó (para pedirla); null si no tiene. */
+  authorAvatarAt: string | null;
+  text: string;
+  createdAt: string;
+  /** Cuándo se editó el texto; null si nunca. */
+  editedAt: string | null;
 };
 
 /** Una persona a quien se puede asignar una tarea. */

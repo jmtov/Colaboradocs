@@ -1,5 +1,6 @@
+import ClipboardCheckIcon from 'lucide-solid/icons/clipboard-check';
 import { For } from 'solid-js';
-import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
+import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './ReviewSummary.module.css';
 
 type Tile = { label: string; value: string; onClick: () => void };
@@ -10,6 +11,7 @@ export default function ReviewSummary(props: { tiles: Tile[] }) {
       id="summary-title"
       title="Estado de la revisión"
       defaultOpen={false}
+      icon={ClipboardCheckIcon}
       class={styles.section}
     >
       <div class={styles.summary}>

@@ -211,14 +211,24 @@ export function setItemLabelsStatements(
   itemId: string,
   labelIds: string[],
 ): D1PreparedStatement[] {
+  // Solo se borran las que ya no lleva y se ignoran las que ya tenía: así una etiqueta que se conserva
+  // conserva también su lugar en la lista de la etiqueta (`position`).
+  const dropped =
+    labelIds.length === 0
+      ? db
+          .prepare('DELETE FROM item_labels WHERE kind = ? AND item_id = ?')
+          .bind(kind, itemId)
+      : db
+          .prepare(
+            `DELETE FROM item_labels WHERE kind = ? AND item_id = ? AND label_id NOT IN (${labelIds.map(() => '?').join(',')})`,
+          )
+          .bind(kind, itemId, ...labelIds);
   return [
-    db
-      .prepare('DELETE FROM item_labels WHERE kind = ? AND item_id = ?')
-      .bind(kind, itemId),
+    dropped,
     ...labelIds.map((labelId) =>
       db
         .prepare(
-          'INSERT INTO item_labels (kind, item_id, label_id) VALUES (?, ?, ?)',
+          'INSERT OR IGNORE INTO item_labels (kind, item_id, label_id) VALUES (?, ?, ?)',
         )
         .bind(kind, itemId, labelId),
     ),

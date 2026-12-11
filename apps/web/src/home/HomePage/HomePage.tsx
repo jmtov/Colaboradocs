@@ -12,6 +12,7 @@ import TabContent from '@/shared/ui/TabContent/TabContent';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
 import LabelsTab from './components/LabelsTab/LabelsTab';
+import PinnedSection from './components/PinnedSection/PinnedSection';
 import { TAB_ORDER } from './HomePage.constants';
 import { useHomePage } from './HomePage.hooks';
 
@@ -36,6 +37,14 @@ export default function HomePage(props: Props) {
       hasDecks={props.decks.length > 0}
       alwaysShowDecks={home.isAdmin()}
       offline={home.offline()}
+      pinned={
+        <PinnedSection
+          documents={props.documents}
+          decks={props.decks}
+          isAdmin={home.isAdmin()}
+          onDecksChange={() => props.onDecksChange?.()}
+        />
+      }
     >
       <TabContent current={props.tab} order={TAB_ORDER}>
         {(shown) => (

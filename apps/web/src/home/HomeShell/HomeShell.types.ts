@@ -11,5 +11,7 @@ export type HomeShellProps = {
   alwaysShowDecks: boolean;
   /** Se perdió la conexión: se avisa junto a la cuenta. */
   offline: boolean;
+  /** Una sección bajo el título, sobre los tabs (lo fijado); ella decide si se ve. */
+  pinned?: JSX.Element;
   children: JSX.Element;
 };

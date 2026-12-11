@@ -81,6 +81,12 @@
   white-space: nowrap;
 }
 
+.xs.iconOnly {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}
+
 .md.iconOnly {
   width: 2.75rem;
   padding: 0;

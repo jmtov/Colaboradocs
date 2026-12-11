@@ -23,6 +23,7 @@ export default function HomeShell(props: HomeShellProps) {
         <section class={`${styles.inner} ${styles.intro}`}>
           <h1 class={styles.title}>{props.name}</h1>
         </section>
+        {props.pinned}
         <HomeTabs
           tab={props.tab}
           showDecks={

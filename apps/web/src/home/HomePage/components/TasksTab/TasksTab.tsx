@@ -23,19 +23,38 @@ import type { TaskScope } from './TasksTab.types';
 type Props = {
   /** De quién son las tareas que se muestran: la sección que está en pantalla (puede ir un paso por detrás de la URL mientras anima). */
   scope: TaskScope;
+  /** Con esto es la lista de una etiqueta (sin las subpestañas Mías / Equipo, ni filtro por etiqueta). */
+  labelId?: string;
+  /** Con una etiqueta fija: quien mira puede cambiar el lugar de sus tareas (sección «Prioridad» del menú de cada una). */
+  canPrioritize?: boolean;
 };
+
+/** Qué decir cuando no hay ninguna tarea que mostrar. */
+function emptyMessage(page: { pinned(): boolean; scope(): TaskScope }): string {
+  if (page.pinned()) {
+    return 'Esta etiqueta no tiene tareas. Crea una con «Nueva tarea».';
+  }
+  if (page.scope() === 'team') return 'El equipo no tiene tareas.';
+  return 'No tienes tareas. Crea una con «Nueva tarea».';
+}
 
 export default function TasksTab(props: Props) {
   // La lista va un paso por detrás de la URL mientras anima; la barra y los filtros no se remontan.
   const [shown, setShown] = createSignal(props.scope);
-  const page = useTasksTab(shown);
+  const page = useTasksTab(
+    shown,
+    () => props.labelId,
+    () => props.canPrioritize === true,
+  );
 
   return (
     <div class={styles.content}>
       {/* Mías y Equipo van dentro del tab: al cambiar de tab se deslizan con la lista, sin aparecer solas en el marco. */}
-      <div class={styles.bleed}>
-        <TasksScopeTabs />
-      </div>
+      <Show when={!page.pinned()}>
+        <div class={styles.bleed}>
+          <TasksScopeTabs />
+        </div>
+      </Show>
       <ListFilter
         summary={
           page.visibleCount() === page.totalCount()
@@ -75,16 +94,9 @@ export default function TasksTab(props: Props) {
                   </Button>
                 </div>
               </Match>
-              <Match when={page.sections().length === 0}>
+              <Match when={page.sections().length === 0 || !page.hasAny()}>
                 <p class={styles.empty}>
-                  <Show
-                    when={page.hasAny()}
-                    fallback={
-                      page.scope() === 'team'
-                        ? 'El equipo no tiene tareas.'
-                        : 'No tienes tareas. Crea una con «Nueva tarea».'
-                    }
-                  >
+                  <Show when={page.hasAny()} fallback={emptyMessage(page)}>
                     Ninguna tarea coincide.{' '}
                     <button
                       type="button"
@@ -122,6 +134,10 @@ export default function TasksTab(props: Props) {
                                     : undefined
                                 }
                                 canToggle={page.canToggle(task)}
+                                hideCheck={
+                                  page.layout() === 'columns' &&
+                                  page.grouping() === 'status'
+                                }
                                 onOpen={() => page.open(task)}
                                 assigneeAvatar={page.avatarOf(task)}
                                 onOpenAssignee={
@@ -135,6 +151,11 @@ export default function TasksTab(props: Props) {
                                     : undefined
                                 }
                                 onToggle={(done) => page.toggle(task, done)}
+                                onBlock={
+                                  page.canToggle(task)
+                                    ? () => page.block(task)
+                                    : undefined
+                                }
                                 onSetStatus={
                                   page.canToggle(task)
                                     ? (status) => page.setStatusOf(task, status)
@@ -150,6 +171,7 @@ export default function TasksTab(props: Props) {
                                     ? () => page.reassign(task)
                                     : undefined
                                 }
+                                priority={page.priorityOf(task, section.tasks)}
                                 onDelete={
                                   page.canRemove(task)
                                     ? () => page.remove(task)

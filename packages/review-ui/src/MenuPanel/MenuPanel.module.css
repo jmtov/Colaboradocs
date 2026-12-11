@@ -13,3 +13,19 @@
 .wide {
   width: 17rem;
 }
+
+/* Con anclaje CSS (`data-anchored` lo pone `toggleMenuBelow`): debajo del botón y alineado a su borde derecho; si abajo
+   no cabe, se voltea hacia arriba, y si tampoco a un lado, hacia el otro. Nunca se corta: si no cabe en ningún
+   lado, el contenido hace scroll. */
+.menu[data-anchored] {
+  position-area: bottom span-left;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  /* Con anclaje, el margen es la separación con el botón. */
+  margin: var(--space-1) 0;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}

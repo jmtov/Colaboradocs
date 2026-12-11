@@ -8,6 +8,8 @@
 .bleed {
   width: 100vw;
   margin-inline: calc(50% - 50vw);
+  /* La barra de tabs ya trae su propio margen inferior y la grilla pone `--list-gap` encima: el hueco hasta el buscador salía doble. Se cancela el de la barra y queda como en la home. */
+  margin-bottom: calc(var(--list-gap) * -1);
 }
 
 /* Sin esto, las columnas más anchas que la pantalla ensanchan la página en vez de deslizarse. */

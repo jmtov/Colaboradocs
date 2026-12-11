@@ -69,6 +69,11 @@ export default function DocumentTaskList(props: Props) {
                             ? () => list.remove(task)
                             : undefined
                         }
+                        onBlock={
+                          list.canToggle(task)
+                            ? () => list.block(task)
+                            : undefined
+                        }
                         onSetStatus={
                           list.canToggle(task)
                             ? (status) => list.setStatus(task, status)

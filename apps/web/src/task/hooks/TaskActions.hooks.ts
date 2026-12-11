@@ -1,6 +1,4 @@
 import {
-  canDeleteTask,
-  canManageTask,
   type NewTask,
   type Task,
   type TaskPatch,
@@ -15,18 +13,19 @@ import AssigneeSheet, {
   assigneeOf,
   type PersonInfo,
 } from '@/task/components/AssigneeSheet/AssigneeSheet';
+import TaskBlockedSheet from '@/task/components/TaskBlockedSheet/TaskBlockedSheet';
 import TaskDetailSheet from '@/task/components/TaskDetailSheet/TaskDetailSheet';
 import TaskFormSheet from '@/task/components/TaskFormSheet/TaskFormSheet';
+import { useTaskPermissions } from '@/task/hooks/TaskPermissions.hooks';
 
 type CreateOptions = {
   /** Documento preseleccionado. */
   documentId?: string;
   /** El documento ya está dado: no se muestra el selector. */
   documentLocked?: boolean;
+  /** Etiquetas con que arranca la tarea nueva. */
+  labelIds?: string[];
 };
-
-/** Un id que no es de nadie: sirve para preguntar si se puede pasar la tarea «a otra persona». */
-const OTHER_PERSON = '\u0000other';
 
 /** Crear, editar, marcar y borrar tareas desde cualquier pantalla: se guardan al instante. */
 export function useTaskActions() {
@@ -35,41 +34,18 @@ export function useTaskActions() {
   const overlay = useOverlay();
   const avatarOf = usePersonAvatar();
 
-  const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
+  const permissions = useTaskPermissions();
+  const {
+    me,
+    canChange,
+    canToggle,
+    canRemove,
+    canAssignMe,
+    canReassign,
+    canAssignOthers,
+  } = permissions;
   const isAdmin = () => me()?.isAdmin === true;
   const today = () => todayIso(new Date());
-
-  /** Quién puede qué lo decide `review-core`; aquí solo se pregunta con un cambio de ejemplo de cada tipo. */
-  function canChange(task: Task): boolean {
-    const reviewer = me();
-    return reviewer
-      ? canManageTask(reviewer, task, { title: task.title })
-      : false;
-  }
-  function canToggle(task: Task): boolean {
-    const reviewer = me();
-    return reviewer ? canManageTask(reviewer, task, { done: true }) : false;
-  }
-  function canRemove(task: Task): boolean {
-    const reviewer = me();
-    return reviewer ? canDeleteTask(reviewer, task) : false;
-  }
-
-  /** Tomarla: asignársela a sí misma lo puede cualquier persona (y no, si ya la tiene). */
-  function canAssignMe(task: Task): boolean {
-    const reviewer = me();
-    return reviewer
-      ? task.assigneeId !== reviewer.id &&
-          canManageTask(reviewer, task, { assigneeId: reviewer.id })
-      : false;
-  }
-  /** Pasarla a otra persona (o a nadie): quien la tiene o un admin. */
-  function canReassign(task: Task): boolean {
-    const reviewer = me();
-    return reviewer
-      ? canManageTask(reviewer, task, { assigneeId: OTHER_PERSON })
-      : false;
-  }
 
   async function report(outcome: Promise<{ ok: boolean; message?: string }>) {
     const result = await outcome;
@@ -90,15 +66,20 @@ export function useTaskActions() {
     const reviewer = me();
     if (!reviewer) return;
     if (review.labels.labels().length === 0) await review.labels.load();
+    // Quien puede asignar a otras personas (admin o quien cuida alguna etiqueta) las elige en el formulario.
+    if (canAssignOthers() && review.tasks.people().length === 0) {
+      await review.tasks.loadPeople();
+    }
     await overlay.sheet(TaskFormSheet, {
       onSave: (task: NewTask | TaskPatch) =>
         save(review.tasks.create(task as NewTask), 'Tarea creada'),
       documents: options.documentLocked ? [] : (review.documents() ?? []),
-      people: isAdmin() ? review.tasks.people() : [],
+      people: canAssignOthers() ? review.tasks.people() : [],
       meId: reviewer.id,
       today: today(),
       documentId: options.documentId,
       documentLocked: options.documentLocked,
+      labelIds: options.labelIds,
     });
   }
 
@@ -147,6 +128,17 @@ export function useTaskActions() {
     }
   }
 
+  /** Marca la tarea bloqueada (con lo que la frena), cambia el motivo o quita el bloqueo. */
+  async function block(task: Task) {
+    const result = await overlay.sheet(TaskBlockedSheet, { task });
+    if (result) await report(review.tasks.patch(task.id, result));
+  }
+
+  /** Guarda el orden de la lista de tareas de una etiqueta (las pendientes: las hechas van siempre al fondo). */
+  async function reorder(labelId: string, ids: string[]) {
+    await report(review.tasks.reorder(labelId, ids));
+  }
+
   /** La información de la persona a cargo de la tarea. */
   async function openAssignee(task: Task) {
     if (task.assigneeId === null) return;
@@ -181,9 +173,13 @@ export function useTaskActions() {
     openAssignee: (task: Task) => void openAssignee(task),
     openPerson: (person: PersonInfo) => void openPerson(person),
     assignMe: (task: Task) => void assignMe(task),
+    block: (task: Task) => void block(task),
+    reorder: (labelId: string, ids: string[]) => void reorder(labelId, ids),
     reassign: (task: Task) => void reassign(task),
     canAssignMe,
     canReassign,
+    /** ¿Cuida esta etiqueta (o es admin)? Gestiona su lista de tareas. */
+    managesLabel: permissions.managesLabel,
     toggle: (task: Task, done: boolean) =>
       void report(review.tasks.setDone(task.id, done)),
     setStatus: (task: Task, status: TaskStatus) =>

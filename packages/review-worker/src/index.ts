@@ -11,6 +11,7 @@ import { imageRoute } from './document/image.route';
 import { reviewRoute } from './review/review.route';
 import type { AppEnv } from './shared/env.types';
 import { labelsRoute } from './space/label.route';
+import { pinsRoute } from './space/pin.route';
 import { spaceRoute } from './space/space.route';
 import { tasksRoute } from './task/task.route';
 import { utcpRoute } from './utcp/utcp.route';
@@ -34,6 +35,7 @@ app.route('/', spaceRoute);
 app.route('/', decksRoute);
 app.route('/', tasksRoute);
 app.route('/', labelsRoute);
+app.route('/', pinsRoute);
 app.route('/', utcpRoute);
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 

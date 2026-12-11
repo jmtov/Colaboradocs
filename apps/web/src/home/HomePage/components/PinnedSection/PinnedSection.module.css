@@ -1,0 +1,10 @@
+/* Mismo ancho y márgenes que el resto de la home (título y contenido). */
+.inner {
+  max-width: var(--page-max);
+  padding-inline: var(--gutter);
+  margin: 0 auto;
+}
+
+.section {
+  padding-bottom: var(--space-6);
+}

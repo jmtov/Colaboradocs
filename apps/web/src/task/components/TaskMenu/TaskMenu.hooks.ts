@@ -1,13 +1,16 @@
 import type { TaskStatus } from '@colaboradocs/review-core';
 import { openAfterMenuCloses, toggleMenuBelow } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
+import type { PriorityMove } from '@/task/task.order.utils';
 
 type Actions = {
   onEdit?: () => void;
   onAssignMe?: () => void;
   onReassign?: () => void;
+  onBlock?: () => void;
   onDelete?: () => void;
   onSetStatus?: (status: TaskStatus) => void;
+  priority?: { onMove: (move: PriorityMove) => void };
 };
 
 /** Estado del menú de una tarea. Las refs las asigna el .tsx. */
@@ -17,6 +20,8 @@ export function useTaskMenu(actions: () => Actions) {
   const [confirming, setConfirming] = createSignal(false);
   // El submenú «Cambiar estado»: se ve en el mismo panel, en lugar de las acciones.
   const [choosingStatus, setChoosingStatus] = createSignal(false);
+  // Ídem «Prioridad».
+  const [choosingPriority, setChoosingPriority] = createSignal(false);
 
   function toggle() {
     toggleMenuBelow(refs.trigger, refs.menu);
@@ -27,6 +32,7 @@ export function useTaskMenu(actions: () => Actions) {
     if (event.newState === 'closed') {
       setConfirming(false);
       setChoosingStatus(false);
+      setChoosingPriority(false);
     }
   }
 
@@ -51,6 +57,17 @@ export function useTaskMenu(actions: () => Actions) {
     if (onReassign) openAfterMenuCloses(refs.menu, onReassign);
   }
 
+  function block() {
+    const onBlock = actions().onBlock;
+    if (onBlock) openAfterMenuCloses(refs.menu, onBlock);
+  }
+
+  /** Cambia su lugar en la lista y cierra el menú (no abre ningún diálogo). */
+  function move(move: PriorityMove) {
+    refs.menu.hidePopover();
+    actions().priority?.onMove(move);
+  }
+
   function remove() {
     refs.menu.hidePopover();
     actions().onDelete?.();
@@ -61,6 +78,9 @@ export function useTaskMenu(actions: () => Actions) {
     open,
     confirming,
     choosingStatus,
+    choosingPriority,
+    openPriority: () => setChoosingPriority(true),
+    closePriority: () => setChoosingPriority(false),
     openStatus: () => setChoosingStatus(true),
     closeStatus: () => setChoosingStatus(false),
     toggle,
@@ -69,6 +89,8 @@ export function useTaskMenu(actions: () => Actions) {
     setStatus,
     assignMe,
     reassign,
+    block,
+    move,
     remove,
     askRemove: () => setConfirming(true),
     cancelRemove: () => setConfirming(false),

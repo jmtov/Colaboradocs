@@ -9,6 +9,7 @@ import {
 import { createSignal } from 'solid-js';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { deckEditPath, navigate } from '@/shared/router/router';
+import { usePin } from '../../pin.hooks';
 
 /** Estado y acciones del menú de una presentación (`id` llega como accessor: se lee al pulsar). */
 export function useDeckMenu(
@@ -21,6 +22,7 @@ export function useDeckMenu(
   const snackbar = useSnackbar();
   const overlay = useOverlay();
   const labelPicker = useLabelPicker();
+  const pin = usePin('deck', id);
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -66,6 +68,11 @@ export function useDeckMenu(
     confirming,
     busy,
     toggle: () => toggleMenuBelow(refs.trigger, refs.menu),
+    pin,
+    togglePin: () => {
+      refs.menu.hidePopover();
+      pin.toggle();
+    },
     onToggle,
     edit: () =>
       openAfterMenuCloses(refs.menu, () => navigate(deckEditPath(id()))),

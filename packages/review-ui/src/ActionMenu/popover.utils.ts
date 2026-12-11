@@ -59,14 +59,39 @@ export function menuLeft(
   return Math.max(edge, Math.min(left, viewport - width - edge));
 }
 
+/** ¿El navegador sabe colgar un elemento de otro con CSS (`position-area`)? Chrome, Edge, Safari 26+ y Firefox recientes. */
+export function supportsAnchorPositioning(): boolean {
+  return (
+    typeof CSS !== 'undefined' &&
+    CSS.supports('position-area', 'bottom span-left')
+  );
+}
+
+let anchorCount = 0;
+/** El nombre de ancla de cada botón: único, para que dos menús abiertos no compitan por el mismo. */
+const anchorNames = new WeakMap<HTMLElement, string>();
+
 /**
  * Abre o cierra un menú `popover` bajo su botón, alineado a la derecha del botón y sin
- * salirse de la pantalla (en un teléfono, un menú ancho con el botón en el borde derecho
- * quedaba cortado a la izquierda). El popover vive en la capa superior: se ubica a mano.
+ * cortarse nunca. Con anclaje CSS (`MenuPanel.module.css`: `position-area` y, si abajo no cabe,
+ * `flip-block`) el navegador lo coloca solo; sin él, se ubica a mano y no se sale de la pantalla
+ * a los lados (en un teléfono, un menú ancho con el botón en el borde derecho quedaba cortado).
  */
 export function toggleMenuBelow(trigger: HTMLElement, menu: HTMLElement) {
   if (isPopoverOpen(menu)) {
     menu.hidePopover();
+    return;
+  }
+  if (supportsAnchorPositioning()) {
+    let name = anchorNames.get(trigger);
+    if (!name) {
+      name = `--menu-anchor-${anchorCount++}`;
+      anchorNames.set(trigger, name);
+      trigger.style.setProperty('anchor-name', name);
+    }
+    menu.style.setProperty('position-anchor', name);
+    menu.dataset.anchored = '';
+    menu.showPopover();
     return;
   }
   const rect = trigger.getBoundingClientRect();

@@ -19,7 +19,9 @@ import RichTextView from '@/shared/ui/RichText/RichTextView';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import AssigneeSheet, { assigneeOf } from '../AssigneeSheet/AssigneeSheet';
+import TaskComments from '../TaskComments/TaskComments';
 import { formatDueDate } from '../TaskRow/task.utils';
+import TaskSectionTitle from '../TaskSectionTitle/TaskSectionTitle';
 import styles from './TaskDetailSheet.module.css';
 
 type Props = SheetLayerProps<'edit'> & {
@@ -76,6 +78,13 @@ export default function TaskDetailSheet(props: Props) {
       compact
       tall
       onClose={props.onClose}
+      headActions={
+        <Show when={props.canEdit}>
+          <Button icon={PencilIcon} onClick={() => props.close('edit')}>
+            Editar
+          </Button>
+        </Show>
+      }
     >
       <div class={styles.content}>
         <dl class={styles.facts}>
@@ -83,6 +92,10 @@ export default function TaskDetailSheet(props: Props) {
           <dd>{formatDueDate(props.task.dueDate)}</dd>
           <dt>Estado</dt>
           <dd>{TASK_STATUS_LABELS[props.task.status]}</dd>
+          <Show when={props.task.blockedReason && props.task.status !== 'done'}>
+            <dt>Bloqueada</dt>
+            <dd>{props.task.blockedReason}</dd>
+          </Show>
           <dt>Responsable</dt>
           <dd>
             <Show when={props.task.assigneeId} fallback="Sin asignar">
@@ -129,23 +142,18 @@ export default function TaskDetailSheet(props: Props) {
             )}
           </For>
         </dl>
-        <Show
-          when={props.task.description}
-          fallback={<p class={styles.empty}>Sin descripción.</p>}
-        >
-          {(doc) => <RichTextView doc={doc()} />}
-        </Show>
-        <Show when={props.canEdit}>
-          <div class={styles.row}>
-            <Button
-              icon={PencilIcon}
-              variant="primary"
-              onClick={() => props.close('edit')}
-            >
-              Editar
-            </Button>
-          </div>
-        </Show>
+        <div class={styles.divider} />
+        <section class={styles.description}>
+          <TaskSectionTitle>Descripción</TaskSectionTitle>
+          <Show
+            when={props.task.description}
+            fallback={<p class={styles.empty}>Sin descripción.</p>}
+          >
+            {(doc) => <RichTextView doc={doc()} />}
+          </Show>
+        </section>
+        <div class={styles.divider} />
+        <TaskComments taskId={props.task.id} />
       </div>
     </BottomSheet>
   );

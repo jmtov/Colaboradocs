@@ -151,6 +151,26 @@ const titles = (host: HTMLElement) =>
 const groupTitles = (host: HTMLElement) =>
   [...host.querySelectorAll('h2')].map((item) => item.textContent);
 
+const byText = (text: string, root: ParentNode = document) =>
+  [...root.querySelectorAll('button')].filter((item) =>
+    item.textContent?.trim().startsWith(text),
+  );
+/** Elige la vista (grupo y/o disposición) desde la hoja de Filtros; por omisión es por estado y en columnas. */
+async function pickView(
+  host: HTMLElement,
+  view: {
+    grouping?: 'Por estado' | 'Por fecha';
+    layout?: 'Lista' | 'Columnas';
+  },
+) {
+  byText('Filtros', host)[0]?.click();
+  await wait(80);
+  if (view.grouping) await pickOption('Agrupar', view.grouping);
+  if (view.layout) await pickOption('Vista', view.layout);
+  byText('Aplicar').at(-1)?.click();
+  await wait(80);
+}
+
 describe('Tareas', () => {
   it('muestra las tareas por grupo: vencidas, esta semana, más adelante y hechas', async () => {
     const today = new Date();
@@ -170,6 +190,7 @@ describe('Tareas', () => {
     ]);
     const host = mount();
     await wait(200);
+    await pickView(host, { grouping: 'Por fecha', layout: 'Lista' });
     expect(
       host.querySelector('nav [aria-current="page"]')?.textContent,
     ).toContain('Tareas');
@@ -200,6 +221,7 @@ describe('Tareas', () => {
     const calls = fakeApi([task('a', 'Escribir', '2099-01-01')]);
     const host = mount();
     await wait(200);
+    await pickView(host, { grouping: 'Por fecha', layout: 'Lista' });
     host
       .querySelector<HTMLButtonElement>(
         'button[aria-label="Marcar como hecha"]',
@@ -428,16 +450,16 @@ describe('Tareas', () => {
     await wait(200);
     const layout = () =>
       host.querySelector('[class*="sections"]')?.getAttribute('data-layout');
-    expect(layout()).toBe('list');
-    openFilters(host);
-    await wait(80);
-    await pickOption('Vista', 'Columnas');
-    [...document.querySelectorAll<HTMLButtonElement>('dialog[open] button')]
-      .find((b) => b.textContent?.trim() === 'Aplicar')
-      ?.click();
-    await wait(80);
+    // por omisión: por estado y en columnas
     expect(layout()).toBe('columns');
-    // las cuatro columnas de fecha se ven aunque dos no tengan tareas
+    expect(groupTitles(host).map((t) => t?.replace(/\d+$/, ''))).toEqual([
+      'Por hacer',
+      'En curso',
+      'Hechas',
+    ]);
+    await pickView(host, { grouping: 'Por fecha' });
+    expect(layout()).toBe('columns');
+    // las columnas de fecha se ven aunque algunas no tengan tareas
     expect(groupTitles(host).map((t) => t?.replace(/\d+$/, ''))).toEqual([
       'Vencidas',
       'Esta semana',
@@ -657,10 +679,6 @@ describe('Tareas', () => {
 });
 
 describe('Tareas: estado, etiqueta y equipo', () => {
-  const byText = (text: string, root: ParentNode = document) =>
-    [...root.querySelectorAll('button')].filter((item) =>
-      item.textContent?.trim().startsWith(text),
-    );
   /** Agrupa por estado o por fecha desde la hoja de Filtros. */
   async function groupBy(host: HTMLElement, text: 'Por estado' | 'Por fecha') {
     byText('Filtros', host)[0]?.click();
@@ -683,7 +701,7 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     ]);
     const host = mount();
     await wait(200);
-    await groupBy(host, 'Por estado');
+    await pickView(host, { layout: 'Lista' });
     expect(sectionTitles(host)).toEqual(['Por hacer', 'En curso']);
     openFilters(host);
     await wait(80);
@@ -726,7 +744,7 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     ]);
     const host = mount();
     await wait(200);
-    await groupBy(host, 'Por estado');
+    await pickView(host, { layout: 'Lista' });
     expect(sectionTitles(host)).toEqual(['Por hacer']);
     openMenus(host);
     byText('Cambiar estado', host)[0]?.click();
@@ -753,8 +771,7 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     ]);
     const host = mount();
     await wait(200);
-    expect(sectionTitles(host)).toEqual(['Más adelante', 'Hechas']);
-    await groupBy(host, 'Por estado');
+    await pickView(host, { layout: 'Lista' });
     expect(sectionTitles(host)).toEqual(['Por hacer', 'En curso', 'Hechas']);
     await groupBy(host, 'Por fecha');
     expect(sectionTitles(host)).toEqual(['Más adelante', 'Hechas']);
@@ -775,6 +792,9 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     await wait(200);
     expect(titles(host)).toEqual(['Mía', 'De Luis']);
     expect(host.textContent).toContain('Luis');
+    // En columnas por estado no hay marca (la columna ya lo dice); en lista, sí.
+    expect(host.querySelectorAll('li button[aria-pressed]')).toHaveLength(0);
+    await pickView(host, { layout: 'Lista' });
     // La de otra persona se ve, pero la marca no responde; su menú solo ofrece «Asignármela».
     const checks = [
       ...host.querySelectorAll<HTMLButtonElement>('li button[aria-pressed]'),

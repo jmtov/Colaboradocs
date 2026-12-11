@@ -22,6 +22,7 @@ import { createAvatarStore } from './createAvatarStore';
 import { createImagesStore } from './createImagesStore';
 import { createLabelsStore } from './createLabelsStore';
 import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
+import { createPinsStore } from './createPinsStore';
 import { createTasksStore } from './createTasksStore';
 import {
   describeDraftError,
@@ -86,6 +87,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
   const images = createImagesStore(api);
   const access = createAccessStore(api);
   const tasks = createTasksStore(api);
+  const pins = createPinsStore(api);
   // Un renombre o un borrado toca lo que ya se mostró: tareas y lista de documentos (la de presentaciones la observa `labels.revision`).
   const labels = createLabelsStore(api, () => {
     void tasks.reload();
@@ -317,6 +319,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     toggleApproval,
     access,
     tasks,
+    pins,
     labels,
     avatar,
     peopleAvatars,

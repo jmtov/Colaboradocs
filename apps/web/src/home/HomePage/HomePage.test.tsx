@@ -63,6 +63,7 @@ function mount(
           JSON.stringify(
             String(url).includes('archived=1') ||
               String(url) === '/api/labels' ||
+              String(url) === '/api/pins' ||
               String(url) === '/api/admin/drafts'
               ? []
               : documents,
@@ -384,9 +385,16 @@ describe('HomePage', () => {
     await wait();
     expect(member.textContent).toContain('Nuevo documento');
     expect(member.textContent).not.toContain('Word, Markdown o JSON');
+    // Todas las personas tienen el menú de la tarjeta, pero con solo «Fijar».
     expect(
       member.querySelectorAll('button[aria-label^="Acciones de"]'),
-    ).toHaveLength(0);
+    ).toHaveLength(2);
+    openMenus(member);
+    const memberItems = [...member.querySelectorAll('li [popover] button')];
+    expect(memberItems.map((entry) => entry.textContent?.trim())).toEqual([
+      'Fijar',
+      'Fijar',
+    ]);
 
     document.body.innerHTML = '';
     signIn(true);

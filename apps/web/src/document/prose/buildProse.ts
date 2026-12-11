@@ -6,6 +6,7 @@ import {
 import { findLinks } from './linkify.utils';
 import styles from './Prose.module.css';
 import { findPeople } from './people.utils';
+import { wrapScrollable } from './scrollShadow';
 
 export type ProseOptions = {
   sectionId: string;
@@ -69,13 +70,23 @@ function convertInto<T extends Element>(
   return target;
 }
 
+/** El texto de una fila lleva sus celdas separadas, para el id y para mostrarlo en el hilo. */
+function blockText(source: Element): string {
+  if (source.tagName !== 'TR') return source.textContent ?? '';
+  return Array.from(source.children)
+    .map((cell) => (cell.textContent ?? '').trim())
+    .join(' · ');
+}
+
 function registerBlock(
   element: HTMLElement,
   source: Element,
   context: Context,
 ) {
   if (!context.options.reviewable) return;
-  context.blocks.push({ element, text: source.textContent ?? '' });
+  // Dentro de una tabla el bloque es la fila, no lo que lleva cada celda.
+  if (source.closest('td, th')) return;
+  context.blocks.push({ element, text: blockText(source) });
 }
 
 function convertElement(source: Element, context: Context): Node {
@@ -128,7 +139,7 @@ function convertElement(source: Element, context: Context): Node {
       const element = create('pre', styles.code);
       element.textContent = source.textContent ?? '';
       registerBlock(element, source, context);
-      return element;
+      return wrapScrollable(element);
     }
     case 'BLOCKQUOTE': {
       const element = create('blockquote', styles.quote);
@@ -209,14 +220,17 @@ function convertElement(source: Element, context: Context): Node {
       const element = create('table', styles.table);
       convertChildren(source, element, context);
       wrapper.appendChild(element);
-      return wrapper;
+      return wrapScrollable(wrapper);
     }
     case 'THEAD':
       return convertInto(create('thead'), source, context);
     case 'TBODY':
       return convertInto(create('tbody'), source, context);
-    case 'TR':
-      return convertInto(create('tr'), source, context);
+    case 'TR': {
+      const element = create('tr');
+      registerBlock(element, source, context);
+      return convertInto(element, source, context);
+    }
     case 'TH':
       return convertInto(create('th', styles.cell), source, context);
     case 'TD':

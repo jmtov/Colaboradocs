@@ -1,9 +1,10 @@
 import {
   can,
   isTaskStatus,
+  managesTaskLabels,
   type NewTask,
-  type Reviewer,
   type TaskStatus,
+  type TaskViewer,
 } from '@colaboradocs/review-core';
 import { missingLabelIds } from '@/shared/label.queries';
 import {
@@ -41,19 +42,24 @@ function once(
 
 /**
  * Las reglas de crear una tarea, las mismas para una sola y para un lote: sin `assigneeId` es
- * de quien la crea (y `null`, de nadie); asignar a otra persona es de quien tiene `tasks:assign`; la persona
- * tiene que seguir con acceso, y el documento y las etiquetas, existir.
+ * de quien la crea (y `null`, de nadie); asignar a otra persona, o a nadie, es de quien tiene `tasks:assign` o
+ * cuida alguna de las etiquetas de la tarea (`label:tasks`); la persona tiene que seguir con acceso, y el
+ * documento y las etiquetas, existir.
  */
 export async function resolveNewTask(
   db: D1Database,
-  reviewer: Reviewer,
+  reviewer: TaskViewer,
   input: NewTask,
   lookups: TaskLookups = newTaskLookups(),
 ): Promise<ResolvedTask> {
   // Sin `assigneeId`, a quien la crea; `null`, a nadie.
   const assigneeId =
     input.assigneeId === undefined ? reviewer.id : input.assigneeId;
-  if (assigneeId !== reviewer.id && !can(reviewer, 'tasks:assign')) {
+  if (
+    assigneeId !== reviewer.id &&
+    !can(reviewer, 'tasks:assign') &&
+    !managesTaskLabels(reviewer, input.labelIds ?? [])
+  ) {
     return { ok: false, code: 'forbidden' };
   }
   if (

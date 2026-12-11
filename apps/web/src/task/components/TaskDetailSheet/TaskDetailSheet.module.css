@@ -1,14 +1,30 @@
 .content {
+  /* El relleno lateral de la hoja: los divisores lo cancelan para llegar de borde a borde. */
+  --sheet-gutter: max(1rem, env(safe-area-inset-left, 0px));
+  --facts-row: 1.75rem;
+
   display: grid;
   gap: var(--space-4);
+}
+
+.divider {
+  margin-inline: calc(-1 * var(--sheet-gutter));
+  border-top: var(--border-w) solid var(--line);
 }
 
 .facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: var(--space-1) var(--space-4);
+  gap: 0 var(--space-4);
   margin: 0;
   font-size: var(--font-size-sm);
+}
+
+/* Todas las filas, igual de altas y con el mismo tamaño de letra, lleven botón, foto o texto. */
+.facts dt,
+.facts dd {
+  min-height: var(--facts-row);
+  line-height: var(--facts-row);
 }
 
 .facts dt {
@@ -20,19 +36,26 @@
   text-align: right;
 }
 
+.facts [data-text] {
+  font: inherit;
+  /* Un botón en línea se alinea por la base y estira el renglón; arriba, el renglón mide lo que la fila. */
+  vertical-align: top;
+}
+
+.description {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .empty {
   margin: 0;
   color: var(--muted);
 }
 
-.row {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: flex-end;
-}
-
 .person {
   display: inline-flex;
+  height: var(--facts-row);
+  vertical-align: top;
   gap: var(--space-2);
   align-items: center;
 }

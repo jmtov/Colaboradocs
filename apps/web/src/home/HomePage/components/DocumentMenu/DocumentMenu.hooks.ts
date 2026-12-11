@@ -10,6 +10,7 @@ import { createSignal } from 'solid-js';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { editPath, navigate } from '@/shared/router/router';
+import { usePin } from '../../pin.hooks';
 
 /**
  * Estado y acciones del menú de un documento. `id` llega como accessor porque
@@ -24,6 +25,7 @@ export function useDocumentMenu(
   const snackbar = useSnackbar();
   const overlay = useOverlay();
   const labelPicker = useLabelPicker();
+  const pin = usePin('document', id);
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -31,6 +33,11 @@ export function useDocumentMenu(
 
   function toggle() {
     toggleMenuBelow(refs.trigger, refs.menu);
+  }
+
+  function togglePin() {
+    refs.menu.hidePopover();
+    pin.toggle();
   }
 
   function onToggle(event: ToggleEvent) {
@@ -90,6 +97,8 @@ export function useDocumentMenu(
     confirming,
     busy,
     toggle,
+    pin,
+    togglePin,
     onToggle,
     edit,
     replace,

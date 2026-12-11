@@ -30,11 +30,13 @@ import type {
   NewComment,
   NewReviewer,
   NewTask,
+  Pin,
   ReviewComment,
   ReviewerPatch,
   ReviewSnapshot,
   SpaceInfo,
   Task,
+  TaskComment,
   TaskPatch,
   TaskPerson,
 } from '@colaboradocs/review-core';
@@ -306,6 +308,76 @@ export function createReviewApi(options: ApiOptions) {
     async fetchTeamTasks(): Promise<Task[]> {
       const response = await request('?scope=team', {}, '/tasks');
       return (await response.json()) as Task[];
+    },
+    /** Los comentarios de una tarea, del más antiguo al más reciente. */
+    async fetchTaskComments(taskId: string): Promise<TaskComment[]> {
+      const response = await request(`/${taskId}/comments`, {}, '/tasks');
+      return (await response.json()) as TaskComment[];
+    },
+    async postTaskComment(taskId: string, text: string): Promise<TaskComment> {
+      const response = await request(
+        `/${taskId}/comments`,
+        { method: 'POST', body: JSON.stringify({ text }) },
+        '/tasks',
+      );
+      return (await response.json()) as TaskComment;
+    },
+    /** Cambia el texto de un comentario: solo quien lo escribió. */
+    async patchTaskComment(
+      taskId: string,
+      commentId: string,
+      text: string,
+    ): Promise<TaskComment> {
+      const response = await request(
+        `/${taskId}/comments/${commentId}`,
+        { method: 'PATCH', body: JSON.stringify({ text }) },
+        '/tasks',
+      );
+      return (await response.json()) as TaskComment;
+    },
+    /** Borra un comentario: quien lo escribió o un admin. */
+    async deleteTaskComment(taskId: string, commentId: string): Promise<void> {
+      await request(
+        `/${taskId}/comments/${commentId}`,
+        { method: 'DELETE' },
+        '/tasks',
+      );
+    },
+    /** Las tareas de una etiqueta (de todo el equipo), en el orden que se le dio a su lista. */
+    async fetchLabelTasks(labelId: string): Promise<Task[]> {
+      const response = await request(
+        `?scope=team&label=${encodeURIComponent(labelId)}`,
+        {},
+        '/tasks',
+      );
+      return (await response.json()) as Task[];
+    },
+    /** Deja la lista de tareas de la etiqueta en ese orden (admin, o `label:tasks` en la etiqueta). */
+    async putTaskOrder(labelId: string, taskIds: string[]): Promise<void> {
+      await request(
+        '/order',
+        { method: 'PUT', body: JSON.stringify({ labelId, taskIds }) },
+        '/tasks',
+      );
+    },
+    /** Los ids de las etiquetas donde quien pregunta cuida las tareas (`label:tasks`). */
+    async fetchManagedLabelIds(): Promise<string[]> {
+      const response = await request('/managed-labels', {}, '/tasks');
+      return (await response.json()) as string[];
+    },
+    /** Lo que la persona fijó, el más reciente primero. */
+    async fetchPins(): Promise<Pin[]> {
+      const response = await request('', {}, '/pins');
+      return (await response.json()) as Pin[];
+    },
+    /** Fija algo (o lo quita con `pinned: false`); devuelve la lista nueva. */
+    async setPin(pin: Pin, pinned: boolean): Promise<Pin[]> {
+      const response = await request(
+        `/${pin.kind}/${encodeURIComponent(pin.id)}`,
+        { method: pinned ? 'PUT' : 'DELETE' },
+        '/pins',
+      );
+      return (await response.json()) as Pin[];
     },
     /** El catálogo de etiquetas: el mismo para tareas, documentos y presentaciones. */
     async fetchLabels(): Promise<CatalogLabel[]> {

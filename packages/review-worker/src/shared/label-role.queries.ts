@@ -173,6 +173,23 @@ export async function labelPermissionsFor(
   return results.map((row) => row.permission);
 }
 
+/** Los ids de las etiquetas donde la persona tiene `label:tasks`, por un rol que se le asignó ahí. */
+export async function managedLabelIdsFor(
+  db: D1Database,
+  personId: string,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT a.label_id
+       FROM label_assignments a
+       JOIN label_role_permissions p ON p.role_id = a.role_id
+       WHERE a.person_id = ? AND p.permission = 'label:tasks'`,
+    )
+    .bind(personId)
+    .all<{ label_id: string }>();
+  return results.map((row) => row.label_id);
+}
+
 /** ¿Cada id es una persona activa y no un agente? Devuelve los que no. */
 export async function invalidAssigneeIds(
   db: D1Database,

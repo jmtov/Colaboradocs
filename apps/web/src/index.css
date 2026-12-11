@@ -172,6 +172,8 @@
      la pantalla.
   */
   --scrim-strong: color-mix(in srgb, var(--shadow-color) 55%, transparent);
+  /* La sombra del borde de una tabla o un código que se desliza: avisa de que hay más contenido. */
+  --scroll-shadow: color-mix(in srgb, var(--shadow-color) 22%, transparent);
 
   /* Lavados de la letra sobre el fondo.
      Del más tenue al más fuerte: --tint (5 %, arriba), --tint-strong (8 %), --fill (14 %) y --fill-strong
@@ -340,6 +342,7 @@
     --line: #e1e1e1;
     --scrim: rgb(0 0 0 / 45%);
     --scrim-strong: rgb(0 0 0 / 55%);
+    --scroll-shadow: rgb(0 0 0 / 22%);
     --warn-halo: rgb(224 161 0 / 28%);
     --shadow-knob: 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-bar: 0 -4px 16px rgb(0 0 0 / 8%);

@@ -100,6 +100,7 @@ export const labelsRoute = new Hono<AppEnv>()
       assignments: await listLabelAssignments(c.env.DB, label.id),
       canEdit: canOnLabel(viewer, 'label:edit', held),
       canAssign: canOnLabel(viewer, 'label:assign', held),
+      canManageTasks: canOnLabel(viewer, 'label:tasks', held),
     };
     return c.json(detail);
   })

@@ -212,4 +212,29 @@ describe('el documento de ejemplo', () => {
       'Estado: propuesta',
     );
   });
+
+  it('hace revisable cada fila de una tabla, no sus celdas', () => {
+    const root = buildProse(
+      '<table><thead><tr><th>Tarea</th><th>Fecha</th></tr></thead><tbody><tr><td><p>Recoger frases</p></td><td>8 de enero</td></tr></tbody></table>',
+      { sectionId: 's', reviewable: true },
+    );
+    const rows = root.querySelectorAll('tr[data-block-id]');
+    expect(rows).toHaveLength(2);
+    expect(root.querySelectorAll('td [data-block-id]')).toHaveLength(0);
+    expect(root.querySelectorAll('td[data-block-id]')).toHaveLength(0);
+  });
+
+  it('envuelve la tabla y el código en un marco con capa de sombra', () => {
+    const root = buildProse(
+      '<table><tbody><tr><td>a</td></tr></tbody></table><pre>x</pre>',
+      { sectionId: 's', reviewable: true },
+    );
+    const frames = Array.from(root.children);
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame.children).toHaveLength(2);
+      expect(frame.children[0]?.matches('div, pre')).toBe(true);
+    }
+    expect(frames[1]?.querySelector('pre[data-block-id]')).not.toBeNull();
+  });
 });

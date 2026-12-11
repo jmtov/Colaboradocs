@@ -4,17 +4,26 @@ import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PresentationIcon from 'lucide-solid/icons/presentation';
 import UsersIcon from 'lucide-solid/icons/users';
-import { For, type JSX, Match, Show, Switch } from 'solid-js';
-import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
+import { For, Match, Show, Switch } from 'solid-js';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
-import { LABELS_PATH } from '@/shared/router/router';
+import {
+  LABELS_PATH,
+  type LabelSection,
+  labelSectionFromSearch,
+  labelSectionPath,
+  search,
+} from '@/shared/router/router';
 import PageBar from '@/shared/ui/PageBar/PageBar';
-import TaskRow from '@/task/components/TaskRow/TaskRow';
+import TabContent from '@/shared/ui/TabContent/TabContent';
+import Tabs from '@/shared/ui/Tabs/Tabs';
+import AddCard from '../HomePage/components/AddCard/AddCard';
 import CardGrid from '../HomePage/components/CardGrid/CardGrid';
 import DeckCard from '../HomePage/components/DeckCard/DeckCard';
 import DocumentCard from '../HomePage/components/DocumentCard/DocumentCard';
+import GridMessage from '../HomePage/components/GridMessage/GridMessage';
+import TasksTab from '../HomePage/components/TasksTab/TasksTab';
 import { useLabelPage } from './LabelPage.hooks';
 import styles from './LabelPage.module.css';
 
@@ -24,35 +33,16 @@ type Props = {
   name: string;
 };
 
-/** Una sección plegable de lo que lleva la etiqueta, con su icono y cuántos son; arriba lleva un separador. */
-function Section(props: {
-  id: string;
-  title: string;
-  count: number;
-  icon: typeof FileTextIcon;
-  children: JSX.Element;
-}) {
-  return (
-    <div class={styles.band}>
-      <div class={styles.inner}>
-        <CollapsibleSection
-          id={props.id}
-          title={props.title}
-          note={`(${props.count})`}
-          noteAlways
-          icon={props.icon}
-        >
-          {props.children}
-        </CollapsibleSection>
-      </div>
-    </div>
-  );
-}
+/** Las partes de la etiqueta, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
+const SECTION_ORDER: Record<LabelSection, number> = {
+  documents: 0,
+  decks: 1,
+  tasks: 2,
+};
 
-/** La página de una etiqueta (un eje, un ciclo…): de qué trata, quién la cuida y lo que lleva. Las secciones vacías no se muestran. */
+/** La página de una etiqueta (un eje, un ciclo…): de qué trata, quién la cuida y, en tabs, lo que lleva (documentos, presentaciones y tareas). Un tab vacío se queda y ofrece crear lo primero. */
 export default function LabelPage(props: Props) {
   const page = useLabelPage(() => props.id);
-  const tasks = page.taskActions;
 
   return (
     <>
@@ -115,6 +105,7 @@ export default function LabelPage(props: Props) {
                       <PeopleCards
                         title="Personas"
                         defaultOpen
+                        inset
                         icon={UsersIcon}
                         class={styles.peopleSection}
                         people={page.people().map((person) => ({
@@ -133,101 +124,100 @@ export default function LabelPage(props: Props) {
                   </div>
                 </div>
 
-                <Show when={page.documents().length > 0}>
-                  <Section
-                    id="label-documents"
-                    title="Documentos"
-                    count={page.documents().length}
-                    icon={FileTextIcon}
+                <Tabs
+                  label="Lo que lleva la etiqueta"
+                  roomy
+                  current={labelSectionFromSearch(search())}
+                  tabs={[
+                    {
+                      key: 'documents',
+                      label: 'Documentos',
+                      href: labelSectionPath(props.id, 'documents'),
+                      icon: FileTextIcon,
+                      count: page.documents().length,
+                    },
+                    {
+                      key: 'decks',
+                      label: 'Presentaciones',
+                      href: labelSectionPath(props.id, 'decks'),
+                      icon: PresentationIcon,
+                      count: page.decks().length,
+                    },
+                    {
+                      key: 'tasks',
+                      label: 'Tareas',
+                      href: labelSectionPath(props.id, 'tasks'),
+                      icon: ListChecksIcon,
+                      count: page.tasks().length,
+                    },
+                  ]}
+                />
+                <div class={`${styles.inner} ${styles.content}`}>
+                  <TabContent
+                    current={labelSectionFromSearch(search())}
+                    order={SECTION_ORDER}
                   >
-                    <CardGrid>
-                      <For each={page.documents()}>
-                        {(document) => (
-                          <DocumentCard
-                            document={document}
-                            isAdmin={page.isAdmin()}
+                    {(shown) => (
+                      <Switch>
+                        <Match when={shown() === 'documents'}>
+                          <CardGrid>
+                            <For each={page.documents()}>
+                              {(document) => (
+                                <DocumentCard
+                                  document={document}
+                                  isAdmin={page.isAdmin()}
+                                />
+                              )}
+                            </For>
+                            <AddCard
+                              label="Nuevo documento"
+                              hint="Se etiqueta al publicarlo"
+                              onClick={page.newDocument}
+                            />
+                          </CardGrid>
+                        </Match>
+                        <Match when={shown() === 'decks'}>
+                          <CardGrid>
+                            <For each={page.decks()}>
+                              {(deck) => (
+                                <DeckCard
+                                  deck={deck}
+                                  isAdmin={page.isAdmin()}
+                                  onChange={page.refetchDecks}
+                                />
+                              )}
+                            </For>
+                            <Show
+                              when={page.isAdmin()}
+                              fallback={
+                                <Show when={page.decks().length === 0}>
+                                  <GridMessage>
+                                    Todavía no hay presentaciones con esta
+                                    etiqueta.
+                                  </GridMessage>
+                                </Show>
+                              }
+                            >
+                              <AddCard
+                                label="Nueva presentación"
+                                hint="Con esta etiqueta"
+                                onClick={page.newDeck}
+                              />
+                            </Show>
+                          </CardGrid>
+                        </Match>
+                        <Match when={shown() === 'tasks'}>
+                          {/* La misma lista que la de Tareas de la home (filtros, columnas, menú de cada tarea), con esta etiqueta fija. */}
+                          <TasksTab
+                            scope="team"
+                            labelId={props.id}
+                            canPrioritize={page.canPrioritize()}
                           />
-                        )}
-                      </For>
-                    </CardGrid>
-                  </Section>
-                </Show>
-
-                <Show when={page.decks().length > 0}>
-                  <Section
-                    id="label-decks"
-                    title="Presentaciones"
-                    count={page.decks().length}
-                    icon={PresentationIcon}
-                  >
-                    <CardGrid>
-                      <For each={page.decks()}>
-                        {(deck) => (
-                          <DeckCard
-                            deck={deck}
-                            isAdmin={page.isAdmin()}
-                            onChange={page.refetchDecks}
-                          />
-                        )}
-                      </For>
-                    </CardGrid>
-                  </Section>
-                </Show>
-
-                <Show when={page.tasks().length > 0}>
-                  <Section
-                    id="label-tasks"
-                    title="Tareas"
-                    count={page.tasks().length}
-                    icon={ListChecksIcon}
-                  >
-                    <ul class={styles.list}>
-                      <For each={page.tasks()}>
-                        {(task) => (
-                          <TaskRow
-                            task={task}
-                            today={tasks.today()}
-                            assignee={task.assigneeName ?? 'Sin asignar'}
-                            canToggle={tasks.canToggle(task)}
-                            onOpen={() => tasks.open(task)}
-                            assigneeAvatar={page.taskAvatar(task)}
-                            onOpenAssignee={
-                              task.assigneeId
-                                ? () => tasks.openAssignee(task)
-                                : undefined
-                            }
-                            onEdit={
-                              tasks.canChange(task)
-                                ? () => tasks.edit(task)
-                                : undefined
-                            }
-                            onToggle={(done) => tasks.toggle(task, done)}
-                            onSetStatus={
-                              tasks.canToggle(task)
-                                ? (status) => tasks.setStatus(task, status)
-                                : undefined
-                            }
-                            onAssignMe={
-                              tasks.canAssignMe(task)
-                                ? () => tasks.assignMe(task)
-                                : undefined
-                            }
-                            onReassign={
-                              tasks.canReassign(task)
-                                ? () => tasks.reassign(task)
-                                : undefined
-                            }
-                            onDelete={
-                              tasks.canRemove(task)
-                                ? () => tasks.remove(task)
-                                : undefined
-                            }
-                          />
-                        )}
-                      </For>
-                    </ul>
-                  </Section>
-                </Show>
+                        </Match>
+                      </Switch>
+                    )}
+                  </TabContent>
+                </div>
               </>
             )}
           </Match>

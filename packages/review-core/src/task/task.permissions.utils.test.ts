@@ -3,6 +3,7 @@ import {
   canDeleteTask,
   canManageTask,
   canSeeTask,
+  managesTaskLabels,
 } from './task.permissions.utils';
 import type { Task } from './task.types';
 
@@ -27,6 +28,7 @@ const task: Task = {
   description: null,
   descriptionText: '',
   labels: [],
+  blockedReason: null,
   createdById: 'ana',
   createdByName: 'Ana',
   createdAt: '2026-11-19T10:00:00.000Z',
@@ -117,5 +119,48 @@ describe('tarea sin asignado', () => {
     expect(canManageTask(luis, nobody, { assigneeId: 'luis' })).toBe(true);
     expect(canManageTask(luis, nobody, { assigneeId: 'otra' })).toBe(false);
     expect(canManageTask(ana, nobody, { assigneeId: 'otra' })).toBe(true);
+  });
+});
+
+describe('quien cuida una etiqueta (label:tasks)', () => {
+  const careful = { ...ana, id: 'marta', managedLabelIds: ['eje'] };
+  const labelled: Task = { ...task, labels: [{ id: 'eje', name: 'Eje' }] };
+
+  it('managesTaskLabels: basta una de las etiquetas', () => {
+    expect(managesTaskLabels(careful, ['otra', 'eje'])).toBe(true);
+    expect(managesTaskLabels(careful, ['otra'])).toBe(false);
+    expect(managesTaskLabels(careful, [])).toBe(false);
+    expect(managesTaskLabels(ana, ['eje'])).toBe(false);
+  });
+
+  it('gestiona como un admin las tareas de su etiqueta, creadas o asignadas a otras personas', () => {
+    for (const patch of [
+      { assigneeId: 'luis' },
+      { assigneeId: null },
+      { title: 'Otro' },
+      { status: 'doing' as const },
+      { done: true },
+      { labelIds: [] },
+    ]) {
+      expect(canManageTask(careful, labelled, patch)).toBe(true);
+    }
+  });
+
+  it('no gestiona las de otra etiqueta ni las sin etiqueta, ni borra', () => {
+    expect(canManageTask(careful, task, { assigneeId: null })).toBe(false);
+    expect(canManageTask(careful, task, { title: 'X' })).toBe(false);
+    const other: Task = { ...task, labels: [{ id: 'otra', name: 'Otra' }] };
+    expect(canManageTask(careful, other, { status: 'doing' })).toBe(false);
+    expect(canDeleteTask(careful, labelled)).toBe(false);
+  });
+});
+
+describe('bloquear una tarea', () => {
+  it('lo hace quien la tiene (como el estado), no quien solo la creó; un admin sí', () => {
+    const patch = { blockedReason: 'Falta el audio' };
+    expect(canManageTask(luis, task, patch)).toBe(true);
+    expect(canManageTask(ana, task, patch)).toBe(false);
+    expect(canManageTask(admin, task, patch)).toBe(true);
+    expect(canManageTask(luis, task, { blockedReason: null })).toBe(true);
   });
 });

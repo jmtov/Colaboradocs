@@ -31,4 +31,6 @@ export type TaskFormProps = {
   documentId?: string;
   /** El documento ya está dado (se crea desde su editor): no se muestra el selector. */
   documentLocked?: boolean;
+  /** Etiquetas con que arranca una tarea nueva (se crea desde la página de una etiqueta). */
+  labelIds?: string[];
 };

@@ -12,7 +12,7 @@ import PeopleLine from '../PeopleLine/PeopleLine';
 
 type Props = {
   document: DocumentListItem;
-  /** Los admins llevan el menú de la esquina (etiquetas, archivar…). */
+  /** Todas las personas llevan el menú de la esquina (fijar); los admins, además, etiquetas, archivar…. */
   isAdmin: boolean;
 };
 
@@ -26,13 +26,12 @@ export default function DocumentCard(props: Props) {
       description={props.document.description}
       labels={props.document.labels}
       menu={
-        props.isAdmin ? (
-          <DocumentMenu
-            id={props.document.id}
-            title={props.document.title}
-            labels={props.document.labels}
-          />
-        ) : undefined
+        <DocumentMenu
+          id={props.document.id}
+          title={props.document.title}
+          labels={props.document.labels}
+          isAdmin={props.isAdmin}
+        />
       }
       footer={
         <>

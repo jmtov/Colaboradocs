@@ -1,0 +1,7 @@
+.title {
+  margin: 0;
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}

@@ -10,14 +10,6 @@
   margin: 0 auto;
 }
 
-.list {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
 .warning {
   padding: var(--space-3) var(--space-4);
   margin: 0;
@@ -31,8 +23,6 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
 }
-
-/* Cada bloque (responsables, documentos…) empieza con un separador. */
 
 .hero {
   position: relative;
@@ -53,10 +43,10 @@
   margin: 0;
 }
 
-/* Cada sección empieza con un separador de lado a lado. */
-.band {
-  padding-block: var(--space-5);
-  border-top: var(--border-w) solid var(--line);
+/* Los tabs van a ancho completo (su línea llega a los bordes); el contenido pone su ancho y sus márgenes. */
+.content {
+  /* Sin relleno arriba: el espacio bajo los tabs es el de la home (lo pone la barra de tabs). Abajo, el mismo que `HomeShell`. */
+  padding-bottom: calc(var(--space-7) + var(--space-5));
 }
 
 @media (width <= 1000px) {

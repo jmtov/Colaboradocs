@@ -186,6 +186,11 @@ export function taskTools(api: string): ToolEntry[] {
                   type: ['string', 'null'],
                   description: 'Bloque del documento (opcional), o null.',
                 },
+                blockedReason: {
+                  type: ['string', 'null'],
+                  description:
+                    'Marcarla bloqueada con el motivo (qué la frena, máx. 200 caracteres), o null para quitar el bloqueo; solo si la tarea es del agente.',
+                },
               },
             },
           },

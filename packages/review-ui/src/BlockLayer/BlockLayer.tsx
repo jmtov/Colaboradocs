@@ -44,7 +44,7 @@ export default function BlockLayer(props: Props) {
       </Show>
       <For each={layer.badgedIds()}>
         {(id) => (
-          <Show when={layer.blockElement(id)}>
+          <Show when={layer.badgeMount(id)}>
             {(element) => (
               <Portal
                 mount={element()}

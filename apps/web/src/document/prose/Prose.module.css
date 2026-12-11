@@ -207,19 +207,66 @@
   background: var(--tint);
 }
 
+/* Marco de lo que se desliza (tabla, código): el contenido y la capa de sombra comparten celda. */
+.scrollFrame {
+  --scroll-shadow-size: 1.5rem;
+
+  display: grid;
+  min-width: 0;
+  margin: 0 0 1.125rem;
+}
+
+.scrollFrame > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.scrollShadow {
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--scroll-shadow), transparent) left /
+    var(--scroll-shadow-size) 100% no-repeat,
+    linear-gradient(to left, var(--scroll-shadow), transparent) right /
+    var(--scroll-shadow-size) 100% no-repeat;
+  opacity: 0;
+}
+
+.scrollFrame[data-more-start] > .scrollShadow,
+.scrollFrame[data-more-end] > .scrollShadow {
+  opacity: 1;
+}
+
+/* Cada borde solo se pinta si por ahí hay más contenido. */
+.scrollFrame:not([data-more-start]) > .scrollShadow {
+  background-size:
+    0 0,
+    var(--scroll-shadow-size) 100%;
+}
+
+.scrollFrame:not([data-more-end]) > .scrollShadow {
+  background-size:
+    var(--scroll-shadow-size) 100%,
+    0 0;
+}
+
+.scrollFrame:not([data-more-start]):not([data-more-end]) > .scrollShadow {
+  opacity: 0;
+}
+
 .tableWrap {
   max-width: 100%;
-  margin: 0 0 1.125rem;
   overflow-x: auto;
 }
 
 .table {
+  min-width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
   line-height: var(--leading-loose);
 }
 
 .cell {
+  min-width: 7rem;
   padding: 0.375rem 0.75rem;
   border: var(--border-w) solid var(--line);
   text-align: left;
@@ -261,4 +308,10 @@ th.cell {
 
 .quote > .paragraph {
   margin-bottom: 0.5rem;
+}
+
+@media print {
+  .scrollShadow {
+    display: none;
+  }
 }

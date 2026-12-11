@@ -54,7 +54,9 @@ export default function TaskForm(props: TaskFormProps) {
   const [description, setDescription] = createSignal<RichDoc | null>(
     props.task?.description ?? null,
   );
-  const [labelIds, setLabelIds] = createSignal(labelIdsOf(props.task));
+  const [labelIds, setLabelIds] = createSignal(
+    props.task ? labelIdsOf(props.task) : (props.labelIds ?? []),
+  );
   const [status, setStatus] = createSignal<TaskStatus>(
     props.task?.status ?? 'todo',
   );

@@ -1,7 +1,8 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
+import ListIcon from 'lucide-solid/icons/list';
 import { For, Show } from 'solid-js';
-import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
+import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './SectionCards.module.css';
 
 type Props = {
@@ -20,6 +21,7 @@ export default function SectionCards(props: Props) {
       id="contents-title"
       title="Contenido del documento"
       defaultOpen={false}
+      icon={ListIcon}
       note={`(${props.sections.length} ${props.sections.length === 1 ? 'sección' : 'secciones'})`}
       class={styles.contents}
     >

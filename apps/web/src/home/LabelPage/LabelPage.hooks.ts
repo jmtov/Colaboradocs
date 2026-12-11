@@ -1,5 +1,9 @@
 import type { Task } from '@colaboradocs/review-core';
-import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
+import {
+  ApiRequestError,
+  useOverlay,
+  useReview,
+} from '@colaboradocs/review-ui';
 import {
   createEffect,
   createMemo,
@@ -7,6 +11,9 @@ import {
   on,
   onMount,
 } from 'solid-js';
+import DeckFormSheet from '@/deck/components/DeckFormSheet/DeckFormSheet';
+import DocumentFormSheet from '@/document/components/DocumentFormSheet/DocumentFormSheet';
+import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelActions } from '@/label/hooks/useLabelActions.hooks';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 
@@ -19,6 +26,7 @@ export function useLabelPage(id: () => string) {
   const review = useReview();
   const labelActions = useLabelActions();
   const taskActions = useTaskActions();
+  const overlay = useOverlay();
 
   const [detail, { refetch }] = createResource(id, (labelId) =>
     review.labels.fetchDetail(labelId),
@@ -29,7 +37,6 @@ export function useLabelPage(id: () => string) {
 
   onMount(() => {
     void review.labels.load();
-    void review.tasks.loadTeam();
     void review.tasks.loadPeople();
   });
   // Un cambio del catálogo (renombrar, borrar, la descripción) puede tocar esta página.
@@ -56,9 +63,9 @@ export function useLabelPage(id: () => string) {
 
   const documents = createMemo(() => withLabel(review.documents() ?? []));
   const decksWith = createMemo(() => withLabel(decks() ?? []));
-  const tasks = createMemo<Task[]>(() =>
-    withLabel(review.tasks.teamTasks() ?? []),
-  );
+  // Las tareas de la etiqueta, en el orden que se le dio a su lista (el servidor las ordena).
+  createEffect(() => void review.tasks.loadForLabel(id()));
+  const tasks = createMemo<Task[]>(() => review.tasks.labelTasks() ?? []);
 
   /** Las personas de la etiqueta, una vez cada una, con sus roles (en el orden del catálogo de roles). */
   const people = createMemo(() => {
@@ -106,6 +113,18 @@ export function useLabelPage(id: () => string) {
             ?.municipality ?? null,
       }),
     isAdmin: taskActions.isAdmin,
+    /** ¿Cuida esta etiqueta (o es admin)? Puede cambiar el lugar de sus tareas desde el menú de cada una. */
+    canPrioritize: () => taskActions.managesLabel(id()),
+    /** Una presentación nueva con esta etiqueta (solo admins etiquetan). */
+    newDeck: () =>
+      void overlay.sheet(DeckFormSheet, {
+        labelId: taskActions.isAdmin() ? id() : undefined,
+      }),
+    /** Un documento nuevo: es un borrador hasta que se publica, y recién entonces se puede etiquetar. */
+    newDocument: () =>
+      void (taskActions.isAdmin()
+        ? overlay.sheet(UploadSheet, { target: {} })
+        : overlay.sheet(DocumentFormSheet, {})),
     taskActions,
     avatarUrl: (id: string, avatarAt: string | null) =>
       review.peopleAvatars.urlFor(id, avatarAt),

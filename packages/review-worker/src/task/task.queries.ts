@@ -8,6 +8,7 @@ import {
   statusOfPatch,
   type Task,
   type TaskChange,
+  type TaskComment,
   type TaskPatch,
   type TaskPerson,
   type TaskStatus,
@@ -29,6 +30,7 @@ type TaskRow = {
   due_date: string | null;
   done_at: string | null;
   status: TaskStatus;
+  blocked_reason: string | null;
   created_by: string;
   creator_name: string;
   created_at: string;
@@ -38,7 +40,7 @@ const TASK_SELECT = `
   SELECT t.id, t.title, t.description, t.document_id, d.title AS document_title, t.block_id,
          t.assignee_id, a.name AS assignee_name, a.municipality AS assignee_municipality,
          av.updated_at AS assignee_avatar_at,
-         t.due_date, t.done_at, t.status,
+         t.due_date, t.done_at, t.status, t.blocked_reason,
          t.created_by, c.name AS creator_name, t.created_at
   FROM tasks t
   LEFT JOIN reviewers a ON a.id = t.assignee_id
@@ -74,6 +76,7 @@ function toTask(row: TaskRow, labels: Label[]): Task {
     dueDate: row.due_date,
     doneAt: row.done_at,
     status: row.status,
+    blockedReason: row.blocked_reason,
     labels,
     createdById: row.created_by,
     createdByName: row.creator_name,
@@ -125,14 +128,53 @@ export async function listTasks(
     where.push('t.document_id = ?');
     values.push(filter.documentId);
   }
+  // Con una etiqueta, el orden que se le dio a su lista (sin lugar, al final); las hechas siempre al fondo.
+  const byPosition = filter.labelId
+    ? `, COALESCE((SELECT il.position FROM item_labels il WHERE il.kind = 'task' AND il.item_id = t.id AND il.label_id = ?), ${NO_POSITION})`
+    : '';
+  if (filter.labelId) values.push(filter.labelId);
   const { results } = await db
     .prepare(
       `${TASK_SELECT} ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
-       ORDER BY (t.done_at IS NOT NULL), (t.due_date IS NULL), t.due_date, t.created_at`,
+       ORDER BY (t.done_at IS NOT NULL)${byPosition}, (t.due_date IS NULL), t.due_date, t.created_at`,
     )
     .bind(...values)
     .all<TaskRow>();
   return toTasks(db, results);
+}
+
+/** Lo que vale «sin lugar» al ordenar: después de cualquier posición real. */
+const NO_POSITION = 1_000_000_000;
+
+/** Los ids de las tareas que llevan la etiqueta. */
+export async function taskIdsWithLabel(
+  db: D1Database,
+  labelId: string,
+): Promise<Set<string>> {
+  const { results } = await db
+    .prepare(
+      "SELECT item_id FROM item_labels WHERE kind = 'task' AND label_id = ?",
+    )
+    .bind(labelId)
+    .all<{ item_id: string }>();
+  return new Set(results.map((row) => row.item_id));
+}
+
+/** Pone el lugar de cada tarea en la lista de la etiqueta: la primera, 0; la siguiente, 1… Las que no vienen no se tocan. */
+export async function setTaskOrder(
+  db: D1Database,
+  labelId: string,
+  taskIds: string[],
+): Promise<void> {
+  await db.batch(
+    taskIds.map((taskId, index) =>
+      db
+        .prepare(
+          "UPDATE item_labels SET position = ? WHERE kind = 'task' AND item_id = ? AND label_id = ?",
+        )
+        .bind(index, taskId, labelId),
+    ),
+  );
 }
 
 export async function findTask(
@@ -304,6 +346,10 @@ export async function updateTask(
     sets.push('block_id = ?');
     values.push(patch.blockId);
   }
+  if (patch.blockedReason !== undefined) {
+    sets.push('blocked_reason = ?');
+    values.push(patch.blockedReason);
+  }
   const status = statusOfPatch(patch);
   if (status !== undefined) {
     // Una tarea que ya estaba hecha conserva su fecha de cierre al volver a marcarse hecha.
@@ -347,8 +393,101 @@ export async function deleteTask(
     db
       .prepare("DELETE FROM item_labels WHERE kind = 'task' AND item_id = ?")
       .bind(id),
+    db.prepare('DELETE FROM task_comments WHERE task_id = ?').bind(id),
     db.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
   ]);
+}
+
+type CommentRow = {
+  id: string;
+  task_id: string;
+  author_id: string;
+  author_name: string;
+  author_municipality: string | null;
+  author_avatar_at: string | null;
+  text: string;
+  created_at: string;
+  edited_at: string | null;
+};
+
+function toComment(row: CommentRow): TaskComment {
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    authorId: row.author_id,
+    authorName: row.author_name,
+    authorMunicipality: row.author_municipality,
+    authorAvatarAt: row.author_avatar_at,
+    text: row.text,
+    createdAt: row.created_at,
+    editedAt: row.edited_at,
+  };
+}
+
+const COMMENT_SELECT = `
+  SELECT c.id, c.task_id, c.author_id, r.name AS author_name,
+         r.municipality AS author_municipality, av.updated_at AS author_avatar_at,
+         c.text, c.created_at, c.edited_at
+  FROM task_comments c
+  JOIN reviewers r ON r.id = c.author_id
+  LEFT JOIN avatars av ON av.reviewer_id = c.author_id`;
+
+/** Los comentarios de la tarea, del más antiguo al más reciente. */
+export async function listTaskComments(
+  db: D1Database,
+  taskId: string,
+): Promise<TaskComment[]> {
+  const { results } = await db
+    .prepare(
+      `${COMMENT_SELECT} WHERE c.task_id = ? ORDER BY c.created_at, c.id`,
+    )
+    .bind(taskId)
+    .all<CommentRow>();
+  return results.map(toComment);
+}
+
+export async function findTaskComment(
+  db: D1Database,
+  id: string,
+): Promise<TaskComment | null> {
+  const row = await db
+    .prepare(`${COMMENT_SELECT} WHERE c.id = ?`)
+    .bind(id)
+    .first<CommentRow>();
+  return row ? toComment(row) : null;
+}
+
+export async function insertTaskComment(
+  db: D1Database,
+  comment: { id: string; taskId: string; authorId: string; text: string },
+  nowIso: string,
+): Promise<void> {
+  await db
+    .prepare(
+      'INSERT INTO task_comments (id, task_id, author_id, text, created_at) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(comment.id, comment.taskId, comment.authorId, comment.text, nowIso)
+    .run();
+}
+
+/** Cambia el texto de un comentario y anota cuándo. */
+export async function updateTaskComment(
+  db: D1Database,
+  id: string,
+  text: string,
+  nowIso: string,
+): Promise<void> {
+  await db
+    .prepare('UPDATE task_comments SET text = ?, edited_at = ? WHERE id = ?')
+    .bind(text, nowIso, id)
+    .run();
+}
+
+export async function deleteTaskComment(
+  db: D1Database,
+  id: string,
+): Promise<void> {
+  await db.prepare('DELETE FROM task_comments WHERE id = ?').bind(id).run();
 }
 
 /** Las personas con acceso, para elegir a quién asignar una tarea. */

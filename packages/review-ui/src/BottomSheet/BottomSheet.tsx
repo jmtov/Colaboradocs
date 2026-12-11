@@ -14,6 +14,8 @@ type Props = {
   /** Crece hasta todo el alto de la pantalla (100 %) antes de hacer scroll: para hojas con formularios largos. */
   tall?: boolean;
   onClose: () => void;
+  /** Botones que van en la cabecera, junto a «Cerrar» (p. ej. «Editar»). */
+  headActions?: JSX.Element;
   children: JSX.Element;
 };
 
@@ -48,13 +50,16 @@ export default function BottomSheet(props: Props) {
         <div class={styles.inner}>
           <div class={styles.head}>
             <span class={styles.kicker}>{props.kicker}</span>
-            <Button
-              icon={CloseIcon}
-              class={styles.close}
-              onClick={sheet.onCloseClick}
-            >
-              Cerrar
-            </Button>
+            <div class={styles.headActions}>
+              {props.headActions}
+              <Button
+                icon={CloseIcon}
+                class={styles.close}
+                onClick={sheet.onCloseClick}
+              >
+                Cerrar
+              </Button>
+            </div>
           </div>
           <h2
             id={sheet.titleId}

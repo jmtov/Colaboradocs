@@ -2,6 +2,7 @@ import type { CatalogLabel } from '@colaboradocs/review-core';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import { labelPath } from '@/shared/router/router';
 import Card from '../Card/Card';
+import LabelMenu from './LabelMenu';
 
 type Props = {
   label: CatalogLabel;
@@ -15,6 +16,7 @@ export default function LabelCard(props: Props) {
       title={props.label.name}
       description={props.label.description}
       accent={props.label.color}
+      menu={<LabelMenu id={props.label.id} name={props.label.name} />}
       mark={
         props.label.icon ? (
           <LabelBadge icon={props.label.icon} color={props.label.color} />

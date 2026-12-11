@@ -16,6 +16,49 @@ import { useReview } from '../ReviewProvider/review.context';
 import ThreadSheet from '../ThreadSheet/ThreadSheet';
 import styles from './BlockLayer.module.css';
 
+/**
+ * Una fila de tabla vive dentro de un contenedor que se desliza y recortaría la
+ * barra. Para que quede pegada a la fila, la barra va en la capa superior
+ * (`popover`), que ningún `overflow` recorta, y se coloca bajo la fila.
+ * Devuelve cómo soltarla.
+ */
+function pinBelowRow(host: HTMLElement, row: HTMLElement): () => void {
+  host.popover = 'manual';
+  host.dataset.pinned = '';
+  const place = () => {
+    const rect = row.getBoundingClientRect();
+    const frame = row.closest<HTMLElement>('[data-scroll-frame]') ?? row;
+    const frameRect = frame.getBoundingClientRect();
+    host.style.top = `${rect.bottom}px`;
+    host.style.left = `${frameRect.left}px`;
+    host.style.width = `${frameRect.width}px`;
+  };
+  place();
+  if (typeof host.showPopover === 'function') host.showPopover();
+  // En captura, para oír también el deslizamiento de la tabla.
+  window.addEventListener('scroll', place, true);
+  window.addEventListener('resize', place);
+  return () => {
+    window.removeEventListener('scroll', place, true);
+    window.removeEventListener('resize', place);
+  };
+}
+
+/** Dónde van las pastillas de un bloque: en una fila, dentro de su última celda. */
+function badgeMount(block: HTMLElement): HTMLElement {
+  if (block.tagName !== 'TR') return block;
+  return (block.lastElementChild as HTMLElement | null) ?? block;
+}
+
+/** El texto de un bloque; el de una fila, con sus celdas separadas. */
+function blockTextOf(block: HTMLElement | null): string {
+  if (!block) return '';
+  if (block.tagName !== 'TR') return block.textContent ?? '';
+  return Array.from(block.children)
+    .map((cell) => (cell.textContent ?? '').trim())
+    .join(' · ');
+}
+
 export function useBlockLayer() {
   const review = useReview();
   const overlay = useOverlay();
@@ -74,7 +117,12 @@ export function useBlockLayer() {
     }
     const host = document.createElement(block.tagName === 'LI' ? 'li' : 'div');
     host.className = styles.barHost ?? '';
-    block.after(host);
+    // Un div dentro del `tbody` no es válido: el de una fila va después de la tabla.
+    const isRow = block.tagName === 'TR';
+    (isRow ? (block.closest('[data-scroll-frame]') ?? block) : block).after(
+      host,
+    );
+    const unpin = isRow ? pinBelowRow(host, block) : null;
     setBarHost(host);
     requestAnimationFrame(() =>
       host
@@ -82,6 +130,7 @@ export function useBlockLayer() {
         ?.scrollIntoView({ block: 'nearest' }),
     );
     onCleanup(() => {
+      unpin?.();
       setBarHost(null);
       host.remove();
     });
@@ -117,7 +166,7 @@ export function useBlockLayer() {
       (id) => approvalCount(id) > 0 || openThreadsFor(id) > 0,
     ),
   );
-  const textOf = (id: string) => findBlock(id)?.textContent ?? '';
+  const textOf = (id: string) => blockTextOf(findBlock(id));
   const openThreadsFor = (id: string) =>
     openThreadCount(threadsByBlock().get(id) ?? []);
 
@@ -127,7 +176,10 @@ export function useBlockLayer() {
     selectedId,
     barHost,
     badgedIds,
-    blockElement: (id: string) => blocks().get(id),
+    badgeMount: (id: string) => {
+      const block = blocks().get(id);
+      return block ? badgeMount(block) : undefined;
+    },
     approvalCount,
     isMine,
     openThreadsFor,

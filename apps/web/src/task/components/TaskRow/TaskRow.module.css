@@ -86,6 +86,22 @@
   color: var(--muted);
 }
 
+.blocked {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  font-size: var(--font-size-xs);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.blockedIcon {
+  flex: none;
+  align-self: center;
+  width: 1em;
+  height: 1em;
+}
+
 .assignee {
   min-width: 0;
   overflow: hidden;

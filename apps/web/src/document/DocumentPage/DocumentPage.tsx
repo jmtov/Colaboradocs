@@ -1,5 +1,7 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { BlockLayer } from '@colaboradocs/review-ui';
+import UserIcon from 'lucide-solid/icons/user';
+import UsersIcon from 'lucide-solid/icons/users';
 import { For, Show } from 'solid-js';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
@@ -45,6 +47,7 @@ export default function DocumentPage(props: {
         <Show when={page.peopleOf(props.content.owner).length > 0}>
           <PeopleCards
             title="Responsable"
+            icon={UserIcon}
             people={page.peopleOf(props.content.owner)}
             onOpen={page.openPerson}
           />
@@ -52,6 +55,7 @@ export default function DocumentPage(props: {
         <Show when={page.peopleOf(props.content.attendees).length > 0}>
           <PeopleCards
             title="Participantes"
+            icon={UsersIcon}
             people={page.peopleOf(props.content.attendees)}
             onOpen={page.openPerson}
           />

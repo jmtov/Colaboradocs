@@ -18,6 +18,8 @@ type Props = {
   /** Ya se creó: quien aloja el formulario decide qué hacer (cerrar la hoja…); después se abre el editor. */
   onSaved: () => void;
   onCancel: () => void;
+  /** Etiqueta con que nace la presentación. */
+  labelId?: string;
 };
 
 /**
@@ -25,7 +27,10 @@ type Props = {
  * abre el editor para seguir; nada se ve hasta que se publique. No sabe dónde se muestra.
  */
 export default function DeckForm(props: Props) {
-  const deck = useDeckForm({ onSaved: props.onSaved });
+  const deck = useDeckForm({
+    onSaved: props.onSaved,
+    labelId: props.labelId,
+  });
   const noThemes = () =>
     deck.themes() !== undefined && deck.themes()?.length === 0;
 

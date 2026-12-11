@@ -11,7 +11,14 @@ import { blankDeck, type DeckField, deckFormErrors } from './DeckForm.utils';
  * presentación con una portada y abre el editor; un JSON importado queda como borrador, sin publicar.
  * `onSaved` cierra lo que lo contiene.
  */
-export function useDeckForm({ onSaved }: { onSaved: () => void }) {
+export function useDeckForm({
+  onSaved,
+  labelId,
+}: {
+  onSaved: () => void;
+  /** La etiqueta con que nace (solo admins etiquetan; quien llama no la pasa si no lo es). */
+  labelId?: string;
+}) {
   const review = useReview();
   const [themes] = createResource(() => review.fetchThemes().catch(() => []));
   const [existing] = createResource(() => review.fetchDecks().catch(() => []));
@@ -41,6 +48,12 @@ export function useDeckForm({ onSaved }: { onSaved: () => void }) {
         await review.putDeck(
           blankDeck(values.id, values.title.trim(), themeId()),
         );
+        // La etiqueta es un extra: si falla, la presentación igual quedó creada.
+        if (labelId) {
+          await review
+            .putDeckLabels(values.id, [labelId])
+            .catch(() => undefined);
+        }
         const source = imported();
         if (source) {
           // Lo importado puede estar a medias: va como borrador y se valida al publicar.

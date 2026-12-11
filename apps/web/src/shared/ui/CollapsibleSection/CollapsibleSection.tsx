@@ -17,17 +17,23 @@ type Props = {
   children: JSX.Element;
   /** Si arranca abierta. Por defecto sí. */
   defaultOpen?: boolean;
+  /** Sangra el título lo que el relleno de un tab, para alinearlo con los tabs de la home. */
+  inset?: boolean;
   /** Clase de la sección (márgenes). */
   class?: string;
 };
 
-/** Una sección con título que se pliega; el estado no se guarda. */
+/** La sección plegable de toda la app (documento, etiquetas, fijados): un solo estilo, al tamaño de los tabs. El estado no se guarda. */
 export default function CollapsibleSection(props: Props) {
   const [open, setOpen] = createSignal(props.defaultOpen ?? true);
 
   return (
     <section class={props.class} aria-labelledby={props.id}>
-      <h2 id={props.id} class={styles.heading}>
+      <h2
+        id={props.id}
+        class={styles.heading}
+        classList={{ [styles.inset]: props.inset }}
+      >
         <button
           type="button"
           data-flat

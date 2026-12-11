@@ -10,6 +10,11 @@ import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
+import {
+  movedOrder,
+  type PriorityMove,
+  priorityRoom,
+} from '@/task/task.order.utils';
 import TaskFiltersSheet from './components/TaskFiltersSheet/TaskFiltersSheet';
 import type { TaskGrouping, TaskLayout, TaskScope } from './TasksTab.types';
 import {
@@ -22,16 +27,25 @@ import {
 /** Un grupo de la lista, ya con su título: el tab dibuja lo mismo agrupe por fecha o por estado. */
 type Section = { key: string; title: string; tasks: Task[] };
 
-/** Estado y acciones del tab de tareas. */
-export function useTasksTab(scope: () => TaskScope) {
+/**
+ * Estado y acciones del tab de tareas. Con `pinnedLabelId` es la lista de una etiqueta (la página de la etiqueta
+ * las pide y las deja en el store, ya en el orden de su lista): sin filtro ni agrupación por etiqueta y con la tarea
+ * nueva partiendo de ella.
+ */
+export function useTasksTab(
+  scope: () => TaskScope,
+  pinnedLabelId?: () => string | undefined,
+  /** Quien mira cuida esta etiqueta: puede cambiar el lugar de sus tareas. */
+  canPrioritize?: () => boolean,
+) {
   const review = useReview();
   const overlay = useOverlay();
   const [query, setQuery] = createSignal('');
   const [documentIds, setDocumentIds] = createSignal<string[]>([]);
   const [labelId, setLabelId] = createSignal<string | null>(null);
   const [status, setStatus] = createSignal<TaskStatus | null>(null);
-  const [grouping, setGrouping] = createSignal<TaskGrouping>('date');
-  const [layout, setLayout] = createSignal<TaskLayout>('list');
+  const [grouping, setGrouping] = createSignal<TaskGrouping>('status');
+  const [layout, setLayout] = createSignal<TaskLayout>('columns');
   const [statusOrder, setStatusOrder] =
     createSignal<TaskStatus[]>(DEFAULT_STATUS_ORDER);
 
@@ -42,15 +56,17 @@ export function useTasksTab(scope: () => TaskScope) {
   // Una vez al entrar: las tareas, las etiquetas, los documentos (para el filtro y el selector)
   // y, si eres admin, las personas a quienes asignar.
   onMount(() => {
-    void review.tasks.load();
+    if (!pinnedLabelId?.()) void review.tasks.load();
     void review.labels.load();
     void review.loadDocuments();
     if (isAdmin()) void review.tasks.loadPeople();
   });
 
   /** Las tareas de lo que se mira: las mías o las de todo el equipo. */
-  const source = () =>
-    scope() === 'team' ? review.tasks.teamTasks() : review.tasks.tasks();
+  const source = () => {
+    if (pinnedLabelId?.()) return review.tasks.labelTasks();
+    return scope() === 'team' ? review.tasks.teamTasks() : review.tasks.tasks();
+  };
 
   const visible = createMemo(() => {
     const chosen = documentIds();
@@ -122,6 +138,29 @@ export function useTasksTab(scope: () => TaskScope) {
     }
   });
 
+  /** Los ids de las tareas pendientes de la etiqueta, en el orden de su lista (las hechas van siempre al fondo). */
+  const pendingOrder = () =>
+    (review.tasks.labelTasks() ?? [])
+      .filter((task) => task.status !== 'done')
+      .map((task) => task.id);
+
+  /** La sección «Prioridad» del menú de una tarea: se mueve dentro de su columna o sección, que es lo que se ve junto. */
+  function priorityOf(task: Task, sectionTasks: Task[]) {
+    const labelId = pinnedLabelId?.();
+    if (!labelId || !canPrioritize?.() || task.status === 'done') {
+      return undefined;
+    }
+    const group = sectionTasks.map((item) => item.id);
+    const room = priorityRoom(pendingOrder(), group, task.id);
+    return {
+      ...room,
+      onMove: (move: PriorityMove) => {
+        const next = movedOrder(pendingOrder(), group, task.id, move);
+        if (next) actions.reorder(labelId, next);
+      },
+    };
+  }
+
   /** Lo filtrado ahora, para el botón que lo quita («Acta de la reunión · En curso»). */
   function activeLabel(): string | null {
     const chosen = documentIds();
@@ -143,6 +182,7 @@ export function useTasksTab(scope: () => TaskScope) {
   }
 
   return {
+    pinned: () => pinnedLabelId?.() !== undefined,
     status: () => {
       if (source() !== null) return 'ready';
       const failed =
@@ -171,7 +211,8 @@ export function useTasksTab(scope: () => TaskScope) {
           statusOrder: statusOrder(),
         },
         documents: filterOptions(),
-        labels: review.labels.labels(),
+        // Con la etiqueta fija no se filtra ni se agrupa por etiqueta.
+        labels: pinnedLabelId?.() ? [] : review.labels.labels(),
       });
       if (result) {
         setDocumentIds(result.documentIds);
@@ -192,6 +233,7 @@ export function useTasksTab(scope: () => TaskScope) {
     startNew: () =>
       actions.create({
         documentId: documentIds().length === 1 ? documentIds()[0] : undefined,
+        labelIds: pinnedLabelId?.() ? [pinnedLabelId() as string] : undefined,
       }),
     canChange: actions.canChange,
     canToggle: actions.canToggle,
@@ -199,6 +241,8 @@ export function useTasksTab(scope: () => TaskScope) {
     canAssignMe: actions.canAssignMe,
     canReassign: actions.canReassign,
     assignMe: actions.assignMe,
+    block: actions.block,
+    priorityOf,
     reassign: actions.reassign,
     edit: actions.edit,
     open: actions.open,
@@ -209,7 +253,13 @@ export function useTasksTab(scope: () => TaskScope) {
     toggle: actions.toggle,
     setStatusOf: actions.setStatus,
     remove: actions.remove,
-    retry: () =>
-      void (scope() === 'team' ? review.tasks.loadTeam() : review.tasks.load()),
+    retry: () => {
+      const pinned = pinnedLabelId?.();
+      if (pinned) void review.tasks.loadForLabel(pinned);
+      else
+        void (scope() === 'team'
+          ? review.tasks.loadTeam()
+          : review.tasks.load());
+    },
   };
 }

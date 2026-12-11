@@ -56,6 +56,7 @@ function task(id: string, title: string, assigneeId: string, extra = {}) {
     doneAt: null,
     status: 'todo',
     labels: [],
+    blockedReason: null,
     createdById: 'r9',
     createdByName: 'Quique',
     createdAt: '2026-11-01T10:00:00.000Z',
@@ -72,10 +73,13 @@ Object.assign(HTMLElement.prototype, {
   hidePopover() {},
 });
 
-function fakeApi(tasks: object[]) {
+function fakeApi(tasks: object[], managedLabelIds: string[] = []) {
   const patches: { url: string; body: unknown }[] = [];
   const created: unknown[] = [];
   const deleted: string[] = [];
+  const comments: Record<string, unknown>[] = [];
+  const commentsPosted: unknown[] = [];
+  const commentsEdited: unknown[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -88,6 +92,37 @@ function fakeApi(tasks: object[]) {
         return json({ me, comments: [], approvals: [], reviewers: {} });
       }
       if (url === '/api/tasks?document=uno') return json(tasks);
+      if (url.endsWith('/comments') && (init?.method ?? 'GET') === 'GET') {
+        return json(comments);
+      }
+      if (/\/comments\/c1$/.test(url) && init?.method === 'PATCH') {
+        const body = JSON.parse(String(init.body));
+        commentsEdited.push(body);
+        return json({
+          ...comments[0],
+          text: body.text,
+          editedAt: '2026-12-11T10:30:00.000Z',
+        });
+      }
+      if (url.endsWith('/comments') && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body));
+        commentsPosted.push(body);
+        return json(
+          {
+            id: 'c9',
+            taskId: 'a',
+            authorId: 'r1',
+            authorName: 'Ana',
+            authorMunicipality: null,
+            authorAvatarAt: null,
+            text: body.text,
+            createdAt: '2026-12-11T10:00:00.000Z',
+            editedAt: null,
+          },
+          201,
+        );
+      }
+      if (url === '/api/tasks/managed-labels') return json(managedLabelIds);
       if (url === '/api/tasks' && init?.method === 'POST') {
         created.push(JSON.parse(String(init.body)));
         return json({});
@@ -103,7 +138,14 @@ function fakeApi(tasks: object[]) {
       return json({ error: 'not_found' }, 404);
     }),
   );
-  return { patches, created, deleted };
+  return {
+    patches,
+    created,
+    deleted,
+    comments,
+    commentsPosted,
+    commentsEdited,
+  };
 }
 
 function mount() {
@@ -215,6 +257,34 @@ describe('Tareas al pie del documento', () => {
     expect(labels.filter((l) => l.startsWith('Editar'))).toHaveLength(1);
   });
 
+  it('quien cuida la etiqueta de una tarea puede editarla y reasignarla; la de otra etiqueta, no', async () => {
+    fakeApi(
+      [
+        task('a', 'Del eje', 'r2', { labels: [{ id: 'eje', name: 'Eje' }] }),
+        task('b', 'De otro eje', 'r2', {
+          labels: [{ id: 'otro', name: 'Otro' }],
+        }),
+      ],
+      ['eje'],
+    );
+    const host = mount();
+    await wait(300);
+    openMenus(host);
+    const menuLabels = [
+      ...host.querySelectorAll<HTMLElement>('#tareas [popover]'),
+    ].map((menu) =>
+      [...menu.querySelectorAll('button')].map(
+        (element) => element.textContent?.trim() ?? '',
+      ),
+    );
+    expect(menuLabels).toHaveLength(2);
+    const [mine, other] = menuLabels;
+    expect(mine?.some((label) => label.startsWith('Editar'))).toBe(true);
+    expect(mine?.some((label) => label.startsWith('Reasignar'))).toBe(true);
+    expect(other?.some((label) => label.startsWith('Editar'))).toBe(false);
+    expect(other?.some((label) => label.startsWith('Reasignar'))).toBe(false);
+  });
+
   it('«Editar» cambia el título y la fecha, y envía solo lo que cambió', async () => {
     const { patches } = fakeApi([
       task('a', 'Escribir', 'r1', { createdById: 'r1' }),
@@ -239,6 +309,113 @@ describe('Tareas al pie del documento', () => {
         body: { title: 'Escribir a todas', dueDate: '2099-03-04' },
       },
     ]);
+  });
+
+  it('una tarea bloqueada muestra su motivo, y «Marcar bloqueada» manda el motivo', async () => {
+    const { patches } = fakeApi([
+      task('a', 'Frenada', 'r1', { blockedReason: 'Falta el audio' }),
+      task('b', 'Libre', 'r1'),
+    ]);
+    const host = mount();
+    await wait(300);
+    const section = host.querySelector('#tareas') as HTMLElement;
+    expect(section.textContent).toContain('Falta el audio');
+    openMenus(host);
+    const labels = [...section.querySelectorAll('[popover]')].map((menu) =>
+      [...menu.querySelectorAll('button')].map(
+        (b) => b.textContent?.trim() ?? '',
+      ),
+    );
+    expect(labels.flat().some((l) => l.startsWith('Cambiar el bloqueo'))).toBe(
+      true,
+    );
+    expect(labels.flat().some((l) => l.startsWith('Marcar bloqueada'))).toBe(
+      true,
+    );
+    // la que no tiene el bloqueo: se marca con un motivo
+    const marks = [
+      ...section.querySelectorAll<HTMLButtonElement>('[popover] button'),
+    ].filter((b) => b.textContent?.trim().startsWith('Marcar bloqueada'));
+    marks[0]?.click();
+    await wait(300);
+    const input =
+      document.body.querySelector<HTMLInputElement>('dialog[open] input');
+    if (!input) throw new Error('falta el campo del motivo');
+    write(input, 'Esperando al diseño');
+    await wait(20);
+    button(document.body, 'Guardar').click();
+    await wait(300);
+    expect(patches).toEqual([
+      { url: '/api/tasks/b', body: { blockedReason: 'Esperando al diseño' } },
+    ]);
+  });
+
+  it('en el detalle se ven los comentarios y se puede comentar', async () => {
+    const { comments, commentsPosted } = fakeApi([task('a', 'Escribir', 'r1')]);
+    comments.push({
+      id: 'c1',
+      taskId: 'a',
+      authorId: 'r1',
+      authorName: 'Ana',
+      authorMunicipality: null,
+      authorAvatarAt: null,
+      text: 'Ya hablé con ella',
+      createdAt: '2026-12-11T09:00:00.000Z',
+      editedAt: null,
+    });
+    const host = mount();
+    await wait(300);
+    button(host, 'Escribir').click();
+    await wait(300);
+    const dialog = document.body.querySelector('dialog[open]') as HTMLElement;
+    expect(dialog.textContent).toContain('Ya hablé con ella');
+    const box = dialog.querySelector<HTMLTextAreaElement>('textarea');
+    if (!box) throw new Error('falta la caja del comentario');
+    box.value = 'Listo, la reviso';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(20);
+    button(dialog, 'Comentar').click();
+    await wait(300);
+    expect(commentsPosted).toEqual([{ text: 'Listo, la reviso' }]);
+    expect(dialog.textContent).toContain('Listo, la reviso');
+  });
+
+  it('un comentario propio se edita desde su menú de opciones y queda «editado»', async () => {
+    const { comments, commentsEdited } = fakeApi([task('a', 'Escribir', 'r1')]);
+    comments.push({
+      id: 'c1',
+      taskId: 'a',
+      authorId: 'r1',
+      authorName: 'Ana',
+      authorMunicipality: null,
+      authorAvatarAt: null,
+      text: 'Primera versión',
+      createdAt: '2026-12-11T09:00:00.000Z',
+      editedAt: null,
+    });
+    const host = mount();
+    await wait(300);
+    button(host, 'Escribir').click();
+    await wait(300);
+    const dialog = document.body.querySelector('dialog[open]') as HTMLElement;
+    openMenus(dialog);
+    const edit = [
+      ...dialog.querySelectorAll<HTMLButtonElement>('[popover] button'),
+    ].find((b) => b.textContent?.trim().startsWith('Editar'));
+    edit?.click();
+    await wait(100);
+    const box = dialog.querySelector<HTMLTextAreaElement>(
+      'textarea[aria-label="Editar el comentario"]',
+    );
+    if (!box) throw new Error('falta la caja de edición');
+    box.value = 'Segunda versión';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(20);
+    button(dialog, 'Guardar').click();
+    await wait(300);
+    expect(commentsEdited).toEqual([{ text: 'Segunda versión' }]);
+    expect(dialog.textContent).toContain('Segunda versión');
+    expect(dialog.textContent).toContain('editado');
   });
 
   it('«Eliminar» pide confirmar y luego borra la tarea', async () => {

@@ -8,6 +8,8 @@ import {
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
+import PinIcon from 'lucide-solid/icons/pin';
+import PinOffIcon from 'lucide-solid/icons/pin-off';
 import TagIcon from 'lucide-solid/icons/tag';
 import UploadIcon from 'lucide-solid/icons/upload';
 import { Show } from 'solid-js';
@@ -18,9 +20,11 @@ type Props = {
   title: string;
   /** Las etiquetas que lleva ahora. */
   labels: Label[];
+  /** Editar, etiquetar, reemplazar y archivar son de admins; fijar, de todas las personas. */
+  isAdmin: boolean;
 };
 
-/** Menú de un documento (solo admins): editarlo, etiquetarlo, reemplazar el archivo o archivarlo. */
+/** Menú de un documento: fijarlo (todas las personas) y, para admins, editarlo, etiquetarlo, reemplazar el archivo o archivarlo. */
 export default function DocumentMenu(props: Props) {
   const documentMenu = useDocumentMenu(
     () => props.id,
@@ -49,29 +53,36 @@ export default function DocumentMenu(props: Props) {
           fallback={
             <>
               <MenuItem
-                icon={PencilIcon}
-                label="Editar"
-                description="Abre el editor con el borrador"
-                onClick={documentMenu.edit}
+                icon={documentMenu.pin.pinned() ? PinOffIcon : PinIcon}
+                label={documentMenu.pin.label()}
+                onClick={documentMenu.togglePin}
               />
-              <MenuItem
-                icon={TagIcon}
-                label="Etiquetas"
-                description="Elige de la lista del espacio"
-                onClick={documentMenu.editLabels}
-              />
-              <MenuItem
-                icon={UploadIcon}
-                label="Reemplazar documento"
-                description="Sube otro archivo con el mismo id"
-                onClick={documentMenu.replace}
-              />
-              <MenuItem
-                icon={ArchiveIcon}
-                label="Archivar"
-                danger
-                onClick={documentMenu.askArchive}
-              />
+              <Show when={props.isAdmin}>
+                <MenuItem
+                  icon={PencilIcon}
+                  label="Editar"
+                  description="Abre el editor con el borrador"
+                  onClick={documentMenu.edit}
+                />
+                <MenuItem
+                  icon={TagIcon}
+                  label="Etiquetas"
+                  description="Elige de la lista del espacio"
+                  onClick={documentMenu.editLabels}
+                />
+                <MenuItem
+                  icon={UploadIcon}
+                  label="Reemplazar documento"
+                  description="Sube otro archivo con el mismo id"
+                  onClick={documentMenu.replace}
+                />
+                <MenuItem
+                  icon={ArchiveIcon}
+                  label="Archivar"
+                  danger
+                  onClick={documentMenu.askArchive}
+                />
+              </Show>
             </>
           }
         >

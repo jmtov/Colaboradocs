@@ -2,7 +2,23 @@ import type { Reviewer } from '../review/review.types';
 import type { Task, TaskPatch } from './task.types';
 import { statusOfPatch } from './task.utils';
 
-type TaskViewer = Pick<Reviewer, 'id' | 'isAdmin' | 'isAgent'>;
+export type TaskViewer = Pick<Reviewer, 'id' | 'isAdmin' | 'isAgent'> & {
+  /** Las etiquetas donde la persona tiene `label:tasks` (el servidor las lee de la base). Sin esto, ninguna. */
+  managedLabelIds?: readonly string[];
+};
+
+/**
+ * ¿Cuida la persona alguna de estas etiquetas, o sea, tiene `label:tasks` en ella? Quien cuida la etiqueta de
+ * una tarea la gestiona como un admin: asignarla, reasignarla y editarla. Basta una etiqueta de las que lleva.
+ * Un admin no pasa por aquí: lo puede todo.
+ */
+export function managesTaskLabels(
+  viewer: TaskViewer,
+  labelIds: readonly string[],
+): boolean {
+  const managed = viewer.managedLabelIds ?? [];
+  return labelIds.some((id) => managed.includes(id));
+}
 
 /**
  * La única fuente de verdad de quién ve y quién cambia una tarea: las rutas, el manual y la
@@ -21,7 +37,8 @@ function holdsTask(viewer: TaskViewer, task: Task): boolean {
 }
 
 /**
- * Quién puede aplicar un cambio. Un admin, todos. Asignársela a sí misma, cualquiera; pasarla a otra persona
+ * Quién puede aplicar un cambio. Un admin, todos; quien cuida una etiqueta de la tarea (`managesTaskLabels`), también.
+ * Asignársela a sí misma, cualquiera; pasarla a otra persona
  * o dejarla sin asignar, quien la tiene (sin asignado, quien la creó).
  * El estado (o `done`), solo quien la tiene asignada (sin asignado, quien la creó). Título, descripción, fecha, documento, bloque y etiqueta,
  * quien la creó. Quien no la ve, no la cambia.
@@ -33,6 +50,14 @@ export function canManageTask(
 ): boolean {
   if (!canSeeTask(viewer, task)) return false;
   if (viewer.isAdmin) return true;
+  if (
+    managesTaskLabels(
+      viewer,
+      task.labels.map((label) => label.id),
+    )
+  ) {
+    return true;
+  }
   // Tomarla (asignársela a sí misma) vale para cualquier persona; pasarla a otra o dejarla sin
   // asignar, solo quien la tiene a su cargo (o un admin, arriba).
   if (
@@ -42,8 +67,11 @@ export function canManageTask(
   ) {
     return false;
   }
-  // El estado lo cambia quien la tiene; sin nadie asignado, quien la creó (o un admin, arriba).
-  if (statusOfPatch(patch) !== undefined && !holdsTask(viewer, task)) {
+  // El estado y el bloqueo los cambia quien la tiene; sin nadie asignado, quien la creó (o un admin, arriba).
+  if (
+    (statusOfPatch(patch) !== undefined || patch.blockedReason !== undefined) &&
+    !holdsTask(viewer, task)
+  ) {
     return false;
   }
   const editsDetails =

@@ -2,8 +2,8 @@ import type { LucideIcon } from 'lucide-solid';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import { For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import CollapsibleSection from '@/document/DocumentPage/components/CollapsibleSection/CollapsibleSection';
 import Avatar from '@/shared/ui/Avatar/Avatar';
+import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './PeopleCards.module.css';
 
 export type PersonCard = {
@@ -24,6 +24,8 @@ type Props = {
   defaultOpen?: boolean;
   /** Un icono antes del título. */
   icon?: LucideIcon;
+  /** Sangra el título para alinearlo con los tabs (en la página de una etiqueta). */
+  inset?: boolean;
   /** Clase de la sección en lugar de la de los documentos (márgenes). */
   class?: string;
 };
@@ -37,6 +39,7 @@ export default function PeopleCards(props: Props) {
       note={`(${props.people.length})`}
       defaultOpen={props.defaultOpen ?? false}
       icon={props.icon}
+      inset={props.inset}
       class={props.class ?? styles.people}
     >
       <div class={styles.cards}>

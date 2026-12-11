@@ -10,6 +10,8 @@ import {
   statusOfPatch,
   validateNewTask,
   validateNewTasks,
+  validateTaskComment,
+  validateTaskOrder,
   validateTaskPatch,
 } from './task.utils';
 
@@ -30,6 +32,7 @@ function task(overrides: Partial<Task> = {}): Task {
     description: null,
     descriptionText: '',
     labels: [],
+    blockedReason: null,
     createdById: 'r1',
     createdByName: 'Ana',
     createdAt: '2026-11-19T10:00:00.000Z',
@@ -469,5 +472,66 @@ describe('tareas sin fecha', () => {
       ['later', 1],
       ['undated', 1],
     ]);
+  });
+});
+
+describe('validateTaskOrder', () => {
+  it('acepta la etiqueta y los ids de las tareas en orden', () => {
+    expect(validateTaskOrder({ labelId: 'eje', taskIds: ['a', 'b'] })).toEqual({
+      ok: true,
+      value: { labelId: 'eje', taskIds: ['a', 'b'] },
+    });
+  });
+
+  it('rechaza lo que no es un orden: sin etiqueta, vacío, repetido o con ids raros', () => {
+    for (const input of [
+      null,
+      [],
+      { taskIds: ['a'] },
+      { labelId: 'eje', taskIds: [] },
+      { labelId: 'eje', taskIds: ['a', 'a'] },
+      { labelId: 'eje', taskIds: ['A B'] },
+      { labelId: 'eje', taskIds: [1] },
+      { labelId: 'Eje!', taskIds: ['a'] },
+    ]) {
+      expect(validateTaskOrder(input).ok).toBe(false);
+    }
+  });
+});
+
+describe('validateTaskPatch: bloqueo', () => {
+  it('guarda el motivo sin espacios sobrantes; vacío o null quitan el bloqueo', () => {
+    expect(validateTaskPatch({ blockedReason: '  Falta el audio ' })).toEqual({
+      ok: true,
+      value: { blockedReason: 'Falta el audio' },
+    });
+    expect(validateTaskPatch({ blockedReason: '  ' })).toEqual({
+      ok: true,
+      value: { blockedReason: null },
+    });
+    expect(validateTaskPatch({ blockedReason: null })).toEqual({
+      ok: true,
+      value: { blockedReason: null },
+    });
+  });
+
+  it('rechaza lo que no es texto o pasa del largo', () => {
+    expect(validateTaskPatch({ blockedReason: 3 }).ok).toBe(false);
+    expect(validateTaskPatch({ blockedReason: 'x'.repeat(201) }).ok).toBe(
+      false,
+    );
+  });
+});
+
+describe('validateTaskComment', () => {
+  it('pide texto, lo recorta y respeta el largo', () => {
+    expect(validateTaskComment({ text: ' Hola ' })).toEqual({
+      ok: true,
+      value: { text: 'Hola' },
+    });
+    expect(validateTaskComment({ text: '  ' }).ok).toBe(false);
+    expect(validateTaskComment({}).ok).toBe(false);
+    expect(validateTaskComment(null).ok).toBe(false);
+    expect(validateTaskComment({ text: 'x'.repeat(1001) }).ok).toBe(false);
   });
 });

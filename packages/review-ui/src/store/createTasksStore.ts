@@ -1,6 +1,7 @@
 import type {
   NewTask,
   Task,
+  TaskComment,
   TaskPatch,
   TaskPerson,
   TaskStatus,
@@ -17,12 +18,20 @@ export function createTasksStore(api: ReviewApi) {
   const [tasks, setTasks] = createSignal<Task[] | null>(null);
   const [people, setPeople] = createSignal<TaskPerson[]>([]);
   const [failed, setFailed] = createSignal(false);
+  // Las etiquetas donde la persona cuida las tareas (`label:tasks`); null = todavía no se pidieron.
+  const [managedLabelIds, setManagedLabelIds] = createSignal<string[] | null>(
+    null,
+  );
+  let managedRequested = false;
   // Las de todo el equipo (solo lectura); null = todavía no se pidieron.
   const [teamTasks, setTeamTasks] = createSignal<Task[] | null>(null);
   const [teamFailed, setTeamFailed] = createSignal(false);
   // Las tareas de un documento (las de todas las personas), mientras se mira uno.
   const [documentTasks, setDocumentTasks] = createSignal<Task[] | null>(null);
   let documentId: string | null = null;
+  // Las tareas de una etiqueta, en el orden de su lista, mientras se mira su página.
+  const [labelTasks, setLabelTasks] = createSignal<Task[] | null>(null);
+  let labelId: string | null = null;
 
   async function load() {
     try {
@@ -62,12 +71,36 @@ export function createTasksStore(api: ReviewApi) {
     }
   }
 
+  /** Las tareas de una etiqueta, en el orden de su lista; mientras se mire una, cada cambio las vuelve a pedir. */
+  async function loadForLabel(id: string) {
+    if (labelId !== id) setLabelTasks(null);
+    labelId = id;
+    try {
+      const fetched = await api.fetchLabelTasks(id);
+      if (labelId === id) setLabelTasks(fetched);
+    } catch {
+      if (labelId === id && labelTasks() === null) setLabelTasks([]);
+    }
+  }
+
   /** Las personas a quienes se puede asignar; una sola vez basta, la lista casi no cambia. */
   async function loadPeople() {
     try {
       setPeople(await api.fetchTaskPeople());
     } catch {
       // Sin la lista el selector queda con quien crea la tarea; no es crítico.
+    }
+  }
+
+  /** Dónde cuida las tareas quien entró; se pide una sola vez (cambia cuando un admin le asigna un rol: al recargar). */
+  async function loadManagedLabels() {
+    if (managedRequested) return;
+    managedRequested = true;
+    try {
+      setManagedLabelIds(await api.fetchManagedLabelIds());
+    } catch {
+      // Sin la lista no se muestran las acciones extra; el servidor decide igual.
+      managedRequested = false;
     }
   }
 
@@ -78,6 +111,7 @@ export function createTasksStore(api: ReviewApi) {
       tasks() !== null ? load() : undefined,
       teamTasks() !== null ? loadTeam() : undefined,
       id !== null ? loadForDocument(id) : undefined,
+      labelId !== null ? loadForLabel(labelId) : undefined,
     ]);
   }
 
@@ -99,12 +133,16 @@ export function createTasksStore(api: ReviewApi) {
     teamTasks,
     teamFailed,
     documentTasks,
+    labelTasks,
     people,
+    managedLabelIds,
     failed,
     load,
     loadTeam,
     loadForDocument,
+    loadForLabel,
     loadPeople,
+    loadManagedLabels,
     reload,
     setStatus: (id: string, status: TaskStatus) =>
       act(() => api.patchTask(id, { status })),
@@ -114,5 +152,51 @@ export function createTasksStore(api: ReviewApi) {
     setDone: (id: string, done: boolean) =>
       act(() => api.patchTask(id, { done })),
     remove: (id: string) => act(() => api.deleteTask(id)),
+    /** Los comentarios de una tarea (no se guardan en el store: los lleva la hoja que los muestra). */
+    listComments: (taskId: string): Promise<TaskComment[]> =>
+      api.fetchTaskComments(taskId),
+    /** Comenta una tarea; devuelve el comentario o el motivo por el que no se pudo. */
+    async addComment(
+      taskId: string,
+      text: string,
+    ): Promise<
+      { ok: true; comment: TaskComment } | { ok: false; message: string }
+    > {
+      try {
+        return { ok: true, comment: await api.postTaskComment(taskId, text) };
+      } catch (error) {
+        return { ok: false, message: describeTaskError(error) };
+      }
+    },
+    async editComment(
+      taskId: string,
+      commentId: string,
+      text: string,
+    ): Promise<
+      { ok: true; comment: TaskComment } | { ok: false; message: string }
+    > {
+      try {
+        return {
+          ok: true,
+          comment: await api.patchTaskComment(taskId, commentId, text),
+        };
+      } catch (error) {
+        return { ok: false, message: describeTaskError(error) };
+      }
+    },
+    async removeComment(
+      taskId: string,
+      commentId: string,
+    ): Promise<TaskOutcome> {
+      try {
+        await api.deleteTaskComment(taskId, commentId);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: describeTaskError(error) };
+      }
+    },
+    /** Deja la lista de la etiqueta en ese orden. */
+    reorder: (labelId: string, taskIds: string[]) =>
+      act(() => api.putTaskOrder(labelId, taskIds)),
   };
 }

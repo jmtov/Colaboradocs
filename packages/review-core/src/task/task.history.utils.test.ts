@@ -18,6 +18,7 @@ const task: Task = {
   description: null,
   descriptionText: '',
   labels: [{ id: 'b', name: 'B' }],
+  blockedReason: null,
   createdById: 'ana',
   createdByName: 'Ana',
   createdAt: '2026-12-01T10:00:00.000Z',
@@ -55,5 +56,18 @@ describe('diffTask', () => {
       { field: 'documentId', from: 'd1', to: 'd2' },
       { field: 'blockId', from: 'x', to: null },
     ]);
+  });
+
+  it('el bloqueo entra al historial con el motivo de antes y el de después', () => {
+    expect(diffTask(task, { blockedReason: 'Falta el audio' })).toEqual([
+      { field: 'blockedReason', from: null, to: 'Falta el audio' },
+    ]);
+    expect(
+      diffTask(
+        { ...task, blockedReason: 'Falta el audio' },
+        { blockedReason: null },
+      ),
+    ).toEqual([{ field: 'blockedReason', from: 'Falta el audio', to: null }]);
+    expect(diffTask(task, { blockedReason: null })).toEqual([]);
   });
 });

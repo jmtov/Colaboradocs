@@ -13,6 +13,7 @@ export type TaskChangeField =
   | 'documentId'
   | 'blockId'
   | 'status'
+  | 'blockedReason'
   | 'labelIds';
 
 /** Un cambio: el valor de antes y el de después, como texto (las etiquetas, una lista JSON de ids); `null` si no había. */
@@ -44,6 +45,9 @@ export function diffTask(task: Task, patch: TaskPatch): TaskChange[] {
     );
   }
   if (patch.dueDate !== undefined) push('dueDate', task.dueDate, patch.dueDate);
+  if (patch.blockedReason !== undefined) {
+    push('blockedReason', task.blockedReason, patch.blockedReason);
+  }
   if (patch.assigneeId !== undefined) {
     push('assigneeId', task.assigneeId, patch.assigneeId);
   }

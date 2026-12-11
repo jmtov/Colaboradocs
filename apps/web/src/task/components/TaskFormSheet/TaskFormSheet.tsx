@@ -30,6 +30,7 @@ export default function TaskFormSheet(props: Props) {
         today={props.today}
         documentId={props.documentId}
         documentLocked={props.documentLocked}
+        labelIds={props.labelIds}
         onSubmit={props.onSave}
         onSaved={() => props.close(true)}
         onCancel={() => props.close()}

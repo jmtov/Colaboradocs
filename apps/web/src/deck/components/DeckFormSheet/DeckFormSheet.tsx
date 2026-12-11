@@ -3,7 +3,9 @@ import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import DeckForm from '../DeckForm/DeckForm';
 
 /** Crear una presentación (desde cero o subiendo un JSON) en una hoja inferior. */
-export default function DeckFormSheet(props: SheetLayerProps) {
+export default function DeckFormSheet(
+  props: SheetLayerProps & { labelId?: string },
+) {
   return (
     <FormSheet
       open={props.open}
@@ -11,7 +13,11 @@ export default function DeckFormSheet(props: SheetLayerProps) {
       title="Nueva presentación"
       onClose={props.onClose}
     >
-      <DeckForm onSaved={() => props.close()} onCancel={() => props.close()} />
+      <DeckForm
+        labelId={props.labelId}
+        onSaved={() => props.close()}
+        onCancel={() => props.close()}
+      />
     </FormSheet>
   );
 }

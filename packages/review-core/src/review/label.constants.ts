@@ -42,5 +42,11 @@ export const MAX_LABEL_ASSIGNMENTS = 30;
  * vive aquí, en el código: el admin elige cuáles lleva cada rol, no los inventa.
  * `label:edit` cambia la descripción; `label:assign` cambia quién tiene qué rol. Nombre, borrado, grupos y
  * roles siguen siendo de `labels:admin`.
+ * `label:tasks` gestiona las tareas que llevan la etiqueta: crearlas sin asignar o para otra persona, asignarlas,
+ * reasignarlas y editarlas, y ordenar su lista (ver `managesTaskLabels`). No borra tareas.
  */
-export const LABEL_PERMISSIONS = ['label:edit', 'label:assign'] as const;
+export const LABEL_PERMISSIONS = [
+  'label:edit',
+  'label:assign',
+  'label:tasks',
+] as const;

@@ -8,6 +8,8 @@ import {
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
+import PinIcon from 'lucide-solid/icons/pin';
+import PinOffIcon from 'lucide-solid/icons/pin-off';
 import TagIcon from 'lucide-solid/icons/tag';
 import { Show } from 'solid-js';
 import { useDeckMenu } from './DeckMenu.hooks';
@@ -19,9 +21,11 @@ type Props = {
   labels: Label[];
   /** Se llama tras archivar, para que la home vuelva a pedir la lista. */
   onChange: () => void;
+  /** Editar, etiquetar y archivar son de admins; fijar, de todas las personas. */
+  isAdmin: boolean;
 };
 
-/** Menú de una presentación (solo admins): editar, etiquetar o archivar. */
+/** Menú de una presentación: fijarla (todas las personas) y, para admins, editar, etiquetar o archivar. */
 export default function DeckMenu(props: Props) {
   const menu = useDeckMenu(
     () => props.id,
@@ -51,23 +55,30 @@ export default function DeckMenu(props: Props) {
           fallback={
             <>
               <MenuItem
-                icon={PencilIcon}
-                label="Editar"
-                description="Abre el editor de la presentación"
-                onClick={menu.edit}
+                icon={menu.pin.pinned() ? PinOffIcon : PinIcon}
+                label={menu.pin.label()}
+                onClick={menu.togglePin}
               />
-              <MenuItem
-                icon={TagIcon}
-                label="Etiquetas"
-                description="Elige de la lista del espacio"
-                onClick={menu.editLabels}
-              />
-              <MenuItem
-                icon={ArchiveIcon}
-                label="Archivar"
-                danger
-                onClick={menu.askArchive}
-              />
+              <Show when={props.isAdmin}>
+                <MenuItem
+                  icon={PencilIcon}
+                  label="Editar"
+                  description="Abre el editor de la presentación"
+                  onClick={menu.edit}
+                />
+                <MenuItem
+                  icon={TagIcon}
+                  label="Etiquetas"
+                  description="Elige de la lista del espacio"
+                  onClick={menu.editLabels}
+                />
+                <MenuItem
+                  icon={ArchiveIcon}
+                  label="Archivar"
+                  danger
+                  onClick={menu.askArchive}
+                />
+              </Show>
             </>
           }
         >
