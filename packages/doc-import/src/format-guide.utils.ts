@@ -69,7 +69,7 @@ Un objeto JSON con estos campos.
 
 ## El HTML de cada sección
 
-Solo estas etiquetas: ${tags}. Cualquier otra se quita (queda su texto). Sin atributos (solo \`href\` en \`a\`: web, \`mailto:\` o ruta propia) ni estilos. Las **tablas** sirven si son simples: \`table\` con filas \`tr\`, encabezado con \`th\` en la primera fila y el resto \`td\`, un texto por celda, **sin celdas combinadas ni listas dentro**. Las **imágenes no van en el JSON**: se agregan desde el editor; deja un párrafo que diga dónde va cada una. Títulos dentro de una sección: \`h3\` (grupo), \`h4\`, \`h5\`; no uses \`h1\` ni \`h2\` (el título de la sección va en \`title\`).
+Solo estas etiquetas: ${tags}. Cualquier otra se quita (queda su texto). Sin atributos (solo \`href\` en \`a\`: web, \`mailto:\` o ruta propia) ni estilos. Las **tablas** sirven si son simples: \`table\` con filas \`tr\`, encabezado con \`th\` en la primera fila y el resto \`td\`, un texto por celda, **sin celdas combinadas ni listas dentro**. Un **bloque de código** es \`pre\` con el texto y sus saltos de línea (sin \`code\` adentro; no se resalta la sintaxis) y una **cita** es \`blockquote\` con uno o más párrafos. Las **imágenes no van en el JSON**: se agregan desde el editor; deja un párrafo que diga dónde va cada una. Títulos dentro de una sección: \`h3\` (grupo), \`h4\`, \`h5\`; no uses \`h1\` ni \`h2\` (el título de la sección va en \`title\`).
 
 Cada **párrafo, viñeta o definición** es un bloque que se comenta y aprueba por separado, así que conviene un párrafo por idea.
 

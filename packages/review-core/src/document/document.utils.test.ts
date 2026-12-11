@@ -60,6 +60,16 @@ describe('sanitizeSectionHtml', () => {
     ).toBe('');
   });
 
+  it('conserva los bloques de código con sus saltos de línea y las citas; quita <code>', () => {
+    expect(
+      sanitizeSectionHtml(
+        '<pre class="x"><code class="language-js">Eje: a\nHecho: b</code></pre><blockquote><p>Estado: propuesta</p></blockquote>',
+      ),
+    ).toBe(
+      '<pre>Eje: a\nHecho: b</pre><blockquote><p>Estado: propuesta</p></blockquote>',
+    );
+  });
+
   it('conserva las tablas simples sin atributos', () => {
     expect(
       sanitizeSectionHtml(

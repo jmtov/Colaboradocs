@@ -1026,6 +1026,8 @@ describe('EditorPage', () => {
       'Encabezado 3',
       'Lista numerada',
       'Lista',
+      'Bloque de cita',
+      'Bloque de código',
       'Nota',
       'Enlace',
       'Mencionar',

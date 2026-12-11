@@ -123,6 +123,18 @@ function convertElement(source: Element, context: Context): Node {
       convertChildren(source, element, context);
       return element;
     }
+    case 'PRE': {
+      // El texto tal cual (con sus saltos de línea); nunca HTML.
+      const element = create('pre', styles.code);
+      element.textContent = source.textContent ?? '';
+      registerBlock(element, source, context);
+      return element;
+    }
+    case 'BLOCKQUOTE': {
+      const element = create('blockquote', styles.quote);
+      convertChildren(source, element, context);
+      return element;
+    }
     case 'DL': {
       const element = create('dl', styles.definitions);
       convertChildren(source, element, context);

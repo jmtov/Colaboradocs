@@ -5,6 +5,8 @@ import ListIcon from 'lucide-solid/icons/list';
 import ListOrderedIcon from 'lucide-solid/icons/list-ordered';
 import PilcrowIcon from 'lucide-solid/icons/pilcrow';
 import SectionIcon from 'lucide-solid/icons/separator-horizontal';
+import CodeIcon from 'lucide-solid/icons/square-code';
+import QuoteIcon from 'lucide-solid/icons/text-quote';
 import type { BlockStyle } from '@/document/editor/style.commands';
 import type { Option } from '../OptionSheet/OptionSheet.types';
 
@@ -51,6 +53,18 @@ export const STYLE_OPTIONS: Option<BlockStyle>[] = [
     description: 'Pasos o elementos en orden.',
     icon: ListOrderedIcon,
   },
+  {
+    id: 'quote',
+    label: 'Cita',
+    description: 'Un texto que viene de otra parte, con su recuadro.',
+    icon: QuoteIcon,
+  },
+  {
+    id: 'code',
+    label: 'Bloque de código',
+    description: 'Texto tal cual, con sus saltos de línea.',
+    icon: CodeIcon,
+  },
 ];
 
 /** El nombre corto que muestra el botón de estilo, para que quepa en una fila. */
@@ -62,4 +76,6 @@ export const STYLE_NAMES: Record<BlockStyle, string> = {
   minor: 'Menor',
   bullet: 'Viñetas',
   ordered: 'Números',
+  quote: 'Cita',
+  code: 'Código',
 };

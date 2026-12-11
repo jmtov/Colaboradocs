@@ -18,6 +18,8 @@ const STYLES: BlockStyle[] = [
   'minor',
   'bullet',
   'ordered',
+  'quote',
+  'code',
 ];
 
 /** Un documento con una sección y, en su cuerpo, el renglón «Objetivo» con el cursor. */
@@ -42,6 +44,8 @@ const LINES: Record<Exclude<BlockStyle, 'section'>, string> = {
   minor: '<h5>Objetivo</h5>',
   bullet: '<ul><li><p>Objetivo</p></li></ul>',
   ordered: '<ol><li><p>Objetivo</p></li></ol>',
+  quote: '<blockquote><p>Objetivo</p></blockquote>',
+  code: '<pre>Objetivo</pre>',
 };
 
 describe('styleAt', () => {

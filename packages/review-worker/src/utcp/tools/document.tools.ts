@@ -86,6 +86,43 @@ export function documentTools(api: string): ToolEntry[] {
       },
     ),
     tool(
+      'upload_image',
+      'documents:draft',
+      'Sube una imagen para un documento y devuelve su `src` (`/api/images/<id>`), que va en el HTML de una sección como `<img src="…" alt="descripción">`. Dos formas, exactamente una: `text` = un SVG como texto (máx. 200 KB; autónomo: colores fijos, sin scripts, sin `foreignObject`, sin eventos `on*`, sin referencias a recursos externos ni `data:`) o `base64` = una imagen PNG, JPEG, WebP o SVG en base64 (máx. 1 MB; 200 KB si es SVG). Se comprueba por sus bytes; lo que no sea una imagen válida se rechaza. Una imagen subida queda disponible para cualquier documento.',
+      ['documentos', 'imágenes'],
+      {
+        inputs: inputs(
+          {
+            image: {
+              type: 'object',
+              properties: {
+                text: {
+                  type: 'string',
+                  description: 'Un SVG completo, como texto.',
+                },
+                base64: {
+                  type: 'string',
+                  description:
+                    'Los bytes de la imagen en base64 (sin el prefijo `data:`).',
+                },
+              },
+            },
+          },
+          ['image'],
+        ),
+        outputs: inputs({
+          id: string('Id de la imagen.'),
+          src: string('Dirección para el `<img>`.'),
+        }),
+      },
+      {
+        url: `${api}/admin/images/upload`,
+        http_method: 'POST',
+        content_type: 'application/json',
+        body_field: 'image',
+      },
+    ),
+    tool(
       'publish_document',
       'documents:publish',
       'Publica el borrador de un documento: pasa a ser la versión vigente que ve el equipo. Si el documento ya existía, REEMPLAZA su versión (la anterior queda en versiones) y los comentarios y OK de los párrafos que cambien dejan de aplicar. Solo funciona si el último guardado del borrador fue del agente (si un admin lo tocó después, lo publica un admin) y no admite forzar: si el documento cambió desde que se creó el borrador, falla con 409 `draft_stale` y decide un admin. Presentaciones no se publican por aquí.',

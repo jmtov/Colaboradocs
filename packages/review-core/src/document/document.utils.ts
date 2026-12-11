@@ -31,6 +31,8 @@ export const ALLOWED_HTML_TAGS = [
   'dl',
   'dt',
   'dd',
+  'pre',
+  'blockquote',
   'img',
   'table',
   'thead',

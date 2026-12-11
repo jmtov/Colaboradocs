@@ -303,3 +303,33 @@
   color: var(--fg);
   border-color: var(--fg);
 }
+
+/* Bloques de código y citas: como se ven publicados. */
+.editor :global(.ProseMirror) pre {
+  max-width: 68ch;
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 1.125rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-loose);
+  white-space: pre;
+  background: var(--tint);
+  border: var(--border-w) solid var(--line);
+}
+
+.editor :global(.ProseMirror) pre code {
+  font: inherit;
+}
+
+.editor :global(.ProseMirror) blockquote {
+  max-width: 68ch;
+  padding-inline-start: var(--space-4);
+  margin: 0 0 1.125rem;
+  color: var(--muted);
+  border-inline-start: var(--border-w-heavy) solid var(--line);
+}
+
+.editor :global(.ProseMirror) blockquote p {
+  margin-bottom: 0.5rem;
+}

@@ -198,4 +198,18 @@ describe('el documento de ejemplo', () => {
       roots[content.sections.findIndex((item) => item.id === 'decisiones')];
     expect(conduct?.querySelectorAll('[data-term]').length).toBeGreaterThan(0);
   });
+
+  it('dibuja el código como texto con sus saltos de línea y las citas con sus párrafos', () => {
+    const root = buildProse(
+      '<pre>a &lt;b&gt;\nc</pre><blockquote><p>Estado: propuesta</p></blockquote>',
+      { sectionId: 's', reviewable: true },
+    );
+    const pre = root.querySelector('pre');
+    expect(pre?.textContent).toBe('a <b>\nc');
+    expect(pre?.children).toHaveLength(0);
+    expect(pre?.hasAttribute('data-block-id')).toBe(true);
+    expect(root.querySelector('blockquote p')?.textContent).toBe(
+      'Estado: propuesta',
+    );
+  });
 });

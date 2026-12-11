@@ -156,10 +156,15 @@ export const TableMenuButton = Extension.create({
   },
 });
 
-const NEEDS_LANDING = new Set(['table', 'documentImage']);
+const NEEDS_LANDING = new Set([
+  'table',
+  'documentImage',
+  'codeBlock',
+  'blockquote',
+]);
 
 /**
- * Una tabla o una imagen no admiten cursor a su lado: si va al final de una sección (o del
+ * Una tabla, una imagen, un bloque de código o una cita no admiten cursor a su lado: si va al final de una sección (o del
  * documento), no habría dónde seguir escribiendo. Se les deja un párrafo vacío después; no se
  * guarda (los párrafos vacíos se descartan al convertir) y se vuelve a poner al abrir.
  */

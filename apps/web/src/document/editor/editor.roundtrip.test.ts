@@ -74,4 +74,15 @@ describe('round-trip del editor', () => {
       '<table><tbody><tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td><td><p>2</p></td></tr></tbody></table>';
     expect(roundTrip(html)).toBe(html);
   });
+
+  it('bloque de código: conserva los saltos de línea y el texto tal cual', () => {
+    const html = '<pre>Eje: a\nHecho: b &lt;x&gt;\n  Sigue: c</pre>';
+    expect(roundTrip(html)).toBe(html);
+  });
+
+  it('cita: uno o más párrafos', () => {
+    const html =
+      '<blockquote><p>Estado: <strong>propuesta</strong></p><p>Otro.</p></blockquote>';
+    expect(roundTrip(html)).toBe(html);
+  });
 });

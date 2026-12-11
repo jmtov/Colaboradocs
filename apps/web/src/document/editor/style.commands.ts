@@ -8,7 +8,9 @@ export type BlockStyle =
   | 'subtitle'
   | 'minor'
   | 'bullet'
-  | 'ordered';
+  | 'ordered'
+  | 'quote'
+  | 'code';
 
 const HEADING_LEVELS = { group: 3, subtitle: 4, minor: 5 } as const;
 const HEADING_STYLES: Record<number, BlockStyle> = {
@@ -29,6 +31,8 @@ export function styleAt(editor: Editor): BlockStyle {
       return HEADING_STYLES[node.attrs.level as number] ?? 'text';
     }
     if (name === 'bulletList' || name === 'orderedList') return LISTS[name];
+    if (name === 'blockquote') return 'quote';
+    if (name === 'codeBlock') return 'code';
   }
   return 'text';
 }
@@ -39,10 +43,20 @@ export function styleAt(editor: Editor): BlockStyle {
  */
 export function applyStyle(editor: Editor, style: BlockStyle) {
   editor.commands.focus();
-  if (styleAt(editor) === style) return;
+  const current = styleAt(editor);
+  if (current === style) return;
+  // Salir de una cita: el renglón queda dentro hasta que se saca.
+  if (current === 'quote') editor.commands.lift('blockquote');
   // Tiptap saca el renglón de la lista o del título en el que esté antes de cambiarlo.
   if (style === 'bullet') editor.commands.toggleBulletList();
   else if (style === 'ordered') editor.commands.toggleOrderedList();
+  else if (style === 'quote') {
+    // Una cita envuelve párrafos: lo que sea (título, lista, código) vuelve a párrafo antes.
+    if (current === 'bullet') editor.commands.toggleBulletList();
+    else if (current === 'ordered') editor.commands.toggleOrderedList();
+    else if (current !== 'text') editor.commands.setParagraph();
+    editor.commands.wrapIn('blockquote');
+  } else if (style === 'code') editor.commands.setCodeBlock();
   else if (style === 'text') editor.commands.setParagraph();
   else if (style === 'section') editor.commands.setNode('sectionTitle');
   else editor.commands.setHeading({ level: HEADING_LEVELS[style] });

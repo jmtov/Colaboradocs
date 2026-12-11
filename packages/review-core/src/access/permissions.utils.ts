@@ -93,7 +93,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
   // Subir una imagen para un borrador: quien edita borradores (o crea documentos).
   {
     methods: ['POST'],
-    pattern: /\/admin\/images$/,
+    pattern: /\/admin\/images(\/upload)?$/,
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },

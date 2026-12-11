@@ -31,8 +31,8 @@ export default function ImageSheet(props: ImageSheetProps) {
     >
       <div class={styles.content}>
         <FilePicker
-          accept="image/png,image/jpeg,image/webp"
-          hint="PNG, JPEG o WebP; se reduce antes de subirla"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          hint="PNG, JPEG, WebP o SVG; las fotos se reducen antes de subirlas"
           file={file() ?? null}
           reading={false}
           onFile={setFile}

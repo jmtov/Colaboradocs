@@ -87,7 +87,11 @@ describe('parseUpload', () => {
     expect(!pdf.ok && pdf.errors.join(' ')).toContain('Formato no soportado');
     const broken = await parseUpload(file('a.json', '{no es json'));
     expect(!broken.ok && broken.errors.join(' ')).toContain('No pude leer');
-    const empty = await parseUpload(file('a.md', 'solo texto sin secciones'));
+    const empty = await parseUpload(file('a.md', '# Título\n'));
     expect(empty.ok).toBe(false);
+    // Texto sin «## »: queda en una sola sección «Introducción», con el aviso.
+    const loose = await parseUpload(file('a.md', 'solo texto sin secciones'));
+    expect(loose.ok && loose.document.sections[0]?.title).toBe('Introducción');
+    expect(loose.ok && loose.warnings.join(' ')).toContain('ninguna sección');
   });
 });

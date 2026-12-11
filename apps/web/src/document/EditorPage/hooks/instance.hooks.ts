@@ -1,7 +1,11 @@
 import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
 import type { Editor } from '@tiptap/core';
 import { createSignal } from 'solid-js';
-import { resizeForDocument } from '@/document/editor/image.utils';
+import {
+  isSvg,
+  readSvg,
+  resizeForDocument,
+} from '@/document/editor/image.utils';
 import {
   applyLink,
   linkState,
@@ -58,7 +62,10 @@ export function useEditorInstance() {
     if (!instance) return;
     const picked = await overlay.sheet(ImageSheet, {});
     if (!picked) return;
-    const reduced = await resizeForDocument(picked.file);
+    // Un SVG es un dibujo vectorial: se sube tal cual (reducirlo lo volvería píxeles).
+    const reduced = isSvg(picked.file)
+      ? await readSvg(picked.file)
+      : await resizeForDocument(picked.file);
     if (!reduced) {
       snackbar.error(
         'Esa imagen no se pudo leer o pesa demasiado. Prueba con otra.',

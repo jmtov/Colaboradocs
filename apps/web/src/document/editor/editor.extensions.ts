@@ -1,5 +1,7 @@
 import { isSafeLinkUrl } from '@colaboradocs/review-core';
+import Blockquote from '@tiptap/extension-blockquote';
 import Bold from '@tiptap/extension-bold';
+import CodeBlock from '@tiptap/extension-code-block';
 import Document from '@tiptap/extension-document';
 import HardBreak from '@tiptap/extension-hard-break';
 import Heading from '@tiptap/extension-heading';
@@ -43,7 +45,7 @@ const SectionsDocument = Document.extend({
 
 /**
  * El schema del editor: solo lo que el formato del documento admite
- * (`p, ul, ol, li, strong, em, a, br, h3-h5, dl, dt, dd, img, table`) más el título de sección.
+ * (`p, ul, ol, li, strong, em, a, br, h3-h5, dl, dt, dd, pre, blockquote, img, table`) más el título de sección.
  * Lo que no está aquí no se puede escribir ni pegar.
  */
 export const createExtensions = (
@@ -74,6 +76,12 @@ export const createExtensions = (
     isAllowedUri: (url) => isSafeLinkUrl(url),
   }),
   HardBreak,
+  // Sin lenguaje: el documento guarda solo `<pre>` con el texto.
+  CodeBlock.configure({
+    defaultLanguage: null,
+    HTMLAttributes: { class: null },
+  }),
+  Blockquote,
   Heading.configure({ levels: [3, 4, 5] }),
   BulletList,
   OrderedList,

@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES } from '@colaboradocs/review-core';
+import { MAX_IMAGE_BYTES, MAX_SVG_BYTES } from '@colaboradocs/review-core';
 
 /** El lado mayor de una imagen del documento, en px: se ve nítida en pantallas grandes y pesa poco. */
 export const MAX_IMAGE_SIDE = 1600;
@@ -51,4 +51,14 @@ export async function resizeForDocument(file: Blob): Promise<Blob | null> {
     if (blob && blob.type === type && blob.size <= MAX_IMAGE_BYTES) return blob;
   }
   return null;
+}
+
+export const isSvg = (file: Blob): boolean =>
+  file.type === 'image/svg+xml' ||
+  ('name' in file && /\.svg$/i.test(String(file.name)));
+
+/** Un SVG listo para subir (sin tocarlo), o `null` si pasa del tope. El Worker comprueba que sea seguro. */
+export async function readSvg(file: Blob): Promise<Blob | null> {
+  if (file.size === 0 || file.size > MAX_SVG_BYTES) return null;
+  return new Blob([await file.arrayBuffer()], { type: 'image/svg+xml' });
 }

@@ -7,7 +7,9 @@ import BoldIcon from 'lucide-solid/icons/letter-b';
 import ListIcon from 'lucide-solid/icons/list';
 import ListOrderedIcon from 'lucide-solid/icons/list-ordered';
 import SectionIcon from 'lucide-solid/icons/separator-horizontal';
+import CodeIcon from 'lucide-solid/icons/square-code';
 import NoteIcon from 'lucide-solid/icons/sticky-note';
+import QuoteBlockIcon from 'lucide-solid/icons/text-quote';
 import type { Component } from 'solid-js';
 import { addNote, inNote } from '@/document/editor/section.commands';
 
@@ -87,6 +89,20 @@ const ITEMS = {
     name: 'bulletList',
     run: (chain) => chain.toggleBulletList(),
   },
+  quote: {
+    label: 'Bloque de cita',
+    icon: QuoteBlockIcon,
+    title: 'Cita: un recuadro para un texto que viene de otra parte',
+    name: 'blockquote',
+    run: (chain) => chain.toggleBlockquote(),
+  },
+  code: {
+    label: 'Bloque de código',
+    icon: CodeIcon,
+    title: 'Bloque de código: texto tal cual, con sus saltos de línea',
+    name: 'codeBlock',
+    run: (chain) => chain.toggleCodeBlock(),
+  },
   note: {
     label: 'Nota',
     icon: NoteIcon,
@@ -107,6 +123,6 @@ export const MARK_ITEMS: ToolbarItem[] = [ITEMS.bold, ITEMS.italic];
  */
 export const FORMAT_GROUPS: ToolbarItem[][] = [
   [ITEMS.section, ITEMS.h1, ITEMS.h2, ITEMS.h3],
-  [ITEMS.ordered, ITEMS.bullet],
+  [ITEMS.ordered, ITEMS.bullet, ITEMS.quote, ITEMS.code],
   [ITEMS.note],
 ];
