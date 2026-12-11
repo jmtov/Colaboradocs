@@ -9,12 +9,12 @@ import {
   Show,
   Switch,
 } from 'solid-js';
-import { SCOPE_ORDER } from '@/home/HomePage/HomePage.constants';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
 import TasksSkeleton from './components/TasksSkeleton/TasksSkeleton';
+import { SCOPE_ORDER } from './TasksTab.constants';
 import { useTasksTab } from './TasksTab.hooks';
 import styles from './TasksTab.module.css';
 import type { TaskScope } from './TasksTab.types';
@@ -27,11 +27,19 @@ type Props = {
   labelId?: string;
   /** Con una etiqueta fija: quien mira puede cambiar el lugar de sus tareas (sección «Prioridad» del menú de cada una). */
   canPrioritize?: boolean;
+  /** Con esto es la lista de las tareas de un documento (sin subpestañas ni filtro por documento). */
+  documentId?: string;
 };
 
 /** Qué decir cuando no hay ninguna tarea que mostrar. */
-function emptyMessage(page: { pinned(): boolean; scope(): TaskScope }): string {
-  if (page.pinned()) {
+function emptyMessage(page: {
+  pinnedKind(): 'label' | 'document' | null;
+  scope(): TaskScope;
+}): string {
+  if (page.pinnedKind() === 'document') {
+    return 'Este documento no tiene tareas. Crea una con «Nueva tarea».';
+  }
+  if (page.pinnedKind() === 'label') {
     return 'Esta etiqueta no tiene tareas. Crea una con «Nueva tarea».';
   }
   if (page.scope() === 'team') return 'El equipo no tiene tareas.';
@@ -45,6 +53,7 @@ export default function TasksTab(props: Props) {
     shown,
     () => props.labelId,
     () => props.canPrioritize === true,
+    () => props.documentId,
   );
 
   return (

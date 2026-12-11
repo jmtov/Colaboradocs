@@ -25,15 +25,12 @@ function credit(
     : `${verb} el ${whoWhen(null, at)}`;
 }
 
-/** Las líneas de autoría de la página del documento: quién y cuándo lo creó y, si se reemplazó, quién y cuándo lo editó por última vez. */
+/** La línea de autoría de la página del documento: si se reemplazó, quién y cuándo lo editó por última vez; si no, quién y cuándo lo creó. */
 export function credits(access: DocumentAccess | null | undefined): string[] {
   if (!access) return [];
-  return [
-    ...(access.createdBy || access.createdAt
-      ? [credit('Creado', access.createdBy, access.createdAt)]
-      : []),
-    ...(access.updatedAt
-      ? [credit('Editado', access.updatedBy, access.updatedAt)]
-      : []),
-  ];
+  if (access.updatedAt)
+    return [credit('Editado', access.updatedBy, access.updatedAt)];
+  if (access.createdBy || access.createdAt)
+    return [credit('Creado', access.createdBy, access.createdAt)];
+  return [];
 }

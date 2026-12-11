@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  documentDetailsErrors,
   sanitizeSectionHtml,
   validateDocument,
   validateSpace,
@@ -302,6 +303,35 @@ describe('validateDocument', () => {
     const result = validateDocument(doc);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors.join(' ')).toContain('máximo');
+  });
+});
+
+describe('título y descripción', () => {
+  it('el título es obligatorio: vacío o en blanco no pasa', () => {
+    for (const title of ['', '   ']) {
+      const result = validateDocument({ ...valid(), title });
+      expect(result.ok).toBe(false);
+    }
+  });
+
+  it('la descripción admite hasta 200 caracteres', () => {
+    expect(
+      validateDocument({ ...valid(), description: 'a'.repeat(200) }).ok,
+    ).toBe(true);
+    const long = validateDocument({ ...valid(), description: 'a'.repeat(201) });
+    expect(long.ok).toBe(false);
+    if (!long.ok) expect(long.errors.join()).toContain('description');
+  });
+
+  it('documentDetailsErrors dice qué campo falla, con el texto del campo', () => {
+    expect(documentDetailsErrors({ title: 'A', description: '' })).toEqual({});
+    expect(
+      documentDetailsErrors({ title: '  ', description: '' }).title,
+    ).toMatch(/obligatorio/);
+    expect(
+      documentDetailsErrors({ title: 'A', description: 'a'.repeat(201) })
+        .description,
+    ).toMatch(/200/);
   });
 });
 

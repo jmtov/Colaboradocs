@@ -46,7 +46,7 @@ Un objeto JSON con estos campos.
 
 **Opcionales**
 
-- \`description\`: una o dos líneas para la tarjeta de la home (máx. 500).
+- \`description\`: una o dos líneas para la tarjeta de la home (máx. 200).
 - \`shortName\`: nombre corto para el encabezado (máx. 80). Por defecto, el título.
 - \`eyebrow\`: línea sobre el título del inicio (máx. 200). \`{version}\` se reemplaza por la versión.
 - \`lead\`: párrafo bajo el título del inicio (máx. 600).

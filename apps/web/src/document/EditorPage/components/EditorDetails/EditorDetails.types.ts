@@ -16,6 +16,8 @@ export type DocumentDetails = {
 
 export type EditorDetailsProps = {
   details: DocumentDetails;
+  /** Lo que falla en el título y la descripción, junto a cada campo. */
+  errors: { title?: string; description?: string };
   onChange: (details: DocumentDetails) => void;
   /** Abre la hoja para elegir a quién va en ese campo de personas. */
   onPickPeople: (field: 'owner' | 'attendees') => void;

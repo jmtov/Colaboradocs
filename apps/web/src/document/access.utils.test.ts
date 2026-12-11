@@ -22,7 +22,7 @@ const base = {
 };
 
 describe('credits', () => {
-  it('dice quién creó y, solo si hubo un reemplazo, quién editó', () => {
+  it('dice quién creó o, si hubo un reemplazo, solo quién editó', () => {
     expect(credits(null)).toEqual([]);
     expect(credits(base)).toHaveLength(1);
     expect(credits(base)[0]).toMatch(/^Creado por Ana · /);
@@ -31,8 +31,8 @@ describe('credits', () => {
       updatedBy: { id: 'l', name: 'Luis' },
       updatedAt: '2026-12-12T09:00:00Z',
     });
-    expect(edited).toHaveLength(2);
-    expect(edited[1]).toMatch(/^Editado por Luis · /);
+    expect(edited).toHaveLength(1);
+    expect(edited[0]).toMatch(/^Editado por Luis · /);
   });
 
   it('si quien lo creó ya no existe, no deja «por» sin nombre', () => {

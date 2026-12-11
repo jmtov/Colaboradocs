@@ -3,32 +3,17 @@ import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import SettingsIcon from 'lucide-solid/icons/settings';
-import { type Component, For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import { howToAvailable } from '@/shared/ui/HowToReview/howto.state';
-import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useUserMenu } from './UserMenu.hooks';
 import styles from './UserMenu.module.css';
 
-/** Una acción propia de la página (imprimir, editar…), que va en su propia sección del menú. */
-export type UserMenuAction = {
-  label: string;
-  /** Una línea que explica qué hace, debajo de la etiqueta. */
-  description?: string;
-  icon: Component<{ class?: string }>;
-  onSelect: () => void;
-};
-
-type Props = {
-  /** Acciones de la página donde está el menú; van después de «Cómo revisar». */
-  actions?: UserMenuAction[];
-};
-
 /**
- * Tres puntos en el encabezado. El menú va por secciones, separadas por una línea: quién
- * eres · cómo revisar · acciones de la página · configuración · tema · salir.
+ * Tres puntos en el encabezado, el mismo en toda página (lo de la cuenta, nada del documento). Secciones
+ * separadas por una línea: quién eres · cómo revisar · configuración (ahí está el tema) · salir.
  */
-export default function UserMenu(props: Props) {
+export default function UserMenu() {
   const userMenu = useUserMenu();
 
   return (
@@ -76,20 +61,6 @@ export default function UserMenu(props: Props) {
             />
           </div>
         </Show>
-        <Show when={(props.actions ?? []).length > 0}>
-          <div class={styles.group}>
-            <For each={props.actions}>
-              {(action) => (
-                <MenuItem
-                  icon={action.icon}
-                  label={action.label}
-                  description={action.description}
-                  onClick={() => userMenu.run(action.onSelect)}
-                />
-              )}
-            </For>
-          </div>
-        </Show>
         <div class={styles.group}>
           <MenuItem
             icon={SettingsIcon}
@@ -101,10 +72,6 @@ export default function UserMenu(props: Props) {
             }
             onClick={userMenu.goToSettings}
           />
-        </div>
-        <div class={styles.theme}>
-          <span class={styles.kicker}>Tema</span>
-          <ThemeSwitch fill />
         </div>
         <div class={styles.group}>
           <MenuItem icon={LogOutIcon} label="Salir" onClick={userMenu.logout} />

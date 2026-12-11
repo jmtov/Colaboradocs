@@ -21,6 +21,7 @@ export default function SectionCards(props: Props) {
       id="contents-title"
       title="Contenido del documento"
       defaultOpen={false}
+      inset
       icon={ListIcon}
       note={`(${props.sections.length} ${props.sections.length === 1 ? 'sección' : 'secciones'})`}
       class={styles.contents}

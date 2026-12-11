@@ -1,4 +1,6 @@
+import { documentDetailsErrors } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
+import { createMemo } from 'solid-js';
 import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import { useConfirm } from './hooks/confirm.hooks';
 import { useEditorDraft } from './hooks/draft.hooks';
@@ -38,6 +40,10 @@ export function useEditorPage(id: () => string) {
   /** Un admin siempre edita; el resto, si el servidor lo dice (un documento sin publicar es de quien lo empezó). */
   const denied = () => !isAdmin() && documentAccess.access()?.canEdit === false;
 
+  const detailsErrors = createMemo(() =>
+    documentDetailsErrors(draft.details()),
+  );
+
   return {
     status: draft.status,
     loadError: draft.loadError,
@@ -65,6 +71,8 @@ export function useEditorPage(id: () => string) {
     sources: draft.sources,
     editSource: sourceActions.editSource,
     details: draft.details,
+    /** Qué falla en el título y la descripción (título vacío, descripción larga); sin fallos, `{}`: con alguno no se guarda ni se publica. */
+    detailsErrors,
     setDetails: draft.setDetails,
     pickPeople: peopleActions.pickPeople,
     editCitation: sourceActions.editCitation,

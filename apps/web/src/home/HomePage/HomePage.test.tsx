@@ -188,7 +188,7 @@ describe('HomePage', () => {
     ]);
     expect(cards[0]?.textContent).toContain('Iniciativa');
     expect(cards[1]?.textContent).toContain('Acta');
-    expect(host.textContent).toContain('Responsable: Ana');
+    expect(host.textContent).toContain('Ana');
   });
 
   it('el título va antes que los tabs, y los tabs antes que la lista', async () => {
@@ -255,7 +255,7 @@ describe('HomePage', () => {
       }),
     ]);
     await wait();
-    expect(host.textContent).toContain('Participantes: Ana, Luis, Eva y 2 más');
+    expect(host.textContent).toContain('Ana, Luis, Eva y 2 más');
     expect(host.textContent).not.toContain('Sol');
   });
 
@@ -460,24 +460,13 @@ describe('HomePage', () => {
     expect(host.textContent).toContain('Nuevo documento');
   });
 
-  it('el selector de tema vive en el menú de la sesión, no en la página', async () => {
+  it('el selector de tema no está en el menú de la sesión (vive en Configuración) ni en la página', async () => {
     signIn(false);
     const host = mount([item('a')]);
     await wait();
     openMenus(host);
-    const groups = host.querySelectorAll('[role="group"][aria-label="Tema"]');
-    expect(groups).toHaveLength(1);
-    // dentro del popover del usuario (el primero de la página)
-    expect(groups[0]?.closest('[popover]')).not.toBeNull();
+    expect(host.querySelector('[role="group"][aria-label="Tema"]')).toBeNull();
     expect(host.querySelector('footer')).toBeNull();
-
-    const dark = [...(groups[0]?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent?.includes('Oscuro'),
-    );
-    dark?.click();
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('review:theme')).toBe('dark');
-    delete document.documentElement.dataset.theme;
   });
 
   it('las tarjetas se levantan al pasar el cursor; los ítems de menú, no', async () => {

@@ -1,8 +1,10 @@
 import type { Label } from '@colaboradocs/review-core';
+import { useReview } from '@colaboradocs/review-ui';
+import TagIcon from 'lucide-solid/icons/tag';
 import { type JSX, Show } from 'solid-js';
 import Link from '@/shared/router/Link';
-import LabelTags from '@/shared/ui/LabelTags/LabelTags';
 import styles from './Card.module.css';
+import { labelsLine } from './Card.utils';
 
 type Props = {
   href: string;
@@ -10,7 +12,7 @@ type Props = {
   meta?: string;
   title: string;
   description?: string | null;
-  /** Sus etiquetas, bajo el título. */
+  /** Sus etiquetas, bajo el título: hasta dos líneas («🏷 Ejes: A, B – Ciclos: C») y luego «…». */
   labels?: Label[];
   /** El pie, a la izquierda (contadores). */
   footer?: JSX.Element;
@@ -28,6 +30,13 @@ type Props = {
 
 /** Una tarjeta de la home: un documento, una presentación o una etiqueta. */
 export default function Card(props: Props) {
+  const review = useReview();
+  const labelsText = () =>
+    labelsLine(
+      props.labels ?? [],
+      review.labels.labels(),
+      review.labels.groups(),
+    );
   return (
     <li class={styles.item}>
       <Link
@@ -47,8 +56,9 @@ export default function Card(props: Props) {
           <span class={styles.description}>{props.description}</span>
         </Show>
         <Show when={props.labels && props.labels.length > 0}>
-          <span class={styles.labels}>
-            <LabelTags labels={props.labels ?? []} />
+          <span class={styles.labels} title={labelsText()}>
+            <TagIcon size={14} aria-hidden="true" class={styles.labelsIcon} />
+            <span class={styles.labelsText}>{labelsText()}</span>
           </span>
         </Show>
         {props.children}

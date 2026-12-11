@@ -1,4 +1,8 @@
-import type { DocumentKind } from '@colaboradocs/review-core';
+import {
+  type DocumentKind,
+  MAX_DOCUMENT_DESCRIPTION_LENGTH,
+  MAX_DOCUMENT_TITLE_LENGTH,
+} from '@colaboradocs/review-core';
 import { Show } from 'solid-js';
 import { kindItems } from '@/document/components/DocumentForm/DocumentForm.utils';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
@@ -22,18 +26,21 @@ export default function EditorDetails(props: EditorDetailsProps) {
   return (
     <div class={styles.details}>
       <FieldGroup hint="La descripción aparece en la tarjeta del inicio. Cambiar el título no cambia la dirección.">
-        <FieldRow label="Título">
+        <FieldRow label="Título" error={props.errors.title}>
           <input
             class={fieldStyles.input}
             value={props.details.title}
-            maxLength={200}
+            maxLength={MAX_DOCUMENT_TITLE_LENGTH}
+            required
+            aria-invalid={props.errors.title ? 'true' : undefined}
             onInput={(event) => set('title', event.currentTarget.value)}
           />
         </FieldRow>
         <TextAreaField
           label="Descripción"
           value={props.details.description}
-          maxLength={400}
+          maxLength={MAX_DOCUMENT_DESCRIPTION_LENGTH}
+          error={props.errors.description}
           placeholder="—"
           onInput={(value) => set('description', value)}
         />

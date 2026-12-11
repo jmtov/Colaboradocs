@@ -11,6 +11,7 @@ export default function ReviewSummary(props: { tiles: Tile[] }) {
       id="summary-title"
       title="Estado de la revisión"
       defaultOpen={false}
+      inset
       icon={ClipboardCheckIcon}
       class={styles.section}
     >

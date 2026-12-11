@@ -18,12 +18,12 @@ import {
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
+import TasksTab from '@/task/components/TasksTab/TasksTab';
 import AddCard from '../HomePage/components/AddCard/AddCard';
 import CardGrid from '../HomePage/components/CardGrid/CardGrid';
 import DeckCard from '../HomePage/components/DeckCard/DeckCard';
 import DocumentCard from '../HomePage/components/DocumentCard/DocumentCard';
 import GridMessage from '../HomePage/components/GridMessage/GridMessage';
-import TasksTab from '../HomePage/components/TasksTab/TasksTab';
 import { useLabelPage } from './LabelPage.hooks';
 import styles from './LabelPage.module.css';
 

@@ -142,6 +142,26 @@ export function labelSectionPath(id: string, section: LabelSection): string {
     : `${labelPath(id)}?seccion=${LABEL_SECTION_PARAMS[section]}`;
 }
 
+/** Las partes de la página de un documento (sus tabs); la primera es la de entrada. */
+export type DocumentSection = 'content' | 'tasks';
+
+/** La parte del documento que pide la URL (`?seccion=tareas`); el contenido si no hay o no es una conocida. */
+export function documentSectionFromSearch(search: string): DocumentSection {
+  return new URLSearchParams(search).get('seccion') === 'tareas'
+    ? 'tasks'
+    : 'content';
+}
+
+/** El enlace a una parte del documento: el contenido es la ruta sola; las tareas, con `?seccion=tareas`. */
+export function documentSectionPath(
+  id: string,
+  section: DocumentSection,
+): string {
+  return section === 'content'
+    ? documentPath(id)
+    : `${documentPath(id)}?seccion=tareas`;
+}
+
 /** Una presentación. */
 export function deckPath(id: string): string {
   return `/p/${encodeURIComponent(id)}`;

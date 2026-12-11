@@ -1,5 +1,5 @@
 .people {
-  margin: 0 0 2.75rem;
+  margin: 0 0 var(--space-5);
 }
 
 /* Igual que las tarjetas de contenido: bordes colapsados, 1px sobre la vecina. */
@@ -57,10 +57,6 @@ button.card:hover {
 }
 
 @media (width <= 1000px) {
-  .people {
-    margin-bottom: var(--space-5);
-  }
-
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

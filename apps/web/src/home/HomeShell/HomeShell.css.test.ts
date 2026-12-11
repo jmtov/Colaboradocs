@@ -24,7 +24,7 @@ describe('espaciado de la home', () => {
       // el hueco entre la barra, el resumen y la lista es el mismo en todas
       expect(css, file).not.toMatch(/(?<![-\w])gap:\s*1rem/);
     }
-    expect(read('../HomePage/components/TasksTab/TasksTab.module.css')).toMatch(
+    expect(read('../../task/components/TasksTab/TasksTab.module.css')).toMatch(
       /\.content \{[^}]*gap:\s*var\(--list-gap\)/,
     );
     // arriba de la barra (bajo los tabs) y abajo (hasta la lista) hay el mismo hueco

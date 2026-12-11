@@ -3,11 +3,10 @@ import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PrinterIcon from 'lucide-solid/icons/printer';
-import VideoIcon from 'lucide-solid/icons/video';
 import { Show } from 'solid-js';
 import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import { editPath, navigate } from '@/shared/router/router';
-import UserMenu, { type UserMenuAction } from '@/shared/ui/UserMenu/UserMenu';
+import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import styles from './TopBar.module.css';
 
 type Props = {
@@ -35,21 +34,6 @@ export default function TopBar(props: Props) {
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
   const canEdit = () => isAdmin() || documentAccess.access()?.canEdit === true;
-
-  /** Imprimir, llamar y, para quien puede, editar: van en el menú de la sesión. */
-  const actions = (): UserMenuAction[] => [
-    { label: 'Imprimir', icon: PrinterIcon, onSelect: props.onPrint },
-    { label: 'Llamada', icon: VideoIcon, onSelect: props.onCall },
-    ...(canEdit()
-      ? [
-          {
-            label: 'Editar',
-            icon: PencilIcon,
-            onSelect: () => navigate(editPath(props.documentId)),
-          },
-        ]
-      : []),
-  ];
 
   /** Quien administra siempre vuelve a la home (con un solo documento, los demás no tienen adónde volver). */
   const backHref = () => (props.showBack || canEdit() ? '/' : undefined);
@@ -102,7 +86,27 @@ export default function TopBar(props: Props) {
           <Show when={statusText()}>
             <span role="status">{statusText()}</span>
           </Show>
-          <UserMenu actions={actions()} />
+          <Show when={canEdit()}>
+            <Button
+              icon={PencilIcon}
+              size="sm"
+              href={editPath(props.documentId)}
+              title="Editar el documento"
+              onClick={() => navigate(editPath(props.documentId))}
+            >
+              Editar
+            </Button>
+          </Show>
+          {/* Llamada, fuera por ahora (se está rediseñando): `props.onCall` sigue disponible. */}
+          <Button
+            icon={PrinterIcon}
+            size="sm"
+            class={styles.print}
+            aria-label="Imprimir"
+            title="Imprimir o guardar como PDF"
+            onClick={props.onPrint}
+          />
+          <UserMenu />
         </div>
       </div>
     </header>

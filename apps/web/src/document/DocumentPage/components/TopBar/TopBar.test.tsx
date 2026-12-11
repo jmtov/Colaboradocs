@@ -60,11 +60,8 @@ function mount(isAdmin: boolean, access?: Access) {
   return host;
 }
 
-const item = (host: HTMLElement, text: string) =>
-  [...host.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === text,
-  );
-const editItem = (host: HTMLElement) => item(host, 'Editar');
+const editItem = (host: HTMLElement) =>
+  host.querySelector<HTMLElement>('a[title="Editar el documento"]');
 
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();
@@ -74,43 +71,47 @@ afterEach(() => {
 });
 
 describe('TopBar', () => {
-  it('un admin ve «Editar» en el menú y va al editor del documento', async () => {
+  it('un admin ve «Editar» en la barra y va al editor del documento', async () => {
     const host = mount(true);
     await wait();
-    openMenus(host);
     editItem(host)?.click();
     expect(window.location.pathname).toBe('/d/mi-doc/editar');
   });
 
-  it('el menú va por secciones: acciones de la página, configuración, tema y salir', async () => {
+  it('Imprimir va en la barra; Llamada está fuera por ahora', async () => {
+    const host = mount(true);
+    await wait();
+    expect(host.querySelector('button[aria-label="Llamada"]')).toBeNull();
+    expect(host.querySelector('button[aria-label="Imprimir"]')).not.toBeNull();
+  });
+
+  it('el menú de la sesión es solo de la cuenta: configuración y salir, sin acciones del documento ni tema', async () => {
     const host = mount(true);
     await wait();
     openMenus(host);
     const text = host.querySelector('[popover]')?.textContent ?? '';
-    const at = ['Imprimir', 'Editar', 'Configuración', 'Tema', 'Salir'].map(
-      (label) => text.indexOf(label),
-    );
-    expect(at.every((index) => index >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(text).toContain('Configuración');
+    expect(text).toContain('Salir');
+    for (const gone of ['Imprimir', 'Llamada', 'Editar', 'Tema'])
+      expect(text).not.toContain(gone);
   });
 
   it('quien no es admin no lo ve', async () => {
     const host = mount(false);
     await wait();
-    expect(editItem(host)).toBeUndefined();
+    expect(editItem(host)).toBeNull();
   });
 
   it('quien puede editar el documento sin ser admin ve «Editar»; sin poder, no', async () => {
     let host = mount(false, { canEdit: true, canManage: false });
     await wait();
     openMenus(host);
-    expect(editItem(host)).toBeDefined();
+    expect(editItem(host)).not.toBeNull();
     for (const dispose of disposers.splice(0)) dispose();
     document.body.innerHTML = '';
     host = mount(false, { canEdit: false, canManage: false });
     await wait();
-    openMenus(host);
-    expect(editItem(host)).toBeUndefined();
+    expect(editItem(host)).toBeNull();
   });
 
   it('un admin siempre ve el regreso, y va a la home', async () => {

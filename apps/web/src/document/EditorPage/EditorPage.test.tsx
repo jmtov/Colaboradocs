@@ -526,6 +526,37 @@ describe('EditorPage', () => {
     });
   });
 
+  it('sin título no se puede guardar ni publicar, y el campo dice por qué', async () => {
+    fakeApi({});
+    const host = mount();
+    await editorOf(host);
+    write(inputs(host, 'Título')[0] as HTMLInputElement, '  ');
+    await wait(100);
+    expect(host.textContent).toContain('El título es obligatorio.');
+    expect(button(host, 'Publicar…').disabled).toBe(true);
+    expect(button(host, 'Guardar borrador').disabled).toBe(true);
+    write(inputs(host, 'Título')[0] as HTMLInputElement, 'Con título');
+    await wait(100);
+    // El mensaje se queda en el DOM mientras se pliega; el aviso (role=alert) es lo que se quita.
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(button(host, 'Publicar…').disabled).toBe(false);
+  });
+
+  it('la descripción no pasa de 200 caracteres', async () => {
+    fakeApi({});
+    const host = mount();
+    await editorOf(host);
+    const description = inputs(host, 'Descripción')[0] as HTMLInputElement;
+    expect(description.maxLength).toBe(200);
+    // Una descripción larga que ya venía guardada: el campo avisa y no deja guardar.
+    write(description, 'a'.repeat(201));
+    await wait(100);
+    expect(host.textContent).toContain(
+      'La descripción pasa de 200 caracteres.',
+    );
+    expect(button(host, 'Guardar borrador').disabled).toBe(true);
+  });
+
   it('los participantes de un acta se eligen en una hoja con las personas del espacio', async () => {
     const calls = fakeApi({
       reviewers: {

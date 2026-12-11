@@ -78,7 +78,8 @@
 }
 
 @media (width <= 560px) {
-  .prefix {
+  .prefix,
+  .print {
     display: none;
   }
 }

@@ -27,6 +27,8 @@ type Props = {
 };
 
 /** Editor de un documento (admins y quienes pueden editarlo): todo el documento en un editor, con borrador y publicación. */
+const hasErrors = (errors: object) => Object.keys(errors).length > 0;
+
 export default function EditorPage(props: Props) {
   const page = useEditorPage(() => props.id);
 
@@ -80,6 +82,7 @@ export default function EditorPage(props: Props) {
                             variant="primary"
                             disabled={
                               (!page.dirty() && !page.hasDraft()) ||
+                              hasErrors(page.detailsErrors()) ||
                               page.saving() ||
                               page.busy()
                             }
@@ -94,7 +97,10 @@ export default function EditorPage(props: Props) {
                                 label: 'Guardar borrador',
                                 icon: SaveIcon,
                                 disabled:
-                                  !page.dirty() || page.saving() || page.busy(),
+                                  !page.dirty() ||
+                                  hasErrors(page.detailsErrors()) ||
+                                  page.saving() ||
+                                  page.busy(),
                                 onSelect: () => void page.save(),
                               },
                               {
@@ -115,6 +121,7 @@ export default function EditorPage(props: Props) {
                         <SectionTitle inset>Datos</SectionTitle>
                         <EditorDetails
                           details={page.details()}
+                          errors={page.detailsErrors()}
                           onChange={page.setDetails}
                           onPickPeople={(field) => void page.pickPeople(field)}
                         />

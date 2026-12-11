@@ -1,8 +1,10 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import { BlockLayer } from '@colaboradocs/review-ui';
+import { BlockLayer, useReview } from '@colaboradocs/review-ui';
+import FileTextIcon from 'lucide-solid/icons/file-text';
+import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import UserIcon from 'lucide-solid/icons/user';
 import UsersIcon from 'lucide-solid/icons/users';
-import { For, Show } from 'solid-js';
+import { For, Match, onMount, Show, Switch } from 'solid-js';
 import { credits } from '@/document/access.utils';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
@@ -14,10 +16,24 @@ import SideNav from '@/document/DocumentPage/components/SideNav/SideNav';
 import SourcesFooter from '@/document/DocumentPage/components/SourcesFooter/SourcesFooter';
 import TopBar from '@/document/DocumentPage/components/TopBar/TopBar';
 import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
+import {
+  type DocumentSection,
+  documentSectionFromSearch,
+  documentSectionPath,
+  search,
+} from '@/shared/router/router';
 import HowToReview from '@/shared/ui/HowToReview/HowToReview';
-import DocumentTaskList from './components/DocumentTaskList/DocumentTaskList';
+import TabContent from '@/shared/ui/TabContent/TabContent';
+import Tabs from '@/shared/ui/Tabs/Tabs';
+import TasksTab from '@/task/components/TasksTab/TasksTab';
 import { useDocumentPage } from './DocumentPage.hooks';
 import styles from './DocumentPage.module.css';
+
+/** Las partes del documento, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
+const SECTION_ORDER: Record<DocumentSection, number> = {
+  content: 0,
+  tasks: 1,
+};
 
 export default function DocumentPage(props: {
   content: DocumentContent;
@@ -26,6 +42,9 @@ export default function DocumentPage(props: {
 }) {
   const page = useDocumentPage(() => props.content);
   const access = useDocumentAccess(() => props.content.id);
+  const review = useReview();
+  // Las tareas se piden al entrar: el tab lleva su cuenta aunque se esté leyendo el contenido.
+  onMount(() => void review.tasks.loadForDocument(props.content.id));
 
   return (
     <>
@@ -51,6 +70,7 @@ export default function DocumentPage(props: {
         />
         <Show when={page.peopleOf(props.content.owner).length > 0}>
           <PeopleCards
+            inset
             title="Responsable"
             icon={UserIcon}
             people={page.peopleOf(props.content.owner)}
@@ -59,6 +79,7 @@ export default function DocumentPage(props: {
         </Show>
         <Show when={page.peopleOf(props.content.attendees).length > 0}>
           <PeopleCards
+            inset
             title="Participantes"
             icon={UsersIcon}
             people={page.peopleOf(props.content.attendees)}
@@ -95,34 +116,71 @@ export default function DocumentPage(props: {
           ]}
         />
       </div>
-      <hr class={styles.divider} />
+      <div class={styles.tabs}>
+        <Tabs
+          label="Partes del documento"
+          roomy
+          current={documentSectionFromSearch(search())}
+          tabs={[
+            {
+              key: 'content',
+              label: 'Contenido',
+              href: documentSectionPath(props.content.id, 'content'),
+              icon: FileTextIcon,
+            },
+            {
+              key: 'tasks',
+              label: 'Tareas',
+              href: documentSectionPath(props.content.id, 'tasks'),
+              icon: ListChecksIcon,
+              count: review.tasks.documentTasks()?.length ?? null,
+            },
+          ]}
+        />
+      </div>
       <div class={styles.page}>
-        <div class={styles.shell}>
-          <SideNav
-            sections={page.sections}
-            currentId={page.currentId()}
-            onGo={page.goTo}
-          />
-          <main
-            class={styles.main}
-            ref={(element) =>
-              element.addEventListener('click', page.onContentClick)
-            }
-          >
-            <BlockLayer>
-              <For each={page.sections}>
-                {(section) => (
-                  <SectionView
-                    section={section}
-                    glossaryTerms={props.content.glossaryTerms}
-                    peopleTerms={props.content.peopleTerms}
+        <TabContent
+          current={documentSectionFromSearch(search())}
+          order={SECTION_ORDER}
+        >
+          {(shown) => (
+            <Switch>
+              <Match when={shown() === 'content'}>
+                <div class={styles.shell}>
+                  <SideNav
+                    sections={page.sections}
+                    currentId={page.currentId()}
+                    onGo={page.goTo}
                   />
-                )}
-              </For>
-            </BlockLayer>
-          </main>
-        </div>
-        <DocumentTaskList documentId={props.content.id} />
+                  <main
+                    class={styles.main}
+                    ref={(element) =>
+                      element.addEventListener('click', page.onContentClick)
+                    }
+                  >
+                    <BlockLayer>
+                      <For each={page.sections}>
+                        {(section) => (
+                          <SectionView
+                            section={section}
+                            glossaryTerms={props.content.glossaryTerms}
+                            peopleTerms={props.content.peopleTerms}
+                          />
+                        )}
+                      </For>
+                    </BlockLayer>
+                  </main>
+                </div>
+              </Match>
+              <Match when={shown() === 'tasks'}>
+                {/* La misma lista que la de Tareas de la home, con este documento fijo. */}
+                <div class={styles.tasks}>
+                  <TasksTab scope="team" documentId={props.content.id} />
+                </div>
+              </Match>
+            </Switch>
+          )}
+        </TabContent>
         <SourcesFooter
           title={props.content.title}
           version={props.content.version}

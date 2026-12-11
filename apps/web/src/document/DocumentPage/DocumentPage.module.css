@@ -4,12 +4,13 @@
   margin: 0 auto;
 }
 
-/* Separa los bloques plegables del documento, de borde a borde: por eso va fuera de `.page`.
-   El aire va aquí, así no depende de qué bloque quede al final. */
-.divider {
-  margin: var(--space-7) 0;
-  border: 0;
-  border-top: var(--border-w) solid var(--line);
+/* Los tabs (Contenido · Tareas) separan el encabezado del cuerpo, de borde a borde. */
+.tabs {
+  margin-top: var(--space-6);
+}
+
+.tasks {
+  padding-bottom: 4.5rem;
 }
 
 .shell {
@@ -32,7 +33,7 @@
 }
 
 @media print {
-  .divider {
+  .tabs {
     display: none;
   }
 

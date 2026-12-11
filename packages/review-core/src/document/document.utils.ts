@@ -1,6 +1,8 @@
 import { isIsoDate } from '../shared/date.utils';
 import {
   MAX_DOCUMENT_BYTES,
+  MAX_DOCUMENT_DESCRIPTION_LENGTH,
+  MAX_DOCUMENT_TITLE_LENGTH,
   MAX_SECTION_HTML_LENGTH,
   MAX_SECTIONS,
 } from './document.constants';
@@ -196,6 +198,22 @@ export function migrateLegacyKeys(
   return migrated;
 }
 
+/** Lo que falla en el título y la descripción de un documento, con el texto que se muestra junto al campo; sin fallos, `{}`. */
+export function documentDetailsErrors(details: {
+  title: string;
+  description: string;
+}): { title?: string; description?: string } {
+  const errors: { title?: string; description?: string } = {};
+  if (!details.title.trim()) errors.title = 'El título es obligatorio.';
+  else if (details.title.trim().length > MAX_DOCUMENT_TITLE_LENGTH) {
+    errors.title = `El título pasa de ${MAX_DOCUMENT_TITLE_LENGTH} caracteres.`;
+  }
+  if (details.description.trim().length > MAX_DOCUMENT_DESCRIPTION_LENGTH) {
+    errors.description = `La descripción pasa de ${MAX_DOCUMENT_DESCRIPTION_LENGTH} caracteres.`;
+  }
+  return errors;
+}
+
 /**
  * Valida y normaliza un documento recibido (de un archivo o de la API): solo
  * quedan los campos conocidos, el HTML de cada sección se limpia y se revisan
@@ -217,13 +235,15 @@ export function validateDocument(
   if (id !== undefined && !DOCUMENT_ID_PATTERN.test(id)) {
     errors.push('«id» solo admite minúsculas, números y guiones (máx. 64).');
   }
-  const title = text(raw.title, 'title', 200, errors, { required: true });
+  const title = text(raw.title, 'title', MAX_DOCUMENT_TITLE_LENGTH, errors, {
+    required: true,
+  });
   const version = text(raw.version, 'version', 40, errors, { required: true });
   const updated = text(raw.updated, 'updated', 40, errors, { required: true });
 
   const document: Partial<DocumentContent> = { id, title, version, updated };
   for (const [field, max] of [
-    ['description', 500],
+    ['description', MAX_DOCUMENT_DESCRIPTION_LENGTH],
     ['shortName', 80],
     ['eyebrow', 200],
     ['lead', 600],

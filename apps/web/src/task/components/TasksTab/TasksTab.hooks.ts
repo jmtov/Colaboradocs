@@ -37,6 +37,8 @@ export function useTasksTab(
   pinnedLabelId?: () => string | undefined,
   /** Quien mira cuida esta etiqueta: puede cambiar el lugar de sus tareas. */
   canPrioritize?: () => boolean,
+  /** Con un documento fijo es la lista de sus tareas (sin filtro por documento; la tarea nueva parte de él). */
+  pinnedDocumentId?: () => string | undefined,
 ) {
   const review = useReview();
   const overlay = useOverlay();
@@ -56,7 +58,9 @@ export function useTasksTab(
   // Una vez al entrar: las tareas, las etiquetas, los documentos (para el filtro y el selector)
   // y, si eres admin, las personas a quienes asignar.
   onMount(() => {
-    if (!pinnedLabelId?.()) void review.tasks.load();
+    const documentId = pinnedDocumentId?.();
+    if (documentId) void review.tasks.loadForDocument(documentId);
+    else if (!pinnedLabelId?.()) void review.tasks.load();
     void review.labels.load();
     void review.loadDocuments();
     if (isAdmin()) void review.tasks.loadPeople();
@@ -64,6 +68,7 @@ export function useTasksTab(
 
   /** Las tareas de lo que se mira: las mías o las de todo el equipo. */
   const source = () => {
+    if (pinnedDocumentId?.()) return review.tasks.documentTasks();
     if (pinnedLabelId?.()) return review.tasks.labelTasks();
     return scope() === 'team' ? review.tasks.teamTasks() : review.tasks.tasks();
   };
@@ -182,9 +187,16 @@ export function useTasksTab(
   }
 
   return {
-    pinned: () => pinnedLabelId?.() !== undefined,
+    pinned: () =>
+      pinnedLabelId?.() !== undefined || pinnedDocumentId?.() !== undefined,
+    pinnedKind: (): 'label' | 'document' | null => {
+      if (pinnedDocumentId?.() !== undefined) return 'document';
+      return pinnedLabelId?.() !== undefined ? 'label' : null;
+    },
     status: () => {
       if (source() !== null) return 'ready';
+      // La lista de un documento se queda vacía si falla: nunca queda en «error».
+      if (pinnedDocumentId?.() !== undefined) return 'loading';
       const failed =
         scope() === 'team' ? review.tasks.teamFailed() : review.tasks.failed();
       return failed ? 'error' : 'loading';
@@ -210,7 +222,8 @@ export function useTasksTab(
           layout: layout(),
           statusOrder: statusOrder(),
         },
-        documents: filterOptions(),
+        // Con el documento fijo no se filtra por documento.
+        documents: pinnedDocumentId?.() ? [] : filterOptions(),
         // Con la etiqueta fija no se filtra ni se agrupa por etiqueta.
         labels: pinnedLabelId?.() ? [] : review.labels.labels(),
       });
@@ -232,7 +245,9 @@ export function useTasksTab(
     // Con un solo documento elegido, la tarea nueva parte de él.
     startNew: () =>
       actions.create({
-        documentId: documentIds().length === 1 ? documentIds()[0] : undefined,
+        documentId:
+          pinnedDocumentId?.() ??
+          (documentIds().length === 1 ? documentIds()[0] : undefined),
         labelIds: pinnedLabelId?.() ? [pinnedLabelId() as string] : undefined,
       }),
     canChange: actions.canChange,
@@ -255,7 +270,9 @@ export function useTasksTab(
     remove: actions.remove,
     retry: () => {
       const pinned = pinnedLabelId?.();
-      if (pinned) void review.tasks.loadForLabel(pinned);
+      const pinnedDocument = pinnedDocumentId?.();
+      if (pinnedDocument) void review.tasks.loadForDocument(pinnedDocument);
+      else if (pinned) void review.tasks.loadForLabel(pinned);
       else
         void (scope() === 'team'
           ? review.tasks.loadTeam()

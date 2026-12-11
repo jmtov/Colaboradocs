@@ -51,6 +51,11 @@
   font-size: var(--font-size-sm);
   line-height: var(--leading-relaxed);
   color: var(--muted);
+  /* Dos líneas como mucho: la tarjeta no se estira con descripciones largas. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .footer {
@@ -82,7 +87,26 @@
 }
 
 .labels {
-  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+.labelsIcon {
+  flex: none;
+  /* Centrado con la primera línea del texto. */
+  margin-top: 0.25em;
+}
+
+/* Dos líneas como mucho; si no caben, «…». */
+.labelsText {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* Con color, un filete arriba (hacia adentro: no mueve los bordes colapsados). */

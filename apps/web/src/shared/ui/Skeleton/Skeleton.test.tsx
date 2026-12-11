@@ -6,7 +6,7 @@ import DeckSkeleton from '@/deck/DeckPage/DeckSkeleton/DeckSkeleton';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
 import HomeSkeleton from '@/home/HomePage/components/HomeSkeleton/HomeSkeleton';
-import TasksSkeleton from '@/home/HomePage/components/TasksTab/components/TasksSkeleton/TasksSkeleton';
+import TasksSkeleton from '@/task/components/TasksTab/components/TasksSkeleton/TasksSkeleton';
 import Skeleton from './Skeleton';
 
 const disposers: (() => void)[] = [];
