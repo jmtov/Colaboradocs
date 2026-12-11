@@ -1,12 +1,11 @@
 import { Button, PinGate, ReviewProvider } from '@colaboradocs/review-ui';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
-import { lazy, Match, Show, Suspense, Switch } from 'solid-js';
+import { lazy, Match, Suspense, Switch } from 'solid-js';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
-import HomeSkeleton from '@/home/HomePage/components/HomeSkeleton/HomeSkeleton';
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
@@ -66,34 +65,20 @@ function NotFound() {
   );
 }
 
-/** La home (documentos, presentaciones o tareas, según el tab). */
+/** La home (documentos, presentaciones o tareas, según el tab). El marco se ve siempre; cada lista pone su estado. */
 function HomeRoute(props: { name: string; tab: HomeTab }) {
   const home = useHomeRoute(() => props.tab);
 
   return (
-    <Show
-      when={home.documents() && home.decks()}
-      fallback={
-        <Show when={home.failed()} fallback={<HomeSkeleton />}>
-          <Loading>
-            <h1>No se pudo cargar la lista</h1>
-            <p>
-              <Button icon={RefreshIcon} onClick={home.retry}>
-                Reintentar
-              </Button>
-            </p>
-          </Loading>
-        </Show>
-      }
-    >
-      <HomePage
-        name={props.name}
-        tab={props.tab}
-        documents={home.documents() ?? []}
-        decks={home.decks() ?? []}
-        onDecksChange={() => void home.refetchDecks()}
-      />
-    </Show>
+    <HomePage
+      name={props.name}
+      tab={props.tab}
+      documents={home.documents() ?? undefined}
+      decks={home.decks()}
+      failed={home.failed()}
+      onRetry={home.retry}
+      onDecksChange={() => void home.refetchDecks()}
+    />
   );
 }
 

@@ -1,6 +1,6 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
-import { Match, Switch } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import HomeShell from '@/home/HomeShell/HomeShell';
 import {
   type HomeTab,
@@ -12,6 +12,7 @@ import TasksTab from '@/task/components/TasksTab/TasksTab';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
 import LabelsTab from './components/LabelsTab/LabelsTab';
+import ListPlaceholder from './components/ListPlaceholder/ListPlaceholder';
 import PinnedSection from './components/PinnedSection/PinnedSection';
 import { TAB_ORDER } from './HomePage.constants';
 import { useHomePage } from './HomePage.hooks';
@@ -20,8 +21,13 @@ type Props = {
   name: string;
   /** Qué tab se muestra: documentos, presentaciones, tareas o etiquetas. */
   tab: HomeTab;
-  documents: DocumentListItem[];
-  decks: DeckListItem[];
+  /** Sin definir mientras llegan o si fallaron: el marco se ve igual y el tab muestra su estado. */
+  documents?: DocumentListItem[];
+  decks?: DeckListItem[];
+  /** La lista de documentos no pudo cargarse. */
+  failed?: boolean;
+  /** Volver a pedir la lista de documentos. */
+  onRetry?: () => void;
   /** Tras archivar una presentación: volver a pedir la lista. */
   onDecksChange?: () => void;
 };
@@ -34,13 +40,13 @@ export default function HomePage(props: Props) {
     <HomeShell
       name={props.name}
       tab={props.tab}
-      hasDecks={props.decks.length > 0}
+      hasDecks={(props.decks?.length ?? 0) > 0}
       alwaysShowDecks={home.isAdmin()}
       offline={home.offline()}
       pinned={
         <PinnedSection
-          documents={props.documents}
-          decks={props.decks}
+          documents={props.documents ?? []}
+          decks={props.decks ?? []}
           isAdmin={home.isAdmin()}
           onDecksChange={() => props.onDecksChange?.()}
         />
@@ -50,17 +56,38 @@ export default function HomePage(props: Props) {
         {(shown) => (
           <Switch>
             <Match when={shown() === 'documents'}>
-              <DocumentsTab
-                documents={props.documents}
-                isAdmin={home.isAdmin()}
-              />
+              <Show
+                when={props.documents}
+                fallback={
+                  <ListPlaceholder
+                    failed={props.failed ?? false}
+                    onRetry={() => props.onRetry?.()}
+                  />
+                }
+              >
+                {(documents) => (
+                  <DocumentsTab
+                    documents={documents()}
+                    isAdmin={home.isAdmin()}
+                  />
+                )}
+              </Show>
             </Match>
             <Match when={shown() === 'decks'}>
-              <DecksTab
-                decks={props.decks}
-                isAdmin={home.isAdmin()}
-                onChange={() => props.onDecksChange?.()}
-              />
+              <Show
+                when={props.decks}
+                fallback={
+                  <ListPlaceholder failed={false} onRetry={() => undefined} />
+                }
+              >
+                {(decks) => (
+                  <DecksTab
+                    decks={decks()}
+                    isAdmin={home.isAdmin()}
+                    onChange={() => props.onDecksChange?.()}
+                  />
+                )}
+              </Show>
             </Match>
             <Match when={shown() === 'tasks'}>
               {/* Mías y Equipo van dentro del tab: la barra se queda al cambiar de vista y solo se desliza la lista. */}
