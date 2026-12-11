@@ -245,3 +245,27 @@ Meta: quien cuida una etiqueta (un eje) crea documentos y presentaciones de su e
 - [ ] En la pestaña Tareas sigue el «Doc / Inicio ⌄» de la barra; decidir si se oculta.
 - [ ] Imprimir solo imprime la pestaña visible (la lista de tareas ya no sale al pie).
 - [x] Probado a mano en producción (2026-12-11): OK.
+
+## Plan: herramienta UTCP `import_markdown` (2026-12-11; pedido de Quique vía la sesión «Guía SCRUM»)
+
+Meta: subir un `.md` como borrador sin script externo. Hoy `save_document_draft` pide el documento ya estructurado; `import_markdown` convierte en el servidor con `markdownToDocument` de `packages/doc-import`.
+
+Decisiones:
+- Entrada `{ import: { markdown, documentId?, expectedRevision? } }` (el cuerpo va en un solo campo, `body_field: 'import'`). Sin `documentId`, el id sale del título. `expectedRevision` por defecto 0 (409 si ya hay borrador).
+- Mismo permiso `documents:draft` y mismas reglas que `PUT /admin/documents/:id/draft` (revisión, quién crea o edita, validación de esquema).
+- **Sin flag `publish`**: publicar sigue siendo `publish_document` (exige la `revision` y no admite forzar; mezclarlo con la conversión quitaría ese control).
+- Imágenes: se suben antes con `upload_image` y el `.md` cita `![alt](/api/images/<id>)`; `sanitizeSectionHtml` deja pasar solo ese patrón y descarta el resto.
+- Devuelve `{ …borrador guardado (revision), documentId, warnings }`.
+- `doc-import` se importa por un subpath nuevo `@colaboradocs/doc-import/markdown` (solo `marked`; así el Worker no arrastra `mammoth`).
+
+Hecho en el árbol, **sin validar ni commitear**:
+- [x] `review-worker/src/document/admin.route.ts`: handler del PUT extraído a `putDraft(c, routeId, body)`; nueva `POST /admin/documents/import-markdown` (usa `idFromTitle`).
+- [x] `review-worker/package.json`: dependencia `@colaboradocs/doc-import`; `doc-import/package.json`: export `./markdown`.
+- [x] `review-worker/src/utcp/tools/document.tools.ts`: herramienta `import_markdown`.
+
+Falta:
+- [ ] Prueba en `review-worker/test/utcp.test.ts` (antes del bloque «El tipo y los datos de personas…»): import sin id → 200 con `documentId: 'guia-de-prueba'`, `revision: 1`; el borrador lleva `<img src="/api/images/0a1b2c3d-4e5f">` y no la imagen externa; segundo import sin revisión → 409; markdown vacío → 400.
+- [ ] README (línea del manual UTCP, ~214): añadir `import_markdown`.
+- [ ] Comprobar que el permiso de la ruta nueva coincide con la tabla (test «cada herramienta de administración exige el permiso…») y que el bundle del Worker compila sin `mammoth`.
+- [ ] `npm install` si hace falta enlazar la dependencia nueva; biome, tsc y vitest (`review-worker`, `doc-import`) una sola vez, antes de commitear.
+- [ ] Commitear y pushear; **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).
