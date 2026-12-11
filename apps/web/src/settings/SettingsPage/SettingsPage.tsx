@@ -4,6 +4,7 @@ import TagIcon from 'lucide-solid/icons/tag';
 import UserIcon from 'lucide-solid/icons/user';
 import { Match, Show, Switch } from 'solid-js';
 import PersonFormSheet from '@/person/components/PersonFormSheet/PersonFormSheet';
+import { usePersonAvatar } from '@/person/person.hooks';
 import { type SettingsPageName, settingsPath } from '@/shared/router/router';
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import TabContent from '@/shared/ui/TabContent/TabContent';
@@ -30,6 +31,7 @@ const TAB_ICONS = {
 /** Configuración: el encabezado de siempre, las secciones en tabs (perfil para todas las personas; accesos y etiquetas, para admins) y, debajo, la que toca. */
 export default function SettingsPage(props: Props) {
   const settings = useSettingsPage(() => props.page);
+  const avatarOf = usePersonAvatar();
 
   const tabs = (): TabEntry[] =>
     (['profile', 'access', 'labels'] as const)
@@ -78,7 +80,10 @@ export default function SettingsPage(props: Props) {
                   <Match when={shown() === 'access'}>
                     <AccessPanel
                       Toolbar={AccessToolbar}
-                      EditPersonSheet={PersonFormSheet}
+                      PersonSheet={PersonFormSheet}
+                      avatarOf={(person) =>
+                        avatarOf(person.id, person.name, person.avatarAt)()
+                      }
                     />
                   </Match>
                   <Match when={shown() === 'labels'}>

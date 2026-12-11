@@ -1,11 +1,12 @@
-import { searchManagedPeople } from '@colaboradocs/review-core';
+import { type IssuedPin, searchManagedPeople } from '@colaboradocs/review-core';
 import { createMemo, createSignal, onMount } from 'solid-js';
 import { useOverlay } from '../overlay/useOverlay';
 import { useReview } from '../ReviewProvider/review.context';
-import AddPersonSheet from './components/AddPersonSheet/AddPersonSheet';
+import type { PersonEdit, PersonSheet } from './AccessPanel.types';
+import PinResultSheet from './components/PinResultSheet/PinResultSheet';
 
 /** Estado, efectos y acceso a datos del panel de accesos (solo admins). */
-export function useAccessPanel() {
+export function useAccessPanel(personSheet: () => PersonSheet) {
   const review = useReview();
   const overlay = useOverlay();
   const access = review.access;
@@ -33,7 +34,23 @@ export function useAccessPanel() {
         ? `${visible().length} de ${(access.people() ?? []).length}`
         : null,
     reload: () => void access.load(),
-    openAdd: () => void overlay.sheet(AddPersonSheet, {}),
+    /** Agrega a una persona; al guardar, muestra su PIN (la única vez que se ve). */
+    openAdd: async () => {
+      let issued: IssuedPin | undefined;
+      const saved = await overlay.sheet(personSheet(), {
+        roleLabel: review.role.label,
+        onSave: async (value: PersonEdit) => {
+          const result = await access.add({
+            name: value.name,
+            municipality: value.municipality,
+            isAdmin: value.isAdmin ?? false,
+          });
+          if (result.ok) issued = result.value;
+          return result;
+        },
+      });
+      if (saved && issued) void overlay.sheet(PinResultSheet, { issued });
+    },
     myId,
   };
 }

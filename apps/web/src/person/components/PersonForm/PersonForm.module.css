@@ -1,0 +1,7 @@
+/* La casilla de «Administrador», en el extremo derecho de su fila. */
+.check {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: auto;
+  accent-color: var(--fg);
+}

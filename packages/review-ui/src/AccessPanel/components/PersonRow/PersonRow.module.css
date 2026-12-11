@@ -1,16 +1,26 @@
+/* Imagen, quién es (nombre y, debajo, rol y dispositivos), el interruptor de admin y el menú: una sola fila, centrada. */
 .row {
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  padding: var(--space-3) 0.875rem;
+  padding: var(--space-3) var(--space-4);
   border: var(--border-w) solid var(--line);
 }
 
 .who {
   display: grid;
   flex: 1;
-  gap: 0.125rem;
+  gap: var(--space-1);
   min-width: 0;
+}
+
+/* Rol y dispositivos en una línea (el rol primero); si no caben, bajan juntos sin separarse del nombre. */
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: 0;
+  align-items: baseline;
 }
 
 .name {
@@ -33,16 +43,19 @@
 
 .role {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
 }
 
 .missing {
   font-size: var(--font-size-sm);
   font-style: italic;
+  line-height: var(--leading-normal);
   color: var(--warn);
 }
 
 .meta {
   font: var(--font-size-xs) var(--font-mono);
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 

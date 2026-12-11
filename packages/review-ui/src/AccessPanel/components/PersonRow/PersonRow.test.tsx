@@ -4,7 +4,7 @@ import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewProvider from '../../../ReviewProvider/ReviewProvider';
 import { openMenus } from '../../../test/openMenus';
-import type { EditPersonSheet } from '../../AccessPanel.types';
+import type { PersonAvatarOf, PersonSheet } from '../../AccessPanel.types';
 import PersonRow from './PersonRow';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -15,13 +15,14 @@ const luis: ManagedReviewer = {
   isAdmin: false,
   devices: 1,
   maxDevices: 2,
+  avatarAt: null,
   locked: false,
 };
 
 /** Una hoja mínima: aquí solo importa que la fila la abra con la persona y guarde por el store. */
-const StubSheet: EditPersonSheet = (props) => (
+const StubSheet: PersonSheet = (props) => (
   <dialog open>
-    <p>Editar a {props.person.name}</p>
+    <p>Editar a {props.person?.name}</p>
     <button
       type="button"
       onClick={async () => {
@@ -41,7 +42,11 @@ const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 const disposers: (() => void)[] = [];
 let calls: { url: string; method: string; body: string }[] = [];
 
-function mount(person: ManagedReviewer, isMe = false) {
+function mount(
+  person: ManagedReviewer,
+  isMe = false,
+  avatarOf?: PersonAvatarOf,
+) {
   const host = document.createElement('div');
   document.body.appendChild(host);
   disposers.push(
@@ -52,7 +57,8 @@ function mount(person: ManagedReviewer, isMe = false) {
             <PersonRow
               person={person}
               isMe={isMe}
-              EditPersonSheet={StubSheet}
+              PersonSheet={StubSheet}
+              avatarOf={avatarOf}
             />
           </ul>
         </ReviewProvider>
@@ -101,6 +107,16 @@ afterEach(() => {
   document.body.innerHTML = '';
   localStorage.clear();
   vi.unstubAllGlobals();
+});
+
+describe('PersonRow: imagen', () => {
+  it('pone la imagen que le pasa la app antes del nombre; sin ella, no hay hueco', () => {
+    const host = mount(luis, false, (person) => (
+      <img data-testid="avatar" alt="" src={`/a/${person.id}`} />
+    ));
+    expect(host.querySelector('li > img[data-testid="avatar"]')).not.toBeNull();
+    expect(mount(luis).querySelector('img')).toBeNull();
+  });
 });
 
 describe('PersonRow: menú de acciones', () => {

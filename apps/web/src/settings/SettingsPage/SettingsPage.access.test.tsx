@@ -60,7 +60,7 @@ function mount() {
 
 const names = (host: HTMLElement) =>
   [...host.querySelectorAll('main ul li')].map(
-    (item) => item.querySelector('span')?.textContent?.trim() ?? '',
+    (item) => item.querySelector('div > span')?.textContent?.trim() ?? '',
   );
 
 function search(host: HTMLElement, text: string) {

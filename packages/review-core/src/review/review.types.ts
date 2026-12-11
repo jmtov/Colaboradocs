@@ -115,6 +115,8 @@ export type ManagedReviewer = {
   /** Dispositivos que ya usaron su PIN, y cuántos permite. */
   devices: number;
   maxDevices: number;
+  /** Cuándo cambió su imagen (para pedirla y cachearla); sin imagen, null. */
+  avatarAt: string | null;
   /**
    * Quien consulta no puede quitarle el acceso, cambiarle el nivel, regenerar
    * su PIN ni restablecer sus dispositivos: es ella misma, quien la hizo admin

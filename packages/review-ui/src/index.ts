@@ -3,10 +3,11 @@ export {
   default as AccessPanel,
 } from './AccessPanel/AccessPanel';
 export type {
-  EditPersonSheet,
-  EditPersonSheetProps,
+  PersonAvatarOf,
   PersonEdit,
   PersonEditOutcome,
+  PersonSheet,
+  PersonSheetProps,
 } from './AccessPanel/AccessPanel.types';
 export { default as ActionMenu } from './ActionMenu/ActionMenu';
 export type {

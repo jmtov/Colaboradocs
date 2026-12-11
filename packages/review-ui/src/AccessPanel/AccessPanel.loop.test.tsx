@@ -52,7 +52,7 @@ describe('AccessPanel montado', () => {
       render(
         () => (
           <ReviewProvider>
-            <AccessPanel EditPersonSheet={() => null} />
+            <AccessPanel PersonSheet={() => null} />
           </ReviewProvider>
         ),
         host,

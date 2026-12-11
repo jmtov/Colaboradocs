@@ -1,18 +1,19 @@
 import { MAX_NAME_LENGTH, MAX_ROLE_LENGTH } from '@colaboradocs/review-core';
 import type { PersonEdit } from '@colaboradocs/review-ui';
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import type { FieldErrors, SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
+import styles from './PersonForm.module.css';
 
 type Field = 'name' | 'municipality';
 
 type Props = {
-  /** La persona con lo que tiene hoy. */
-  value: PersonEdit;
+  /** La persona con lo que tiene hoy; sin esto, se agrega una nueva (con «Administrador»). */
+  value?: PersonEdit;
   /** Cómo se llama el rol aquí («Municipio»). */
   roleLabel: string;
   /** Guarda; dice si salió bien o por qué no. */
@@ -36,10 +37,11 @@ export function personFormErrors(
 
 /** Editar a una persona de Accesos: su nombre y su rol. No sabe dónde se muestra. */
 export default function PersonForm(props: Props) {
-  const [name, setName] = createSignal(props.value.name);
+  const [name, setName] = createSignal(props.value?.name ?? '');
   const [municipality, setMunicipality] = createSignal(
-    props.value.municipality,
+    props.value?.municipality ?? '',
   );
+  const [isAdmin, setIsAdmin] = createSignal(false);
   const form = useForm<PersonEdit, Field>({
     fields: ['name', 'municipality'],
     validate: (value) => personFormErrors(value, props.roleLabel),
@@ -51,6 +53,7 @@ export default function PersonForm(props: Props) {
     const saved = await form.submit({
       name: name().trim().replace(/\s+/g, ' '),
       municipality: municipality().trim(),
+      ...(props.value ? {} : { isAdmin: isAdmin() }),
     });
     if (saved) props.onSaved();
   }
@@ -92,9 +95,21 @@ export default function PersonForm(props: Props) {
           )}
         </FieldRow>
       </FieldGroup>
+      <Show when={!props.value}>
+        <FieldGroup hint="Puede agregar y quitar personas, salvo a quien le dio acceso.">
+          <FieldRow label="Administrador">
+            <input
+              type="checkbox"
+              class={styles.check}
+              checked={isAdmin()}
+              onChange={(event) => setIsAdmin(event.currentTarget.checked)}
+            />
+          </FieldRow>
+        </FieldGroup>
+      </Show>
       <FormError message={form.formError()} />
       <FormActions
-        submitLabel="Guardar"
+        submitLabel={props.value ? 'Guardar' : 'Agregar'}
         onSubmit={() => void submit()}
         onCancel={props.onCancel}
       />

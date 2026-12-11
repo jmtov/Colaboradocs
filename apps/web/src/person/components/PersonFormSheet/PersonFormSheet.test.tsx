@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import {
-  type EditPersonSheetProps,
   OverlayProvider,
+  type PersonSheetProps,
   ReviewProvider,
   useOverlay,
 } from '@colaboradocs/review-ui';
@@ -29,10 +29,11 @@ const person = {
   isAdmin: false,
   devices: 0,
   maxDevices: 3,
+  avatarAt: null,
   locked: false,
 };
 
-function Launcher(props: { municipality: string | null }) {
+function Launcher(props: { municipality: string | null; create?: boolean }) {
   const overlay = useOverlay();
   return (
     <button
@@ -40,11 +41,11 @@ function Launcher(props: { municipality: string | null }) {
       id="open"
       onClick={async () => {
         result = await overlay.sheet(PersonFormSheet, {
-          person: { ...person, municipality: props.municipality },
+          person: props.create
+            ? undefined
+            : { ...person, municipality: props.municipality },
           roleLabel: 'Municipio',
-          onSave: async (
-            value: Parameters<EditPersonSheetProps['onSave']>[0],
-          ) => {
+          onSave: async (value: Parameters<PersonSheetProps['onSave']>[0]) => {
             saved = value;
             return outcome;
           },
@@ -56,7 +57,7 @@ function Launcher(props: { municipality: string | null }) {
   );
 }
 
-async function open(municipality: string | null = 'La Ceja') {
+async function open(municipality: string | null = 'La Ceja', create = false) {
   result = 'sin resultado';
   saved = undefined;
   outcome = { ok: true };
@@ -71,7 +72,7 @@ async function open(municipality: string | null = 'La Ceja') {
       () => (
         <ReviewProvider>
           <OverlayProvider>
-            <Launcher municipality={municipality} />
+            <Launcher municipality={municipality} create={create} />
           </OverlayProvider>
         </ReviewProvider>
       ),
@@ -98,6 +99,41 @@ afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();
   document.body.innerHTML = '';
   vi.unstubAllGlobals();
+});
+
+describe('PersonFormSheet: agregar', () => {
+  it('es el mismo formulario, vacío y con Administrador', async () => {
+    await open(null, true);
+    expect(dialog().textContent).toContain('Agregar persona');
+    expect(inputs().map((i) => i.type)).toEqual(['text', 'text', 'checkbox']);
+    expect(dialog().textContent).toContain('Administrador');
+    expect(dialog().textContent).not.toContain('PIN');
+  });
+
+  it('guarda con isAdmin y cierra con true', async () => {
+    await open(null, true);
+    type(inputs()[0] as HTMLInputElement, 'Luis');
+    type(inputs()[1] as HTMLInputElement, 'Guarne');
+    (inputs()[2] as HTMLInputElement).click();
+    [...dialog().querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Agregar')
+      ?.click();
+    await wait(300);
+    expect(saved).toEqual({
+      name: 'Luis',
+      municipality: 'Guarne',
+      isAdmin: true,
+    });
+    expect(result).toBe(true);
+  });
+});
+
+describe('PersonFormSheet: editar', () => {
+  it('no ofrece Administrador (se cambia en la fila)', async () => {
+    await open();
+    expect(inputs().map((i) => i.type)).toEqual(['text', 'text']);
+    expect(dialog().textContent).not.toContain('Administrador');
+  });
 });
 
 describe('PersonFormSheet', () => {

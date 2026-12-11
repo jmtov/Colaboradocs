@@ -14,11 +14,13 @@ type Row = {
   promoted_by: string | null;
   revoked_at: string | null;
   devices: number;
+  avatar_at: string | null;
 };
 
 const SELECT = `
   SELECT r.id, r.name, r.municipality, r.is_admin, r.is_agent, r.max_devices, r.promoted_by, r.revoked_at,
-         (SELECT COUNT(*) FROM devices d WHERE d.reviewer_id = r.id) AS devices
+         (SELECT COUNT(*) FROM devices d WHERE d.reviewer_id = r.id) AS devices,
+         (SELECT av.updated_at FROM avatars av WHERE av.reviewer_id = r.id) AS avatar_at
   FROM reviewers r`;
 
 export type StoredReviewer = {
@@ -31,6 +33,7 @@ export type StoredReviewer = {
   promotedBy: string | null;
   revoked: boolean;
   devices: number;
+  avatarAt: string | null;
 };
 
 function toStored(row: Row): StoredReviewer {
@@ -44,6 +47,7 @@ function toStored(row: Row): StoredReviewer {
     promotedBy: row.promoted_by,
     revoked: row.revoked_at !== null,
     devices: row.devices,
+    avatarAt: row.avatar_at,
   };
 }
 
@@ -100,6 +104,7 @@ export function toManaged(
     isAdmin: person.isAdmin,
     devices: person.devices,
     maxDevices: person.maxDevices,
+    avatarAt: person.avatarAt,
     locked,
   };
 }
