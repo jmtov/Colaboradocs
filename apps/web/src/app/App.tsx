@@ -16,6 +16,7 @@ import Loading from '@/shared/ui/Loading/Loading';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
+import UpdateNotice from './UpdateNotice/UpdateNotice';
 
 // Tiptap/ProseMirror (~350 kB) solo se descarga al abrir el editor.
 const EditorPage = lazy(() => import('@/document/EditorPage/EditorPage'));
@@ -100,53 +101,56 @@ export default function App() {
   const app = useApp();
 
   return (
-    <ReviewProvider
-      documentId={app.documentId()}
-      roleField={app.space()?.roleField}
-      personSheet={PersonSheet}
-    >
-      <PinGate title={app.name()}>
-        <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>
-          <Switch>
-            <Match when={app.homeTab()}>
-              {/* Sin `keyed`: cambiar de tab no vuelve a armar el marco, solo cambia el contenido. */}
-              {(tab) => <HomeRoute name={app.name()} tab={tab()} />}
-            </Match>
-            <Match when={app.settingsPage()}>
-              {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
-              {(page) => <SettingsPage name={app.name()} page={page()} />}
-            </Match>
-            <Match when={app.labelId()} keyed>
-              {(id) => <LabelPage id={id} name={app.name()} />}
-            </Match>
-            <Match when={app.editId()} keyed>
-              {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}
-              {(id) => (
-                <Suspense fallback={<EditorSkeleton />}>
-                  <EditorPage id={id} name={app.name()} />
-                </Suspense>
-              )}
-            </Match>
-            <Match when={app.deckEditId()} keyed>
-              {(id) => (
-                <Suspense fallback={<DeckEditorSkeleton />}>
-                  <DeckEditorPage id={id} />
-                </Suspense>
-              )}
-            </Match>
-            <Match when={app.deckId()} keyed>
-              {(id) => <DeckPage id={id} name={app.name()} />}
-            </Match>
-            <Match when={app.viewId()} keyed>
-              {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}
-              {(id) => <DocumentRoute id={id} />}
-            </Match>
-            <Match when={app.route().kind === 'missing'}>
-              <NotFound />
-            </Match>
-          </Switch>
-        </div>
-      </PinGate>
-    </ReviewProvider>
+    <>
+      <ReviewProvider
+        documentId={app.documentId()}
+        roleField={app.space()?.roleField}
+        personSheet={PersonSheet}
+      >
+        <PinGate title={app.name()}>
+          <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>
+            <Switch>
+              <Match when={app.homeTab()}>
+                {/* Sin `keyed`: cambiar de tab no vuelve a armar el marco, solo cambia el contenido. */}
+                {(tab) => <HomeRoute name={app.name()} tab={tab()} />}
+              </Match>
+              <Match when={app.settingsPage()}>
+                {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
+                {(page) => <SettingsPage name={app.name()} page={page()} />}
+              </Match>
+              <Match when={app.labelId()} keyed>
+                {(id) => <LabelPage id={id} name={app.name()} />}
+              </Match>
+              <Match when={app.editId()} keyed>
+                {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}
+                {(id) => (
+                  <Suspense fallback={<EditorSkeleton />}>
+                    <EditorPage id={id} name={app.name()} />
+                  </Suspense>
+                )}
+              </Match>
+              <Match when={app.deckEditId()} keyed>
+                {(id) => (
+                  <Suspense fallback={<DeckEditorSkeleton />}>
+                    <DeckEditorPage id={id} />
+                  </Suspense>
+                )}
+              </Match>
+              <Match when={app.deckId()} keyed>
+                {(id) => <DeckPage id={id} name={app.name()} />}
+              </Match>
+              <Match when={app.viewId()} keyed>
+                {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}
+                {(id) => <DocumentRoute id={id} />}
+              </Match>
+              <Match when={app.route().kind === 'missing'}>
+                <NotFound />
+              </Match>
+            </Switch>
+          </div>
+        </PinGate>
+      </ReviewProvider>
+      <UpdateNotice />
+    </>
   );
 }

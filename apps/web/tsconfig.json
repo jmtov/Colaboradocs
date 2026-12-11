@@ -5,6 +5,7 @@
     "jsxImportSource": "solid-js",
     "types": ["vite/client"],
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "scripts", "pwa", "vite.config.ts"]

@@ -1,0 +1,53 @@
+/* Abajo y centrado, como los avisos breves. Es un popover (capa superior): no necesita z-index. */
+.host {
+  position: fixed;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- el mismo margen al borde que los avisos breves */
+  inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--space-3);
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+  pointer-events: none;
+  background: none;
+  border: 0;
+}
+
+.host:not(:popover-open) {
+  display: none;
+}
+
+.notice {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--bg);
+  pointer-events: auto;
+  background: var(--fg);
+}
+
+.message {
+  flex: 1;
+}
+
+.later {
+  padding: var(--space-1);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  opacity: 0.7;
+}
+
+@media print {
+  .host {
+    display: none;
+  }
+}

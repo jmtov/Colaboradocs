@@ -9,13 +9,9 @@ const widthOf = (png: Uint8Array) =>
 describe('buildPwaAssets', () => {
   const assets = buildPwaAssets(DEFAULT_PWA);
 
-  it('deja el manifiesto, el service worker y todos los íconos', () => {
+  it('deja el manifiesto y todos los íconos (el service worker no: es del kit)', () => {
     expect([...assets.keys()].sort()).toEqual(
-      [
-        'manifest.webmanifest',
-        'sw.js',
-        ...ICON_FILES.map((f) => f.path),
-      ].sort(),
+      ['manifest.webmanifest', ...ICON_FILES.map((f) => f.path)].sort(),
     );
   });
 
@@ -27,9 +23,8 @@ describe('buildPwaAssets', () => {
     }
   });
 
-  it('el manifiesto es JSON y el service worker no guarda nada en caché', () => {
+  it('el manifiesto es JSON', () => {
     const manifest = JSON.parse(String(assets.get('manifest.webmanifest')));
     expect(manifest.start_url).toBe('/');
-    expect(String(assets.get('sw.js'))).not.toContain('caches');
   });
 });

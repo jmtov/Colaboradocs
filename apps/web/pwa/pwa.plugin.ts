@@ -15,16 +15,6 @@ import { readPwaConfig } from './pwa.utils';
 
 const FONT_PATH = join(import.meta.dirname, FONT_FILE);
 
-/**
- * El service worker mínimo: no guarda nada en caché (todo va a la red, como sin él). Existe para que
- * el navegador trate la página como instalable; guardar el shell y los datos es otra etapa.
- */
-const SERVICE_WORKER = `// Sin caché: solo hace instalable la página.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => {});
-`;
-
 const png = (svg: string, size: number): Uint8Array =>
   new Resvg(svg, {
     fitTo: { mode: 'width', value: size },
@@ -45,11 +35,10 @@ const CONTENT_TYPES: Record<string, string> = {
 const contentType = (path: string) =>
   CONTENT_TYPES[path.split('.').pop() ?? ''] ?? 'application/octet-stream';
 
-/** Todo lo que la PWA suma a la página: manifiesto, íconos y service worker. */
+/** Lo que la PWA suma a la página: manifiesto e íconos. El service worker lo escribe `offline-kit`. */
 export function buildPwaAssets(config: PwaConfig): PwaAssets {
   const assets: PwaAssets = new Map();
   assets.set('manifest.webmanifest', JSON.stringify(buildManifest(config)));
-  assets.set('sw.js', SERVICE_WORKER);
   for (const file of ICON_FILES) {
     const svg = iconSvg(config, file.maskable ? SCALE_MASKABLE : SCALE_ANY);
     assets.set(file.path, png(svg, file.size));

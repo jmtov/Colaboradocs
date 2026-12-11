@@ -16,6 +16,7 @@
     "@colaboradocs/doc-import": "*",
     "@colaboradocs/review-core": "*",
     "@colaboradocs/review-ui": "*",
+    "@enrique/offline-kit": "github:jmtov/offline-kit#v0.1.1",
     "@tiptap/core": "^3.33.1",
     "@tiptap/extension-blockquote": "^3.33.1",
     "@tiptap/extension-bold": "^3.33.1",
