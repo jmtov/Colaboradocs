@@ -236,3 +236,12 @@ Meta: quien cuida una etiqueta (un eje) crea documentos y presentaciones de su e
 - [ ] 4. Reemplazar por archivo, archivar y etiquetar un documento ajeno siguen siendo de admins (el editor de arriba cubre cambiar el contenido). Decidir si quien edita puede archivar o etiquetar.
 - [x] Migraciones `0029` y `0030` aplicadas en remoto y código desplegado en las dos instancias (2026-12-11, `007fd9c`).
 - [ ] Probar a mano en producción.
+
+## Ajustes de UI del detalle y la etiqueta (2026-12-11)
+
+- [x] Desplegado en las dos instancias (`33ce733`, sin migraciones): documento con tabs Contenido / Tareas (`?seccion=tareas`, reutiliza `TasksTab` con `documentId`; ahora vive en `task/components`), una sola línea de autoría, barra con «Editar» e «Imprimir» y menú de usuario solo de cuenta, tarjetas con etiquetas por grupo (máx. 2 líneas) y descripción a 2 líneas, «Editar» de la etiqueta en el header, cabecera de etiqueta y documento con el mismo ritmo (`--page-header-gap`), hoja de persona con bordes.
+- [x] Esquema: el título del documento es obligatorio y la descripción admite máx. 200 caracteres (core, worker, guía de importación y editor). **Ojo:** un documento ya publicado con descripción más larga no se podrá guardar ni publicar hasta acortarla.
+- [ ] Botón «Llamada» quitado de la barra del documento (`onCall` sigue en `TopBar`); falta decidir cómo funciona y reconectarlo.
+- [ ] En la pestaña Tareas sigue el «Doc / Inicio ⌄» de la barra; decidir si se oculta.
+- [ ] Imprimir solo imprime la pestaña visible (la lista de tareas ya no sale al pie).
+- [ ] Probar a mano en producción.
