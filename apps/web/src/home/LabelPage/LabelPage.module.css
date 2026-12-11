@@ -24,33 +24,23 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.hero {
-  position: relative;
+/* La cabecera (hero y personas): una columna con un solo `gap`, igual que en la página del documento. */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-header-gap);
+  max-width: var(--page-max);
+  padding-inline: var(--gutter);
+  margin: 0 auto;
 }
 
-/* «Editar» va arriba a la derecha, a la altura del título. */
-.edit {
-  position: absolute;
-  top: var(--space-6);
-  right: 0;
-}
-
-.people {
-  padding-bottom: var(--space-5);
-}
-
-.peopleSection {
-  margin: 0;
+/* El aire sobre los tabs: el mismo `gap` de la cabecera. */
+.tabs {
+  margin-top: var(--page-header-gap);
 }
 
 /* Los tabs van a ancho completo (su línea llega a los bordes); el contenido pone su ancho y sus márgenes. */
 .content {
   /* Sin relleno arriba: el espacio bajo los tabs es el de la home (lo pone la barra de tabs). Abajo, el mismo que `HomeShell`. */
   padding-bottom: calc(var(--space-7) + var(--space-5));
-}
-
-@media (width <= 1000px) {
-  .edit {
-    top: var(--space-6);
-  }
 }

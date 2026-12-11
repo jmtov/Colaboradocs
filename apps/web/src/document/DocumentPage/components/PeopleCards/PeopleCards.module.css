@@ -1,5 +1,5 @@
 .people {
-  margin: 0 0 var(--space-5);
+  margin: 0;
 }
 
 /* Igual que las tarjetas de contenido: bordes colapsados, 1px sobre la vecina. */

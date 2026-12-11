@@ -15,8 +15,6 @@ type Props = {
   onCredits?: () => void;
   /** Una marca (el icono de una etiqueta) entre la línea de arriba y el título. */
   mark?: JSX.Element;
-  /** Menos aire arriba y abajo: para páginas que no son un documento. */
-  compact?: boolean;
 };
 
 export default function Hero(props: Props) {
@@ -27,7 +25,7 @@ export default function Hero(props: Props) {
       : undefined;
 
   return (
-    <section class={styles.hero} data-compact={props.compact ? '' : undefined}>
+    <section class={styles.hero}>
       <div class={styles.main}>
         <span class={styles.eyebrow}>
           <Show when={kind()}>{kind()} · </Show>

@@ -50,7 +50,18 @@ export default function LabelPage(props: Props) {
         backLabel="Volver a las etiquetas"
         backHref={LABELS_PATH}
         name={props.name}
-      />
+      >
+        <Show when={page.detail() && page.canEdit()}>
+          <Button
+            icon={PencilIcon}
+            size="sm"
+            title="Editar la etiqueta"
+            onClick={() => void page.edit()}
+          >
+            Editar
+          </Button>
+        </Show>
+      </PageBar>
       <main class={styles.page}>
         <Switch>
           <Match when={page.notFound()}>
@@ -70,88 +81,74 @@ export default function LabelPage(props: Props) {
           <Match when={page.detail()}>
             {(label) => (
               <>
-                <div class={styles.inner}>
-                  <div class={styles.hero}>
-                    <Hero
-                      title={label().name}
-                      version=""
-                      eyebrow={page.groupName() ?? 'Etiqueta'}
-                      lead={label().description ?? undefined}
-                      compact
-                      mark={
-                        <LabelBadge
-                          large
-                          icon={label().icon}
-                          color={label().color}
-                        />
-                      }
-                    />
-                    <Show when={page.canEdit()}>
-                      <div class={styles.edit}>
-                        <Button
-                          icon={PencilIcon}
-                          onClick={() => void page.edit()}
-                        >
-                          Editar
-                        </Button>
-                      </div>
-                    </Show>
-                  </div>
-                  <div class={styles.people}>
-                    <Show
-                      when={page.people().length > 0}
-                      fallback={<p class={styles.warning}>Sin responsable.</p>}
-                    >
-                      <PeopleCards
-                        title="Personas"
-                        defaultOpen
-                        inset
-                        icon={UsersIcon}
-                        class={styles.peopleSection}
-                        people={page.people().map((person) => ({
-                          name: person.name,
-                          municipality: person.roles.join(', '),
-                          avatar: page.avatarUrl(person.id, person.avatarAt),
-                        }))}
-                        onOpen={(name) => {
-                          const person = page
-                            .people()
-                            .find((item) => item.name === name);
-                          if (person) page.openPerson(person);
-                        }}
+                <div class={styles.top}>
+                  <Hero
+                    title={label().name}
+                    version=""
+                    eyebrow={page.groupName() ?? 'Etiqueta'}
+                    lead={label().description ?? undefined}
+                    mark={
+                      <LabelBadge
+                        large
+                        icon={label().icon}
+                        color={label().color}
                       />
-                    </Show>
-                  </div>
+                    }
+                  />
+                  <Show
+                    when={page.people().length > 0}
+                    fallback={<p class={styles.warning}>Sin responsable.</p>}
+                  >
+                    <PeopleCards
+                      title="Personas"
+                      defaultOpen
+                      inset
+                      icon={UsersIcon}
+                      people={page.people().map((person) => ({
+                        name: person.name,
+                        municipality: person.roles.join(', '),
+                        avatar: page.avatarUrl(person.id, person.avatarAt),
+                      }))}
+                      onOpen={(name) => {
+                        const person = page
+                          .people()
+                          .find((item) => item.name === name);
+                        if (person) page.openPerson(person);
+                      }}
+                    />
+                  </Show>
                 </div>
 
-                <Tabs
-                  label="Lo que lleva la etiqueta"
-                  roomy
-                  current={labelSectionFromSearch(search())}
-                  tabs={[
-                    {
-                      key: 'documents',
-                      label: 'Documentos',
-                      href: labelSectionPath(props.id, 'documents'),
-                      icon: FileTextIcon,
-                      count: page.documents().length,
-                    },
-                    {
-                      key: 'decks',
-                      label: 'Presentaciones',
-                      href: labelSectionPath(props.id, 'decks'),
-                      icon: PresentationIcon,
-                      count: page.decks().length,
-                    },
-                    {
-                      key: 'tasks',
-                      label: 'Tareas',
-                      href: labelSectionPath(props.id, 'tasks'),
-                      icon: ListChecksIcon,
-                      count: page.tasks().length,
-                    },
-                  ]}
-                />
+                <div class={styles.tabs}>
+                  <Tabs
+                    label="Lo que lleva la etiqueta"
+                    roomy
+                    current={labelSectionFromSearch(search())}
+                    tabs={[
+                      {
+                        key: 'documents',
+                        label: 'Documentos',
+                        href: labelSectionPath(props.id, 'documents'),
+                        icon: FileTextIcon,
+                        count: page.documents().length,
+                      },
+                      {
+                        key: 'decks',
+                        label: 'Presentaciones',
+                        href: labelSectionPath(props.id, 'decks'),
+                        icon: PresentationIcon,
+                        count: page.decks().length,
+                      },
+                      {
+                        key: 'tasks',
+                        label: 'Tareas',
+                        href: labelSectionPath(props.id, 'tasks'),
+                        icon: ListChecksIcon,
+                        count: page.tasks().length,
+                      },
+                    ]}
+                  />
+                </div>
                 <div class={`${styles.inner} ${styles.content}`}>
                   <TabContent
                     current={labelSectionFromSearch(search())}

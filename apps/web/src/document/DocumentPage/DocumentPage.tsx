@@ -58,7 +58,7 @@ export default function DocumentPage(props: {
         onPrint={page.print}
         onCall={page.openCall}
       />
-      <div class={styles.page}>
+      <div class={`${styles.page} ${styles.head}`}>
         <Hero
           title={props.content.title}
           version={props.content.version}

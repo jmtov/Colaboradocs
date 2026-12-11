@@ -4,7 +4,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-7);
   align-items: end;
-  padding: 4rem 0 2.75rem;
+  /* Sin relleno abajo: el aire hasta lo que sigue lo pone el `gap` de quien lo contiene. */
+  padding: 4rem 0 0;
 }
 
 .main {
@@ -66,8 +67,7 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
-    /* Más aire abajo que entre los bloques plegables que siguen: separa la cabecera del resto. */
-    padding: 2.75rem 0 var(--space-7);
+    padding: 2.75rem 0 0;
   }
 }
 
@@ -75,12 +75,4 @@
   .hero {
     padding: 0 0 var(--space-5);
   }
-}
-
-.hero[data-compact] {
-  padding: var(--space-6) 0 var(--space-5);
-}
-
-.hero[data-compact] .title {
-  margin-bottom: var(--space-3);
 }

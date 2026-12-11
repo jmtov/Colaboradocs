@@ -63,6 +63,8 @@
   --tab-min-width: 7.5rem;
   /* El relleno lateral de un tab (y lo que se alinea con su texto: el título de «Fijados»); en el celular es menor. */
   --tab-inset: var(--space-4);
+  /* El aire entre las partes de la cabecera de un documento o una etiqueta (descripción, plegables y tabs). */
+  --page-header-gap: var(--space-7);
   /* El color del icono de un `Title`: el del texto, salvo que quien lo usa lo apague. */
   --title-icon-color: currentcolor;
 

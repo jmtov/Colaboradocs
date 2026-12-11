@@ -4,9 +4,16 @@
   margin: 0 auto;
 }
 
-/* Los tabs (Contenido · Tareas) separan el encabezado del cuerpo, de borde a borde. */
+/* La cabecera (hero y plegables): una columna con un solo `gap`, así el aire entre sus partes es el mismo. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-header-gap);
+}
+
+/* Los tabs (Contenido · Tareas) separan el encabezado del cuerpo, de borde a borde, con ese mismo aire. */
 .tabs {
-  margin-top: var(--space-6);
+  margin-top: var(--page-header-gap);
 }
 
 .tasks {
