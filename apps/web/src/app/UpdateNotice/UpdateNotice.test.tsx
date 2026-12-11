@@ -21,9 +21,7 @@ function mount(available: () => boolean, apply = vi.fn()) {
 const notice = () => document.querySelector('[role="status"]');
 const click = (label: string) =>
   (
-    [...document.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes(label),
-    ) as HTMLElement
+    document.querySelector(`button[aria-label="${label}"]`) as HTMLElement
   ).click();
 
 describe('UpdateNotice', () => {
@@ -39,9 +37,9 @@ describe('UpdateNotice', () => {
     expect(apply).toHaveBeenCalledOnce();
   });
 
-  it('«Luego» lo oculta sin aplicar', () => {
+  it('cerrarlo lo oculta sin aplicar', () => {
     const apply = mount(() => true);
-    click('Luego');
+    click('Cerrar aviso');
     expect(notice()).toBeNull();
     expect(apply).not.toHaveBeenCalled();
   });

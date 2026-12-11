@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { offlineKit } from '@enrique/offline-kit/vite';
 import solid from 'vite-plugin-solid';
 import { defineConfig } from 'vitest/config';
+import { OFFLINE_OPTIONS } from './pwa/offline.options';
 import { pwaPlugin } from './pwa/pwa.plugin';
 
 // Con NODE_DIR el build es el de una instancia: toma sus archivos públicos de `<NODE_DIR>/public`
@@ -12,19 +13,7 @@ import { pwaPlugin } from './pwa/pwa.plugin';
 const nodeDir = process.env.NODE_DIR ? resolve(process.env.NODE_DIR) : null;
 
 export default defineConfig({
-  plugins: [
-    solid(),
-    pwaPlugin(nodeDir),
-    // Service worker con caché del shell. `/documentos/` se sirve sin PIN y es de cada nodo:
-    // no se descarga de antemano, se pide cuando se abre. El API siempre va a la red.
-    offlineKit({
-      prefix: 'colaboradocs',
-      navigation: 'spa',
-      hashed: ['/assets/'],
-      bypass: ['/api/'],
-      exclude: [/^documentos\//],
-    }),
-  ],
+  plugins: [solid(), pwaPlugin(nodeDir), offlineKit(OFFLINE_OPTIONS)],
   ...(nodeDir
     ? {
         publicDir: join(nodeDir, 'public'),

@@ -1,4 +1,4 @@
-/* Abajo y centrado, como los avisos breves. Es un popover (capa superior): no necesita z-index. */
+/* Abajo y centrado. Es un popover (capa superior): no necesita z-index. */
 .host {
   position: fixed;
   /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- el mismo margen al borde que los avisos breves */
@@ -24,26 +24,59 @@
   gap: var(--space-3);
   align-items: center;
   width: 100%;
-  max-width: 420px;
+  max-width: 37.5rem;
   padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-sm);
-  color: var(--bg);
+  color: var(--fg);
   pointer-events: auto;
-  background: var(--fg);
+  background: var(--bg);
+  border: var(--border-w) solid var(--fg-soft);
+  box-shadow: var(--shadow-menu);
+  /* sale desde su borde inferior, como los avisos de salud */
+  transform-origin: bottom center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: enter var(--duration-sheet) var(--ease-smooth) backwards;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(0.5rem);
+  }
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.message,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .message {
-  flex: 1;
+  font-weight: var(--font-weight-semibold);
 }
 
-.later {
-  padding: var(--space-1);
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  opacity: 0.7;
+.detail {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
 }
 
 @media print {
