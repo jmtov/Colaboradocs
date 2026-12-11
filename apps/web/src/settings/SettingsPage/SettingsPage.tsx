@@ -82,7 +82,12 @@ export default function SettingsPage(props: Props) {
                       Toolbar={AccessToolbar}
                       PersonSheet={PersonFormSheet}
                       avatarOf={(person) =>
-                        avatarOf(person.id, person.name, person.avatarAt)()
+                        avatarOf(
+                          person.id,
+                          person.name,
+                          person.avatarAt,
+                          'md',
+                        )()
                       }
                     />
                   </Match>

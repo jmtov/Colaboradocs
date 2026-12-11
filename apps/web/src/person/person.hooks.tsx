@@ -7,15 +7,17 @@ export type AvatarOf = (
   id: string | undefined,
   name: string,
   avatarAt: string | null | undefined,
+  /** Por omisión, `sm`. */
+  size?: 'xs' | 'sm' | 'md' | 'lg',
 ) => () => JSX.Element;
 
 export function usePersonAvatar(): AvatarOf {
   const review = useReview();
-  return (id, name, avatarAt) => () => (
+  return (id, name, avatarAt, size) => () => (
     <Avatar
       name={name}
       src={review.peopleAvatars.urlFor(id ?? null, avatarAt ?? null)}
-      size="sm"
+      size={size ?? 'sm'}
     />
   );
 }
