@@ -94,6 +94,16 @@ describe('Configuración: accesos', () => {
     expect(names(host)).toHaveLength(3);
   });
 
+  it('lista a las personas por orden alfabético, no por orden de llegada', async () => {
+    const host = mount();
+    await wait(300);
+    expect(names(host).map((name) => name.replace('Tú', '').trim())).toEqual([
+      'Carla Díaz',
+      'Luis Pérez',
+      'María Gómez',
+    ]);
+  });
+
   it('filtra por nombre o por rol sin distinguir acentos, dice cuántas son y se puede borrar', async () => {
     const host = mount();
     await wait(300);

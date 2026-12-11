@@ -17,7 +17,10 @@ export function useAccessPanel(personSheet: () => PersonSheet) {
   const [query, setQuery] = createSignal('');
   const visible = createMemo(() => {
     const all = access.people() ?? [];
-    return searchManagedPeople(all, query());
+    // Alfabético por nombre, sin distinguir mayúsculas ni acentos («Álvaro» junto a «Alberto»).
+    return [...searchManagedPeople(all, query())].sort((a, b) =>
+      a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }),
+    );
   });
 
   const myId = () => review.snapshot()?.me.id ?? review.session()?.reviewer.id;
