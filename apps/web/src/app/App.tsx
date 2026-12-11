@@ -76,6 +76,7 @@ function HomeRoute(props: { name: string; tab: HomeTab }) {
       documents={home.documents() ?? undefined}
       decks={home.decks()}
       failed={home.failed()}
+      decksFailed={home.decksFailed()}
       onRetry={home.retry}
       onDecksChange={() => void home.refetchDecks()}
     />

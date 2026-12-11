@@ -12,6 +12,9 @@ import { describeLabelError } from './review.messages';
 
 export type LabelOutcome = { ok: true } | { ok: false; message: string };
 
+/** `idle`: aún no se pidió; `ready`: ya llegó el catálogo; `error`: no llegó (sin red o fallo del servidor). */
+export type LabelsStatus = 'idle' | 'ready' | 'error';
+
 /**
  * El catálogo de etiquetas y sus grupos, el mismo para tareas, documentos y presentaciones: casi no
  * cambia, se pide al entrar y tras cada cambio de un admin. `onChange` avisa a quien muestra etiquetas
@@ -23,6 +26,7 @@ export function createLabelsStore(api: ReviewApi, onChange: () => void) {
   const [roles, setRoles] = createSignal<LabelRole[]>([]);
   // Sube con cada cambio del catálogo: lo que vive fuera del store (la lista de presentaciones) lo observa.
   const [revision, setRevision] = createSignal(0);
+  const [status, setStatus] = createSignal<LabelsStatus>('idle');
 
   async function load() {
     // Cada lista por separado: si una falla, las otras se muestran (etiquetas sin grupos sigue sirviendo).
@@ -32,7 +36,13 @@ export function createLabelsStore(api: ReviewApi, onChange: () => void) {
       api.fetchLabelGroups(),
       api.fetchLabelRoles(),
     ]);
-    if (nextLabels.status === 'fulfilled') setLabels(nextLabels.value);
+    if (nextLabels.status === 'fulfilled') {
+      setLabels(nextLabels.value);
+      setStatus('ready');
+    } else if (status() !== 'ready') {
+      // Con un catálogo ya cargado, un fallo al refrescar no lo borra ni lo marca como caído.
+      setStatus('error');
+    }
     if (nextGroups.status === 'fulfilled') setGroups(nextGroups.value);
     if (nextRoles.status === 'fulfilled') setRoles(nextRoles.value);
   }
@@ -59,6 +69,8 @@ export function createLabelsStore(api: ReviewApi, onChange: () => void) {
     groups,
     roles,
     revision,
+    /** Si el catálogo llegó, falló o aún no se pidió: para que un tab distinga «sin etiquetas» de «no cargó». */
+    status,
     load,
     create: (name: string, groupId: string | null = null) =>
       act(() => api.postLabel(name, groupId)),

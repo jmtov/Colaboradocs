@@ -1,7 +1,5 @@
-import { Button } from '@colaboradocs/review-ui';
-import RefreshIcon from 'lucide-solid/icons/rotate-cw';
-import { createEffect, For, on, Show } from 'solid-js';
-import { useOnline } from '@/shared/offline/online';
+import { For, Show } from 'solid-js';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import Skeleton from '@/shared/ui/Skeleton/Skeleton';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import styles from './ListPlaceholder.module.css';
@@ -11,26 +9,16 @@ const CARDS = [0, 1, 2, 3, 4, 5];
 type Props = {
   /** La lista no pudo cargarse; si no, todavía está llegando. */
   failed: boolean;
+  /** Lo que se carga, con su artículo: «los documentos», «las etiquetas». */
+  subject: string;
   onRetry: () => void;
 };
 
 /**
  * El lugar de una lista de la home que aún no está: tarjetas vacías mientras llega, o el motivo si
- * falló. Solo ocupa el contenido del tab: el título y los tabs siguen donde están. Al volver la red
- * vuelve a pedir la lista sola.
+ * falló. Solo ocupa el contenido del tab: el título y los tabs siguen donde están.
  */
 export default function ListPlaceholder(props: Props) {
-  const online = useOnline();
-  createEffect(
-    on(
-      online,
-      (now) => {
-        if (now && props.failed) props.onRetry();
-      },
-      { defer: true },
-    ),
-  );
-
   return (
     <Show
       when={props.failed}
@@ -48,16 +36,7 @@ export default function ListPlaceholder(props: Props) {
         </ul>
       }
     >
-      <div class={styles.failed} role="status">
-        <p class={styles.message}>
-          {online()
-            ? 'No se pudo cargar la lista.'
-            : 'Sin conexión. La lista aparece cuando vuelva la red.'}
-        </p>
-        <Button icon={RefreshIcon} onClick={props.onRetry}>
-          Reintentar
-        </Button>
-      </div>
+      <LoadFailure subject={props.subject} onRetry={props.onRetry} />
     </Show>
   );
 }

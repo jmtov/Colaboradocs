@@ -4,7 +4,13 @@ import {
   fetchSpace,
   useReview,
 } from '@colaboradocs/review-ui';
-import { createEffect, createMemo, createResource, on } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  on,
+} from 'solid-js';
 import { createPageTransition } from '@/shared/router/pageTransition';
 import {
   documentPath,
@@ -37,9 +43,24 @@ export function useDocumentRoute(id: () => string) {
 /** La lista de la home (documentos, presentaciones y tareas). */
 export function useHomeRoute(tab: () => HomeTab) {
   const review = useReview();
-  // Sin presentaciones que mostrar; si falla la lista (un servidor sin decks), es como no tener.
+  // Un servidor sin presentaciones (404) es como no tener. Cualquier otro fallo (sin red, 5xx) no:
+  // la lista queda sin definir y `decksFailed` lo dice, para no mostrar «no hay» cuando no cargó.
+  const [decksFailed, setDecksFailed] = createSignal(false);
   const [decks, { refetch: refetchDecks }] = createResource(() =>
-    review.fetchDecks().catch(() => []),
+    review.fetchDecks().then(
+      (list) => {
+        setDecksFailed(false);
+        return list;
+      },
+      (error: unknown) => {
+        if (error instanceof ApiRequestError && error.status === 404) {
+          setDecksFailed(false);
+          return [];
+        }
+        setDecksFailed(true);
+        return undefined;
+      },
+    ),
   );
   // Un renombre o un borrado de etiquetas toca las presentaciones que las llevaban.
   createEffect(
@@ -50,6 +71,7 @@ export function useHomeRoute(tab: () => HomeTab) {
     failed: () => review.status() === 'error' && !review.documents(),
     retry: () => void review.refresh(),
     decks,
+    decksFailed,
     refetchDecks,
   };
 }

@@ -5,7 +5,8 @@ import { createMemo, onMount } from 'solid-js';
 /** Las etiquetas del catálogo repartidas por grupo (las sin grupo, al final). */
 export function useLabelsTab() {
   const review = useReview();
-  onMount(() => void review.labels.load());
+  const load = () => review.labels.load();
+  onMount(() => void load());
 
   const sections = createMemo(() => {
     const labels = review.labels.labels();
@@ -23,5 +24,9 @@ export function useLabelsTab() {
     return all.filter((section) => section.labels.length > 0);
   });
 
-  return { sections };
+  return {
+    sections,
+    status: review.labels.status,
+    retry: () => void load(),
+  };
 }

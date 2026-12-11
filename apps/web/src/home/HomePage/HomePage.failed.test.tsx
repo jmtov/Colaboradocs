@@ -45,11 +45,52 @@ describe('HomePage con la lista de documentos caída', () => {
 
     expect(host.querySelector('h1')?.textContent).toBe('Espacio de prueba');
     expect(host.querySelector('nav[aria-label="Secciones"]')).not.toBeNull();
-    expect(host.textContent).toContain('No se pudo cargar la lista');
+    expect(host.textContent).toContain('No pudimos traer los documentos');
     const retry = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Reintentar'),
     );
     retry?.click();
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('presentaciones caídas: no ofrece «Nueva presentación» como si no hubiera ninguna', async () => {
+    localStorage.setItem(
+      'review:session',
+      JSON.stringify({
+        token: 't',
+        reviewer: { id: 'r1', name: 'Ana', isAdmin: true, municipality: null },
+      }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('[]', { status: 200 })),
+    );
+    const onDecksChange = vi.fn();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    render(
+      () => (
+        <ReviewProvider>
+          <HomePage
+            name="Espacio de prueba"
+            tab="decks"
+            documents={[]}
+            decks={undefined}
+            decksFailed
+            onDecksChange={onDecksChange}
+          />
+        </ReviewProvider>
+      ),
+      host,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(host.textContent).toContain('No pudimos traer las presentaciones');
+    expect(host.textContent).not.toContain('Nueva presentación');
+    const retry = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Reintentar'),
+    );
+    retry?.click();
+    expect(onDecksChange).toHaveBeenCalledOnce();
   });
 });

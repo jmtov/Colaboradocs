@@ -35,6 +35,46 @@ function fakeApi(overrides: Record<string, unknown> = {}) {
   };
 }
 
+describe('createLabelsStore: estado de la carga', () => {
+  it('pasa de idle a ready al llegar el catálogo', async () => {
+    const store = createLabelsStore(fakeApi() as unknown as ReviewApi, vi.fn());
+    expect(store.status()).toBe('idle');
+    await store.load();
+    expect(store.status()).toBe('ready');
+  });
+
+  it('si no llega, queda en error y se recupera al reintentar', async () => {
+    const fetchLabels = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('sin red'))
+      .mockResolvedValue([UNA]);
+    const store = createLabelsStore(
+      fakeApi({ fetchLabels }) as unknown as ReviewApi,
+      vi.fn(),
+    );
+    await store.load();
+    expect(store.status()).toBe('error');
+    expect(store.labels()).toEqual([]);
+    await store.load();
+    expect(store.status()).toBe('ready');
+  });
+
+  it('un fallo al refrescar no tumba un catálogo ya cargado', async () => {
+    const fetchLabels = vi
+      .fn()
+      .mockResolvedValueOnce([UNA])
+      .mockRejectedValue(new Error('sin red'));
+    const store = createLabelsStore(
+      fakeApi({ fetchLabels }) as unknown as ReviewApi,
+      vi.fn(),
+    );
+    await store.load();
+    await store.load();
+    expect(store.status()).toBe('ready');
+    expect(store.labels()).toEqual([UNA]);
+  });
+});
+
 describe('createLabelsStore', () => {
   it('crear, cambiar y borrar vuelve a pedir el catálogo y avisa a quien muestra etiquetas', async () => {
     const api = fakeApi();

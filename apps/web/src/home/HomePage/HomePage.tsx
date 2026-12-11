@@ -28,6 +28,8 @@ type Props = {
   failed?: boolean;
   /** Volver a pedir la lista de documentos. */
   onRetry?: () => void;
+  /** La lista de presentaciones no pudo cargarse; `onDecksChange` la vuelve a pedir. */
+  decksFailed?: boolean;
   /** Tras archivar una presentación: volver a pedir la lista. */
   onDecksChange?: () => void;
 };
@@ -61,6 +63,7 @@ export default function HomePage(props: Props) {
                 fallback={
                   <ListPlaceholder
                     failed={props.failed ?? false}
+                    subject="los documentos"
                     onRetry={() => props.onRetry?.()}
                   />
                 }
@@ -77,7 +80,11 @@ export default function HomePage(props: Props) {
               <Show
                 when={props.decks}
                 fallback={
-                  <ListPlaceholder failed={false} onRetry={() => undefined} />
+                  <ListPlaceholder
+                    failed={props.decksFailed ?? false}
+                    subject="las presentaciones"
+                    onRetry={() => props.onDecksChange?.()}
+                  />
                 }
               >
                 {(decks) => (

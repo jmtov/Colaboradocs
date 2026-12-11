@@ -15,7 +15,16 @@ function mount(failed: () => boolean, onRetry = vi.fn()) {
   const host = document.createElement('div');
   document.body.appendChild(host);
   disposers.push(
-    render(() => <ListPlaceholder failed={failed()} onRetry={onRetry} />, host),
+    render(
+      () => (
+        <ListPlaceholder
+          failed={failed()}
+          subject="los documentos"
+          onRetry={onRetry}
+        />
+      ),
+      host,
+    ),
   );
   return { host, onRetry };
 }
@@ -32,7 +41,7 @@ describe('ListPlaceholder', () => {
   it('con red, un fallo dice que no se pudo cargar y «Reintentar» vuelve a pedir', () => {
     vi.stubGlobal('navigator', { onLine: true });
     const { host, onRetry } = mount(() => true);
-    expect(host.textContent).toContain('No se pudo cargar la lista');
+    expect(host.textContent).toContain('No pudimos traer los documentos');
     (host.querySelector('button') as HTMLElement).click();
     expect(onRetry).toHaveBeenCalledOnce();
   });
@@ -40,7 +49,9 @@ describe('ListPlaceholder', () => {
   it('sin red, lo dice así', () => {
     vi.stubGlobal('navigator', { onLine: false });
     const { host } = mount(() => true);
-    expect(host.textContent).toContain('Sin conexión');
+    expect(host.textContent).toContain(
+      'Verás los documentos cuando vuelva la red',
+    );
   });
 
   it('al volver la red, con la lista caída, la pide sola', () => {

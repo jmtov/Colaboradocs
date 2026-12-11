@@ -1,6 +1,5 @@
 import { Button } from '@colaboradocs/review-ui';
 import PlusIcon from 'lucide-solid/icons/plus';
-import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import {
   createComputed,
   createSignal,
@@ -10,6 +9,7 @@ import {
   Switch,
 } from 'solid-js';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
@@ -96,12 +96,7 @@ export default function TasksTab(props: Props) {
                 <TasksSkeleton />
               </Match>
               <Match when={page.status() === 'error'}>
-                <div class={styles.empty}>
-                  <p>No se pudieron cargar las tareas.</p>
-                  <Button icon={RefreshIcon} onClick={page.retry}>
-                    Reintentar
-                  </Button>
-                </div>
+                <LoadFailure subject="las tareas" onRetry={page.retry} />
               </Match>
               <Match when={page.sections().length === 0 || !page.hasAny()}>
                 <p class={styles.empty}>
