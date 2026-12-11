@@ -27,7 +27,6 @@ type Props = {
 export default function BottomSheet(props: Props) {
   const sheet = useBottomSheet({
     open: () => props.open,
-    tall: () => props.tall === true,
     onClose: () => props.onClose(),
   });
 
@@ -37,6 +36,7 @@ export default function BottomSheet(props: Props) {
       ref={sheet.setDialog}
       class={styles.sheet}
       classList={{ [styles.tall]: props.tall }}
+      data-keyboard={sheet.keyboard() > 0 ? '' : undefined}
       aria-labelledby={sheet.titleId}
       onClick={sheet.onBackdropClick}
       onTransitionEnd={sheet.onTransitionEnd}

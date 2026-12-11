@@ -11,9 +11,9 @@ describe('BottomSheet.module.css', () => {
     expect(css).toMatch(/--sheet-duration,\s*var\(--duration-sheet\)/);
     expect(css).toMatch(/--sheet-ease,\s*var\(--ease-smooth\)/);
     // fuera de pantalla por defecto; en su lugar solo con data-state="open"
-    expect(css).toMatch(/\.sheet\s*\{[^}]*translateY\(calc\(100%/);
+    expect(css).toMatch(/\.sheet\s*\{[^}]*translateY\(100%\)/);
     expect(css).toMatch(
-      /\.sheet\[data-state="open"\]\s*\{[^}]*translateY\(var\(--sheet-shift/,
+      /\.sheet\[data-state="open"\]\s*\{[^}]*translateY\(0\)/,
     );
   });
 
@@ -50,5 +50,19 @@ describe('BottomSheet.module.css', () => {
     expect(sheet).toMatch(/position:\s*fixed/);
     expect(sheet).toMatch(/inset:\s*0/);
     expect(sheet).toMatch(/z-index:\s*var\(--z-fixed\)/);
+  });
+
+  it('con teclado, el relleno del final sale de --kb y la hoja no se desplaza ni cambia de alto', () => {
+    expect(css).toMatch(
+      /\.sheet\[data-keyboard\] \.inner\s*\{[^}]*padding-bottom:[^;]*var\(--kb\)/,
+    );
+    expect(css).not.toMatch(/--sheet-shift|--sheet-max-height/);
+  });
+
+  it('el relleno del teclado se anima (la hoja no salta) y con «reducir movimiento» no', () => {
+    expect(css).toMatch(/\.inner\s*\{[^}]*transition:\s*padding-bottom/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\)\s*\{[^}]*\.inner\s*\{[^}]*transition-duration:\s*0s/,
+    );
   });
 });

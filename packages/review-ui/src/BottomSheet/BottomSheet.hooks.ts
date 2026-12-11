@@ -5,15 +5,76 @@ import {
   createUniqueId,
   onCleanup,
 } from 'solid-js';
-import { sheetShift } from './sheet.utils';
+import { keyboardHeight, scrollToReveal } from './sheet.utils';
 
 /** Margen sobre la duración de la transición antes de cerrar por la fuerza (si no llega `transitionend`). */
 const CLOSE_GRACE_MS = 80;
 
+const FIELDS = 'input, select, textarea';
+/** Los que abren teclado. */
+const TYPED_FIELDS =
+  'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], input[type="url"]';
+/** Si el dedo se movió más que esto, estaba desplazando y no tocando. */
+const TAP_SLOP_PX = 10;
+/** Aire entre el campo enfocado y el borde del área que se ve. */
+const REVEAL_GAP_PX = 12;
+
+/** Desplaza solo la hoja: `scrollIntoView` también movería la página. */
+function revealFocused(sheet: HTMLElement, covered: number) {
+  const focused = document.activeElement;
+  if (!focused || !sheet.contains(focused) || !focused.matches(FIELDS)) return;
+  // con su etiqueta, para que se vea qué se está llenando
+  const target = focused.closest('label') ?? focused;
+  const box = sheet.getBoundingClientRect();
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  sheet.scrollBy({
+    top: scrollToReveal(
+      target.getBoundingClientRect(),
+      { top: box.top, bottom: box.bottom - covered },
+      REVEAL_GAP_PX,
+    ),
+    behavior: still ? 'auto' : 'smooth',
+  });
+}
+
+/** El campo que enfocaría un toque ahí: él mismo, o el de su etiqueta. */
+function tappedField(target: Element): HTMLElement | null {
+  // un botón u otro control dentro de la etiqueta hace lo suyo
+  const control = target.closest('button, a, input, select, textarea, label');
+  const field = control instanceof HTMLLabelElement ? control.control : control;
+  return field instanceof HTMLElement && field.matches(TYPED_FIELDS)
+    ? field
+    : null;
+}
+
+/** Enfoca con `preventScroll` el campo que se toca (si fue un toque y no un desplazamiento). */
+function focusWithoutPanning(sheet: HTMLElement): () => void {
+  let start: { x: number; y: number } | undefined;
+  const onStart = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    start = touch && { x: touch.clientX, y: touch.clientY };
+  };
+  const onEnd = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    const field = tappedField(event.target as Element);
+    if (!start || !touch || !field || field.matches(':disabled')) return;
+    // ya enfocado: el toque es para mover el cursor
+    if (field === document.activeElement) return;
+    const moved = Math.hypot(touch.clientX - start.x, touch.clientY - start.y);
+    if (moved > TAP_SLOP_PX || !event.cancelable) return;
+    event.preventDefault();
+    field.focus({ preventScroll: true });
+  };
+  sheet.addEventListener('touchstart', onStart, { passive: true });
+  sheet.addEventListener('touchend', onEnd);
+  return () => {
+    sheet.removeEventListener('touchstart', onStart);
+    sheet.removeEventListener('touchend', onEnd);
+  };
+}
+
 type BottomSheetOptions = {
   open: () => boolean;
-  /** Puede crecer hasta todo el alto visible (por omisión, 80 % o 90 % si hay teclado). */
-  tall?: () => boolean;
   onClose: () => void;
 };
 
@@ -122,40 +183,69 @@ export function useBottomSheet(options: BottomSheetOptions) {
     if (dialog.open) dialog.close();
   });
 
-  // Con el teclado abierto, el <dialog> (fijo al viewport de diseño) puede quedar
-  // lejos del borde del teclado. En vez de suponer dónde termina el viewport de
-  // diseño (en iOS no coincide con innerHeight), se mide dónde está la hoja (sin su
-  // transformación) y se lleva su borde inferior al borde inferior del viewport visible.
+  // El teclado en pantalla: iOS no achica el viewport de diseño al abrirlo, pero sí el visual, y
+  // dibuja el teclado encima. La hoja no se mueve (siguiendo el borde visible saltaba con cada
+  // cambio de `offsetTop`): se deja un relleno del alto del teclado para llegar al último campo.
+  // Solo se mide con un campo enfocado: al salir de él Safari avisa del cambio con retraso.
+  const [keyboard, setKeyboard] = createSignal(0);
   createEffect(() => {
     const viewport = window.visualViewport;
     if (!options.open() || !viewport) return;
-    const align = () => {
-      const visibleBottom = viewport.offsetTop + viewport.height;
-      // La medida incluye la transformación actual (la animación de entrada y el
-      // desplazamiento anterior): `sheetShift` la descuenta. No se reinicia
-      // `--sheet-shift` para medir, porque eso cambiaría la transformación en pleno vuelo.
-      const shift = sheetShift({
-        measuredBottom: dialog.getBoundingClientRect().bottom,
-        transform: window.getComputedStyle(dialog).transform,
-        visibleBottom,
-      });
-      const tall = options.tall?.() === true;
-      const maxHeight = Math.round(
-        tall
-          ? Math.min(window.innerHeight, viewport.height)
-          : Math.min(window.innerHeight * 0.8, viewport.height * 0.9),
-      );
-      dialog.style.setProperty('--sheet-shift', `${shift}px`);
-      dialog.style.setProperty('--sheet-max-height', `${maxHeight}px`);
+    const update = () => {
+      const focused = document.activeElement;
+      const typing = !!focused?.matches(FIELDS) && dialog.contains(focused);
+      const height = typing ? keyboardHeight(window.innerHeight, viewport) : 0;
+      if (height > 0) dialog.style.setProperty('--kb', `${height}px`);
+      else dialog.style.removeProperty('--kb');
+      setKeyboard(height);
     };
-    align();
-    viewport.addEventListener('resize', align);
-    viewport.addEventListener('scroll', align);
+    // En la tarea siguiente: llega el clic del botón que se toca antes de que la hoja se mueva,
+    // y pasar a otro campo no quita el relleno.
+    let leaving: ReturnType<typeof setTimeout> | undefined;
+    const onFocusOut = () => {
+      clearTimeout(leaving);
+      leaving = setTimeout(update);
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    dialog.addEventListener('focusin', update);
+    dialog.addEventListener('focusout', onFocusOut);
     onCleanup(() => {
-      viewport.removeEventListener('resize', align);
-      viewport.removeEventListener('scroll', align);
-      dialog.style.removeProperty('--sheet-shift');
-      dialog.style.removeProperty('--sheet-max-height');
+      clearTimeout(leaving);
+      viewport.removeEventListener('resize', update);
+      dialog.removeEventListener('focusin', update);
+      dialog.removeEventListener('focusout', onFocusOut);
+      dialog.style.removeProperty('--kb');
+      setKeyboard(0);
+    });
+  });
+
+  // Al tocar un campo, iOS desplaza toda la vista para sacarlo de detrás del teclado y la hoja
+  // salta. Enfocarlo a mano con `preventScroll` lo evita.
+  createEffect(() => {
+    if (options.open()) onCleanup(focusWithoutPanning(dialog));
+  });
+
+  // Con teclado, el campo enfocado queda a la vista: al aparecer o cambiar de alto el teclado, y
+  // al pasar a otro campo. En el cuadro siguiente, con la hoja ya acomodada.
+  createEffect(() => {
+    if (!options.open() || keyboard() === 0) return;
+    let pending = 0;
+    const reveal = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => revealFocused(dialog, keyboard()));
+    };
+    reveal();
+    // Al terminar de crecer el relleno, el campo se vuelve a poner a la vista con la hoja ya en su sitio.
+    const onGrown = (event: TransitionEvent) => {
+      if (event.propertyName === 'padding-bottom') reveal();
+    };
+    dialog.addEventListener('focusin', reveal);
+    dialog.addEventListener('transitionend', onGrown);
+    onCleanup(() => {
+      cancelAnimationFrame(pending);
+      dialog.removeEventListener('focusin', reveal);
+      dialog.removeEventListener('transitionend', onGrown);
     });
   });
 
@@ -187,6 +277,7 @@ export function useBottomSheet(options: BottomSheetOptions) {
     onBackdropClick,
     onCancel,
     // El `close` que provoca `releaseModal` no es un cierre pedido por la persona.
+    keyboard,
     onNativeClose: () => {
       if (dialog.dataset.state !== 'closing') options.onClose();
     },

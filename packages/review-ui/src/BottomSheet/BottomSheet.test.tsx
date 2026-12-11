@@ -125,39 +125,6 @@ describe('BottomSheet con transición', () => {
     await wait(220);
     expect(dialog.open).toBe(false);
   });
-
-  it('REGRESIÓN: la hoja no queda flotando a mitad de pantalla (no confunde su animación de entrada con un desplazamiento a corregir)', async () => {
-    // Viewport visible de 593px. Al empezar a entrar, la hoja (248px de alto) está fuera de
-    // pantalla: su borde inferior mide 841 y su transform es translateY(248px).
-    Object.defineProperty(window, 'visualViewport', {
-      configurable: true,
-      value: {
-        height: 593,
-        offsetTop: 0,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      },
-    });
-    vi.spyOn(
-      HTMLDialogElement.prototype,
-      'getBoundingClientRect',
-    ).mockReturnValue({
-      bottom: 841,
-    } as DOMRect);
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      transitionDuration: '0.5s',
-      transform: 'matrix(1, 0, 0, 1, 0, 248)',
-    } as CSSStyleDeclaration);
-
-    const { dialog, setOpen } = mount();
-    setOpen(true);
-    await wait(60);
-
-    // sin teclado no hay nada que corregir: ni -248px ni ningún otro valor
-    expect(dialog.style.getPropertyValue('--sheet-shift')).toBe('0px');
-    expect(dialog.dataset.state).toBe('open');
-    Reflect.deleteProperty(window, 'visualViewport');
-  });
 });
 
 describe('BottomSheet: al salir deja de ser modal (la página responde mientras se anima)', () => {
@@ -247,41 +214,72 @@ describe('BottomSheet: al salir deja de ser modal (la página responde mientras 
     expect(dialog.dataset.state).toBe('open');
   });
 
-  it('con `tall` la altura máxima sube a todo el alto visible; sin `tall` queda en 80 % (90 % con teclado)', async () => {
-    const viewport = {
-      height: 600,
-      offsetTop: 0,
-      addEventListener() {},
-      removeEventListener() {},
-    };
-    vi.stubGlobal('visualViewport', viewport);
-    Object.defineProperty(window, 'visualViewport', {
-      value: viewport,
-      configurable: true,
+  describe('teclado en pantalla', () => {
+    function fakeKeyboard(visibleHeight: number) {
+      const listeners: (() => void)[] = [];
+      Object.defineProperty(window, 'visualViewport', {
+        configurable: true,
+        value: {
+          height: visibleHeight,
+          scale: 1,
+          offsetTop: 0,
+          addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+          removeEventListener: () => {},
+        },
+      });
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: 800,
+      });
+      return () => {
+        for (const fn of listeners) fn();
+      };
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'visualViewport');
     });
-    Object.defineProperty(window, 'innerHeight', {
-      value: 600,
-      configurable: true,
-    });
-    const maxOf = async (tall: boolean) => {
-      const host = document.createElement('div');
-      document.body.appendChild(host);
-      disposers.push(
-        render(
-          () => (
-            <BottomSheet open title="Hoja" tall={tall} onClose={() => {}}>
-              <p>x</p>
-            </BottomSheet>
-          ),
-          host,
-        ),
-      );
+
+    it('con un campo enfocado y el teclado abierto, deja un relleno del alto del teclado y no mueve la hoja', async () => {
+      fakeKeyboard(450);
+      const { dialog, host } = mount(true);
       await wait(20);
-      return (
-        host.querySelector('dialog') as HTMLDialogElement
-      ).style.getPropertyValue('--sheet-max-height');
-    };
-    expect(await maxOf(false)).toBe('480px');
-    expect(await maxOf(true)).toBe('600px');
+      const field = document.createElement('input');
+      host.querySelector('p')?.after(field);
+      field.focus();
+      field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await wait(20);
+      expect(dialog.dataset.keyboard).toBe('');
+      expect(dialog.style.getPropertyValue('--kb')).toBe('350px');
+      expect(dialog.style.getPropertyValue('--sheet-shift')).toBe('');
+    });
+
+    it('sin campo enfocado no hay relleno aunque el alto visible sea menor', async () => {
+      fakeKeyboard(450);
+      const { dialog } = mount(true);
+      await wait(20);
+      expect(dialog.dataset.keyboard).toBeUndefined();
+    });
+
+    it('al tocar un campo se enfoca con preventScroll (iOS no desplaza la hoja)', async () => {
+      fakeKeyboard(800);
+      const { dialog, host } = mount(true);
+      await wait(20);
+      const field = document.createElement('input');
+      host.querySelector('p')?.after(field);
+      const focus = vi.spyOn(field, 'focus');
+      const touch = (type: string) =>
+        new TouchEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          changedTouches: [{ clientX: 5, clientY: 5 } as unknown as Touch],
+        });
+      field.dispatchEvent(touch('touchstart'));
+      const end = touch('touchend');
+      field.dispatchEvent(end);
+      expect(end.defaultPrevented).toBe(true);
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(dialog.contains(field)).toBe(true);
+    });
   });
 });

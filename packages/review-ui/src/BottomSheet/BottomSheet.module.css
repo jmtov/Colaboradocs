@@ -5,7 +5,7 @@
   z-index: var(--z-fixed);
   width: min(760px, 100%);
   max-width: 100%;
-  max-height: var(--sheet-max-height, var(--sheet-max-default, 80dvh));
+  max-height: var(--sheet-max-default, 80dvh);
   height: fit-content;
   margin: auto auto 0;
   padding: 0;
@@ -16,14 +16,14 @@
   box-shadow: var(--shadow-sheet);
   overscroll-behavior: contain;
   /* Fuera de pantalla: de aquí entra y a aquí vuelve al cerrarse. */
-  transform: translateY(calc(100% + var(--sheet-shift, 0px)));
+  transform: translateY(100%);
   transition: transform var(--sheet-duration, var(--duration-sheet))
     var(--sheet-ease, var(--ease-smooth));
 }
 
 /* Estado abierto (lo marca BottomSheet.tsx): la hoja en su lugar. */
 .sheet[data-state="open"] {
-  transform: translateY(var(--sheet-shift, 0px));
+  transform: translateY(0);
 }
 
 /* Saliendo: la hoja ya no es modal, así que la página responde y la hoja no atrapa clics
@@ -86,6 +86,9 @@
   gap: var(--space-4);
   padding: 0.875rem max(1rem, env(safe-area-inset-left, 0px))
     calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  /* El relleno del teclado entra y sale animado: la hoja crece y se encoge en vez de saltar. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a la par del teclado de iOS (~300 ms), sin token equivalente */
+  transition: padding-bottom 300ms var(--sheet-ease, var(--ease-smooth));
 }
 
 .head {
@@ -121,6 +124,18 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-tighter);
+}
+
+/* Teclado abierto (ver BottomSheet.hooks.ts): iOS lo dibuja encima sin achicar nada. La hoja no se
+   mueve; al final queda un relleno del alto del teclado (--kb) para poder subir hasta el último campo. */
+.sheet[data-keyboard] .inner {
+  padding-bottom: calc(1.25rem + var(--kb));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    transition-duration: 0s;
+  }
 }
 
 .tall {
