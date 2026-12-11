@@ -267,7 +267,8 @@ export const documentAdminRoute = new Hono<AppEnv>()
       expectedRevision: revision,
     });
     if (!saved.ok) return saved;
-    return c.json({ ...(await saved.json()), documentId: id, warnings });
+    const draft = (await saved.json()) as Record<string, unknown>;
+    return c.json({ ...draft, documentId: id, warnings });
   })
 
   .delete('/admin/documents/:id/draft', async (c) => {

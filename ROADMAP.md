@@ -266,6 +266,6 @@ Hecho en el árbol, **sin validar ni commitear**:
 Falta:
 - [x] (escrita, sin correr) Prueba en `review-worker/test/utcp.test.ts` (antes del bloque «El tipo y los datos de personas…»): import sin id → 200 con `documentId: 'guia-de-prueba'`, `revision: 1`; el borrador lleva `<img src="/api/images/0a1b2c3d-4e5f">` y no la imagen externa; segundo import sin revisión → 409; markdown vacío → 400.
 - [x] README (línea del manual UTCP): `import_markdown` añadido.
-- [ ] Comprobar que el permiso de la ruta nueva coincide con la tabla (test «cada herramienta de administración exige el permiso…») y que el bundle del Worker compila sin `mammoth`.
-- [ ] `npm install` si hace falta enlazar la dependencia nueva; biome, tsc y vitest (`review-worker`, `doc-import`) una sola vez, antes de commitear.
-- [ ] Commitear y pushear; **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).
+- [x] Permiso de la ruta nueva añadido a `ADMIN_ROUTES` (`review-core/permissions.utils.ts`, `documents:draft`); bundle del Worker (`wrangler --dry-run`) sin `mammoth`.
+- [x] `npm install`, biome, tsc y vitest (`review-core`, `review-worker`, `doc-import`) verdes (2026-12-11).
+- [x] Commiteado. [ ] Pushear; **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).

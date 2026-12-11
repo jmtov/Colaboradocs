@@ -72,6 +72,9 @@ describe('permissionForAdminRoute', () => {
     expect(permissionForAdminRoute('PUT', draft)).toBe('documents:draft');
     expect(permissionForAdminRoute('DELETE', draft)).toBe('documents:admin');
     expect(
+      permissionForAdminRoute('POST', '/api/admin/documents/import-markdown'),
+    ).toBe('documents:draft');
+    expect(
       permissionForAdminRoute('POST', '/api/admin/documents/x/publish'),
     ).toBe('documents:publish');
     expect(permissionForAdminRoute('PUT', '/api/admin/documents/x')).toBe(

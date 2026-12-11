@@ -103,6 +103,13 @@ const ADMIN_ROUTES: AdminRoute[] = [
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
+  // Importar un .md como borrador: mismas reglas que guardarlo.
+  {
+    methods: ['POST'],
+    pattern: /\/admin\/documents\/import-markdown$/,
+    permission: 'documents:draft',
+    authorPermission: 'documents:create',
+  },
   {
     methods: READ_WRITE,
     pattern: /\/admin\/documents\/[^/]+\/draft$/,
