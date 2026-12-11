@@ -44,7 +44,7 @@ El agente puede reemplazar un documento publicado. Se decidió así para poder d
 Meta: que más adelante una persona vea y gestione solo las tareas de las etiquetas que le tocan, y una persona responsable de una etiqueta pueda asignar dentro de ella. **No se construye ahora**, pero estas decisiones lo dejan barato:
 
 - **Una sola función decide quién ve y quién cambia una tarea** (`canSeeTask`, `canManageTask` en `review-core/src/task/`), junto a `can()` de los permisos. Hoy `canSeeTask` devuelve `true` para cualquier persona y `canManageTask` replica las reglas de `canChange`. Las rutas y el UTCP la llaman; nadie decide a mano. Cambiar el modelo después es tocar esa función y la fuente de datos, no las rutas.
-- **La etiqueta es una fila con `id`**, así que luego se le cuelga una tabla `label_members` (`label_id`, `reviewer_id`, `role`: `member | lead`) sin migrar tareas.
+- **La etiqueta es una fila con `id`**, así que luego se le cuelgan las asignaciones de persona y rol sin migrar tareas. Se diseñó como «Plan: responsables por etiqueta» (más abajo), con roles como entidad en vez del enum `member | lead`.
 - **Disparador para construirlo:** un grupo que no quiere que todas las personas vean todo, o que quiere que una responsable asigne solo dentro de su etiqueta. Cuando pase, `scope=team` pasa a devolver solo lo visible para quien pregunta, y `tasks:assign` se vuelve por etiqueta (ver «Permisos por persona en la base de datos», más abajo, que es el mismo paso).
 
 ### Fuera de alcance (sin disparador)
@@ -102,6 +102,59 @@ Tablero por columnas, varias etiquetas por tarea (tabla de unión), ciclos o met
 ### Despliegue
 
 Por instancia, **migrar antes del deploy**: `wrangler d1 migrations apply <base> --remote`, con respaldo previo. Es retrocompatible (columnas con valor por omisión y `done` sigue funcionando), así que una instancia sin migrar no se rompe mientras no se despliegue el código nuevo.
+
+## Plan: responsables por etiqueta y página de etiqueta (diseñado, construido y desplegado 2026-12-10)
+
+Meta: que cada etiqueta (eje, ciclo…) diga quién la cuida y de qué trata, y tenga una página con todo lo suyo. Hoy los ejes y los ciclos son etiquetas, separadas por grupos («Ejes», «Ciclos»); **no se agrega tipo ni fechas**: un ciclo cerrado se borra o se deja, como cualquier etiqueta. Un «ciclo» como objeto con fechas y estado sigue fuera de alcance (ver «Fuera de alcance»); *disparador:* que los grupos no basten para archivar ciclos.
+
+### Qué entra
+
+1. **Descripción** en `labels` (texto corto, nulo por omisión).
+2. **Roles de etiqueta como entidad.** `label_roles` (`id`, `name` único sin distinguir mayúsculas ni acentos; se ordenan por nombre): catálogo por instancia, lo crean y borran los admins (ejemplos: responsable, apoyo; los nombres los pone cada grupo). `label_role_permissions` (`role_id`, `permission`): qué permisos da el rol **dentro de la etiqueta**. El catálogo de permisos válidos vive en el código (`review-core/src/access/`), no en la base: el admin elige cuáles lleva cada rol, no los inventa.
+3. **Asignaciones.** `label_assignments` (`label_id`, `role_id`, `person_id`; PK de las tres). Una persona puede tener roles distintos en etiquetas distintas, y varias personas pueden compartir un rol. Borrar un rol o una etiqueta suelta sus asignaciones sin borrar nada más (misma regla que las etiquetas en uso). Una etiqueta sin responsable es válida y se muestra con un aviso.
+4. **Dos permisos nuevos, por etiqueta:** `label:edit` (la descripción) y `label:assign` (personas y roles de esa etiqueta). Separados a propósito: quien apoya puede mejorar la descripción sin poder quitarle el puesto a quien responsable. Nombre, borrado, grupos y roles siguen siendo de `labels:admin`.
+5. **Un solo chequeo** (`review-core`, junto a `can()`): `canOnLabel(persona, permiso, etiqueta)` es verdadero si el rol de acceso global de la persona tiene el permiso (el admin lo tiene todo: sigue editando todo de todo) o si algún rol que se le asignó en esa etiqueta lo lleva. Las rutas lo llaman; nadie decide a mano. (Los permisos que los roles de la persona le dan en esa etiqueta los lee el Worker de la base: `labelPermissionsFor`.)
+6. **Página de etiqueta** `/etiquetas/:id`: descripción, personas por rol y tres secciones (documentos, presentaciones, tareas). No necesita API nueva para las listas: ya aceptan `?label=<id>`. Hoy `/etiquetas` redirige a Configuración, así que la ruta de lectura (cualquier persona con sesión) y la de administración (`/configuracion/etiquetas`) quedan separadas.
+
+### Fuera de alcance (a propósito)
+
+- **Permisos de lectura por etiqueta** (`documents:read` o `tasks:*` acotados a una etiqueta). Cambian quién *ve* qué y `scope=team` deja de ser público: es el «Ámbitos por etiqueta» de arriba, con su propio disparador. El modelo lo admite (se agregan permisos al catálogo), pero no se construye.
+- Que un rol de etiqueta cree etiquetas, roles o grupos.
+- Ciclos como objeto (fechas, estado, archivado).
+
+### Pasos
+
+1. Migración `0023_label_roles.sql` (aditiva): `labels.description`, `label_roles`, `label_role_permissions`, `label_assignments`, con índices por `label_id` y por `person_id`.
+2. `review-core` (`label/`): tipos, validadores (nombre del rol, descripción, permisos del catálogo), catálogo `LABEL_PERMISSIONS`, `canOnLabel` y su tabla de reglas; permiso `labels:admin` para el catálogo de roles.
+3. `review-worker` (`label/`): `GET /api/labels/:id` (descripción, asignaciones), `GET /api/label-roles`; admin: `/api/admin/label-roles` (crear, renombrar, permisos, borrar); por etiqueta: `PATCH /api/labels/:id` (descripción, pide `label:edit`) y `PUT /api/labels/:id/assignments` (pide `label:assign`). Todo pasa por `canOnLabel`; la tabla ruta → permiso de `/admin/*` se actualiza y su prueba exige que ninguna ruta quede sin listar.
+4. UTCP: `list_labels` trae la descripción (las asignaciones solo están en `GET /api/labels/:id`); sin herramientas de escritura nuevas: el agente no edita etiquetas ni se le asignan.
+5. Web: página `/etiquetas/:id` (`LabelPage`), enlace desde `LabelTags` y desde el selector, edición de descripción y de personas con `XxxForm` + `XxxFormSheet` y `ItemSelectField` (reglas de `DESIGN.md`), pantalla de roles en Configuración → Etiquetas (admins), aviso «Sin responsable».
+6. README (sección «Etiquetas»), esta hoja y pruebas de cada capa; mutación a propósito de `canOnLabel` (rol global, rol de etiqueta, otra etiqueta, permiso que el rol no lleva, persona sin asignación).
+7. Verificación: `npm run lint`, `typecheck`, `test` y `build`. Despliegue como siempre (ver «Despliegue»): respaldo, migración `0023` antes del código.
+
+### Estado
+
+**Hecho** (pasos 1 a 7, probado):
+
+- [x] Migración `0023_label_roles.sql` (aditiva; `labels.description`, `label_roles`, `label_role_permissions`, `label_assignments`).
+- [x] `review-core`: `LABEL_PERMISSIONS`, tipos (`LabelRole`, `LabelAssignment`, `LabelDetail`), validadores (`review/label-role.utils.ts`), `canOnLabel` (`access/label.permissions.utils.ts`) y `label:edit`/`label:assign` en `PERMISSIONS`; la ruta `/admin/label-roles` en la tabla (`labels:admin`).
+- [x] `review-worker`: `GET /labels/:id`, `PATCH /labels/:id` (descripción), `PUT /labels/:id/assignments`, `GET /label-roles` y `/admin/label-roles`; consultas en `shared/label-role.queries.ts`. 18 pruebas (`test/label-roles.test.ts`); se rompió el código a propósito en 6 puntos (permiso sin filtrar por etiqueta, no excluir revocadas, `assign` con el permiso de `edit`, el admin sin permiso global, asignar un agente, borrar etiqueta sin soltar asignaciones) y falló la prueba correcta en cada uno.
+- [x] Web: ruta `/etiquetas/:id` y `LabelPage` (`web/src/home/LabelPage/`, en `home` para reutilizar sus tarjetas: `DocumentCard` y `DeckCard` se extrajeron de los tabs; las tareas usan `TaskRow`; las secciones vacías no se muestran). **Un solo formulario de etiqueta** (`LabelForm`/`LabelFormSheet`, un solo «Editar» en la página y en el menú de Configuración): muestra Nombre y Grupo con `labels:admin`, Descripción con `label:edit`, Responsables por rol con `label:assign`, y guarda solo lo cambiado en hasta 3 llamadas. Roles de etiqueta en Configuración → Etiquetas; acceso desde Configuración y el detalle de una tarea; `review-ui` (`createLabelsStore`). Mutaciones a propósito en 6 puntos y falla la prueba correcta en cada uno. **Tab «Etiquetas»** al final de la home (`/etiquetas`; ya no redirige a Configuración): `LabelsTab` por grupo con `LabelCard` (grupo, nombre y descripción; sin conteos ni personas, que pedirían ampliar `GET /labels`).
+- [x] Una prueba encontró un fallo real: un recurso de Solid con error lanza al leerlo, y la página de una etiqueta inexistente quedaba en blanco.
+
+**Falta:**
+
+- [x] Migrar y desplegar: `0023` y el código (`dcd9de6`) en Pacto y Juntanza el 2026-12-10, primero Pacto y luego Juntanza, con respaldo antes (`<nodo>/colaboradocs/backups/*-antes-de-0023-*.sql`) y comprobación en verde. Sin pasos de por medio: solo `0023` estaba pendiente.
+- [ ] **Probar la web a mano** en el navegador y el celular: nadie la ha visto (la página, las hojas, el selector de responsables).
+- [ ] Entrada a la página para quien no es admin: solo el detalle de una tarea. Las tarjetas de la home son enlaces, así que `LabelTags` no puede llevar enlaces dentro. Falta decidir dónde (un índice de etiquetas, o un acceso desde el filtro).
+- [x] Capas de la web: `LabelPage` vive en `home/` (decidido 2026-12-10); no hace falta override de Biome.
+- [ ] Las tareas de la página salen de «Equipo» (`scope=team`) y se filtran en el cliente; sin enlace a la tarea (no hay página de tarea).
+- [ ] Confirmación al quitar al último responsable (decisión abierta de abajo): hoy no se pide.
+
+### Decisiones abiertas
+
+- Si quitarse a uno mismo la asignación (o quitar a quien responsable) debe pedir confirmación cuando deja la etiqueta sin responsable. Propuesta: sí, con aviso; no se bloquea.
+- Qué permisos lleva cada rol de ejemplo al crearlo; los pone el admin, no hay roles sembrados.
 
 ## Cuando haya un disparador
 
