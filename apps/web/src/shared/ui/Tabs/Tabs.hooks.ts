@@ -13,6 +13,8 @@ export function useTabIndicator(track: () => unknown) {
     if (!nav || !active) return;
     nav.style.setProperty('--tab-x', `${active.offsetLeft}px`);
     nav.style.setProperty('--tab-w', `${active.offsetWidth}px`);
+    // Con la barra desplazable, el tab activo se deja a la vista.
+    active.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
   }
 
   createEffect(() => {

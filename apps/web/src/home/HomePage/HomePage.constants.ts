@@ -11,4 +11,5 @@ export const TAB_ORDER: Record<HomeTab, number> = {
   documents: 0,
   decks: 1,
   tasks: 2,
+  labels: 3,
 };

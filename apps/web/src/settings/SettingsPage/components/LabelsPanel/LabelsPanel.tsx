@@ -4,6 +4,9 @@ import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Show } from 'solid-js';
+import { describePermissions } from '@/label/label.utils';
+import Link from '@/shared/router/Link';
+import { labelPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import { useLabelsPanel } from './LabelsPanel.hooks';
 import styles from './LabelsPanel.module.css';
@@ -102,7 +105,9 @@ export default function LabelsPanel() {
                 >
                   {(label) => (
                     <li class={styles.row}>
-                      <span class={styles.name}>{label.name}</span>
+                      <Link class={styles.name} href={labelPath(label.id)}>
+                        {label.name}
+                      </Link>
                       <ActionMenu
                         label={`Acciones de la etiqueta «${label.name}»`}
                         size="sm"
@@ -128,6 +133,53 @@ export default function LabelsPanel() {
           )}
         </For>
       </Show>
+      <div class={styles.section}>
+        <div class={styles.heading}>
+          <h2 class={styles.groupName}>Roles de etiqueta</h2>
+          <Button icon={PlusIcon} onClick={panel.createRole}>
+            Nuevo rol
+          </Button>
+        </div>
+        <p class={styles.hint}>
+          Quién cuida cada etiqueta (un eje, un ciclo). El rol dice qué puede
+          hacer esa persona dentro de la etiqueta; cada etiqueta se asigna desde
+          su página.
+        </p>
+        <ul class={styles.list}>
+          <For
+            each={panel.roles()}
+            fallback={<li class={styles.emptyGroup}>Todavía no hay roles.</li>}
+          >
+            {(role) => (
+              <li class={styles.row}>
+                <span class={styles.name}>
+                  {role.name}
+                  <span class={styles.detail}>
+                    {describePermissions(role.permissions)}
+                  </span>
+                </span>
+                <ActionMenu
+                  label={`Acciones del rol «${role.name}»`}
+                  size="sm"
+                  items={[
+                    {
+                      label: 'Editar',
+                      icon: PencilIcon,
+                      onSelect: () => panel.editRole(role),
+                    },
+                    {
+                      label: 'Eliminar',
+                      icon: TrashIcon,
+                      danger: true,
+                      onSelect: () => panel.removeRole(role),
+                    },
+                  ]}
+                />
+              </li>
+            )}
+          </For>
+        </ul>
+      </div>
     </section>
   );
 }

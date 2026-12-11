@@ -4,6 +4,7 @@ import {
   deckPath,
   documentPath,
   editPath,
+  labelPath,
   legacyRedirect,
   navigate,
   pathname,
@@ -28,6 +29,22 @@ describe('resolveRoute', () => {
     });
     expect(resolveRoute('/p/a/b')).toEqual({ kind: 'missing' });
     expect(deckPath('mi charla')).toBe('/p/mi%20charla');
+  });
+
+  it('/etiquetas/<id> abre la página de esa etiqueta; /etiquetas a secas sigue siendo la antigua', () => {
+    expect(resolveRoute('/etiquetas/salud')).toEqual({
+      kind: 'label',
+      id: 'salud',
+    });
+    expect(resolveRoute('/etiquetas/salud/')).toEqual({
+      kind: 'label',
+      id: 'salud',
+    });
+    expect(resolveRoute('/etiquetas/a/b')).toEqual({ kind: 'missing' });
+    expect(resolveRoute('/etiquetas/%E0%A4%A')).toEqual({ kind: 'missing' });
+    expect(labelPath('una etiqueta')).toBe('/etiquetas/una%20etiqueta');
+    expect(legacyRedirect('/etiquetas')).toBeUndefined();
+    expect(legacyRedirect('/etiquetas/salud')).toBeUndefined();
   });
 
   it('/ es la home', () => {
@@ -92,7 +109,8 @@ describe('resolveRoute', () => {
 
   it('las rutas de antes llevan a las nuevas', () => {
     expect(legacyRedirect('/accesos')).toBe('/configuracion/accesos');
-    expect(legacyRedirect('/etiquetas/')).toBe('/configuracion/etiquetas');
+    expect(legacyRedirect('/etiquetas/')).toBeUndefined();
+    expect(resolveRoute('/etiquetas')).toEqual({ kind: 'labels' });
     expect(legacyRedirect('/configuracion')).toBeUndefined();
     expect(legacyRedirect('/accesos/otra')).toBeUndefined();
   });
@@ -178,7 +196,7 @@ describe('las tareas propias y las del equipo', () => {
 });
 
 describe('rutas de antes', () => {
-  it('entrar a /accesos o /etiquetas reemplaza la dirección por la nueva, sin dejar entrada en el historial', async () => {
+  it('entrar a /accesos reemplaza la dirección por la nueva, sin dejar entrada en el historial', async () => {
     const before = window.history.length;
     window.history.replaceState(null, '', '/accesos?x=1');
     vi.resetModules();
@@ -188,9 +206,10 @@ describe('rutas de antes', () => {
     expect(fresh.pathname()).toBe('/configuracion/accesos');
     expect(window.history.length).toBe(before);
 
+    // `/etiquetas` ya es un tab de la home: no se redirige.
     window.history.replaceState(null, '', '/etiquetas');
     vi.resetModules();
     await import('./router');
-    expect(window.location.pathname).toBe('/configuracion/etiquetas');
+    expect(window.location.pathname).toBe('/etiquetas');
   });
 });

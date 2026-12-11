@@ -11,7 +11,10 @@ import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
-import AssigneeSheet from '@/task/components/AssigneeSheet/AssigneeSheet';
+import AssigneeSheet, {
+  assigneeOf,
+  type PersonInfo,
+} from '@/task/components/AssigneeSheet/AssigneeSheet';
 import TaskDetailSheet from '@/task/components/TaskDetailSheet/TaskDetailSheet';
 import TaskFormSheet from '@/task/components/TaskFormSheet/TaskFormSheet';
 
@@ -147,7 +150,12 @@ export function useTaskActions() {
   /** La información de la persona a cargo de la tarea. */
   async function openAssignee(task: Task) {
     if (task.assigneeId === null) return;
-    await overlay.sheet(AssigneeSheet, { task });
+    await overlay.sheet(AssigneeSheet, { person: assigneeOf(task) });
+  }
+
+  /** La tarjeta de una persona (nombre y municipio). */
+  async function openPerson(person: PersonInfo) {
+    await overlay.sheet(AssigneeSheet, { person });
   }
 
   /** El detalle de la tarea; «Editar» desde ahí abre el formulario. */
@@ -171,6 +179,7 @@ export function useTaskActions() {
     edit: (task: Task) => void edit(task),
     open: (task: Task) => void open(task),
     openAssignee: (task: Task) => void openAssignee(task),
+    openPerson: (person: PersonInfo) => void openPerson(person),
     assignMe: (task: Task) => void assignMe(task),
     reassign: (task: Task) => void reassign(task),
     canAssignMe,

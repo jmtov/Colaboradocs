@@ -1,18 +1,11 @@
 import type { DocumentListItem } from '@colaboradocs/review-core';
-import { documentDate, kindLabel } from '@colaboradocs/review-core';
-import CheckIcon from 'lucide-solid/icons/check';
-import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import { For, Show } from 'solid-js';
-import { documentPath, editPath } from '@/shared/router/router';
+import { editPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import { timeAgo } from '../../time.utils';
 import AddCard from '../AddCard/AddCard';
-import Card from '../Card/Card';
 import CardGrid from '../CardGrid/CardGrid';
-import CardStat from '../CardStat/CardStat';
-import DocumentMenu from '../DocumentMenu/DocumentMenu';
+import DocumentCard from '../DocumentCard/DocumentCard';
 import GridMessage from '../GridMessage/GridMessage';
-import PeopleLine from '../PeopleLine/PeopleLine';
 import { useDocumentsTab } from './DocumentsTab.hooks';
 import styles from './DocumentsTab.module.css';
 
@@ -49,61 +42,7 @@ export default function DocumentsTab(props: Props) {
         <CardGrid>
           <For each={tab.visible()}>
             {(document) => (
-              <Card
-                href={documentPath(document.id)}
-                meta={`${kindLabel(document)} · ${documentDate(document)}`}
-                title={document.title}
-                description={document.description}
-                labels={document.labels}
-                menu={
-                  props.isAdmin ? (
-                    <DocumentMenu
-                      id={document.id}
-                      title={document.title}
-                      labels={document.labels}
-                    />
-                  ) : undefined
-                }
-                footer={
-                  <>
-                    <CardStat
-                      icon={MessageSquareIcon}
-                      count={document.openThreads}
-                      label={
-                        document.openThreads === 1
-                          ? '1 hilo abierto'
-                          : `${document.openThreads} hilos abiertos`
-                      }
-                      highlight={document.openThreads > 0}
-                    />
-                    <CardStat
-                      icon={CheckIcon}
-                      count={document.approvals}
-                      label={
-                        document.approvals === 1
-                          ? '1 aprobación'
-                          : `${document.approvals} aprobaciones`
-                      }
-                    />
-                  </>
-                }
-                time={
-                  document.lastActivityAt
-                    ? timeAgo(document.lastActivityAt)
-                    : 'Sin actividad'
-                }
-              >
-                <Show when={document.owner}>
-                  {(people) => (
-                    <PeopleLine label="Responsable" people={people()} />
-                  )}
-                </Show>
-                <Show when={document.attendees}>
-                  {(people) => (
-                    <PeopleLine label="Participantes" people={people()} />
-                  )}
-                </Show>
-              </Card>
+              <DocumentCard document={document} isAdmin={props.isAdmin} />
             )}
           </For>
 

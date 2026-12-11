@@ -98,6 +98,8 @@ export function useApp() {
         return 'decks';
       case 'tasks':
         return 'tasks';
+      case 'labels':
+        return 'labels';
       default:
         return undefined;
     }
@@ -111,6 +113,11 @@ export function useApp() {
   const deckEditId = () => {
     const current = route();
     return current.kind === 'deck-edit' ? current.id : undefined;
+  };
+
+  const labelId = () => {
+    const current = route();
+    return current.kind === 'label' ? current.id : undefined;
   };
 
   const settingsPage = () => {
@@ -129,6 +136,7 @@ export function useApp() {
     editId,
     deckId,
     deckEditId,
+    labelId,
     settingsPage,
     homeTab,
   };

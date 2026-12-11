@@ -104,7 +104,12 @@ describe('LabelFormSheet', () => {
     type('  Comunicaciones ');
     submit().click();
     await wait(300);
-    expect(saved).toEqual({ name: 'Comunicaciones', groupId: null });
+    expect(saved).toEqual({
+      name: 'Comunicaciones',
+      groupId: null,
+      description: '',
+      assignments: {},
+    });
     expect(result).toBe(true);
   });
 

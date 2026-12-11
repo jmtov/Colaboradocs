@@ -1,12 +1,9 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import { For, Show } from 'solid-js';
-import { deckPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import { timeAgo } from '../../time.utils';
 import AddCard from '../AddCard/AddCard';
-import Card from '../Card/Card';
 import CardGrid from '../CardGrid/CardGrid';
-import DeckMenu from '../DeckMenu/DeckMenu';
+import DeckCard from '../DeckCard/DeckCard';
 import GridMessage from '../GridMessage/GridMessage';
 import { useDecksTab } from './DecksTab.hooks';
 import styles from './DecksTab.module.css';
@@ -42,24 +39,10 @@ export default function DecksTab(props: Props) {
       <CardGrid>
         <For each={tab.visible()}>
           {(deck) => (
-            <Card
-              href={deckPath(deck.id)}
-              meta={`${deck.slides} ${deck.slides === 1 ? 'slide' : 'slides'}${
-                props.isAdmin && deck.hasDraft ? ' · borrador sin publicar' : ''
-              }`}
-              title={deck.title}
-              labels={deck.labels}
-              time={timeAgo(deck.updatedAt)}
-              menu={
-                props.isAdmin ? (
-                  <DeckMenu
-                    id={deck.id}
-                    title={deck.title}
-                    labels={deck.labels}
-                    onChange={props.onChange}
-                  />
-                ) : undefined
-              }
+            <DeckCard
+              deck={deck}
+              isAdmin={props.isAdmin}
+              onChange={props.onChange}
             />
           )}
         </For>

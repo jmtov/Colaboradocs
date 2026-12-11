@@ -13,12 +13,12 @@ import {
 } from '@colaboradocs/review-ui';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import { For, Show } from 'solid-js';
-import { documentPath, navigate } from '@/shared/router/router';
+import { documentPath, labelPath, navigate } from '@/shared/router/router';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import RichTextView from '@/shared/ui/RichText/RichTextView';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
-import AssigneeSheet from '../AssigneeSheet/AssigneeSheet';
+import AssigneeSheet, { assigneeOf } from '../AssigneeSheet/AssigneeSheet';
 import { formatDueDate } from '../TaskRow/task.utils';
 import styles from './TaskDetailSheet.module.css';
 
@@ -43,6 +43,7 @@ export default function TaskDetailSheet(props: Props) {
           props.catalog.find((item) => item.id === label.id) ?? {
             ...label,
             groupId: null,
+            description: null,
           },
       ),
       props.groups,
@@ -50,7 +51,13 @@ export default function TaskDetailSheet(props: Props) {
 
   /** Abre la información de la persona (la hoja del detalle queda debajo). */
   async function openAssignee() {
-    await overlay.sheet(AssigneeSheet, { task: props.task });
+    await overlay.sheet(AssigneeSheet, { person: assigneeOf(props.task) });
+  }
+
+  /** Cierra la hoja y lleva a la página de la etiqueta. */
+  function openLabel(id: string) {
+    props.close();
+    navigate(labelPath(id));
   }
 
   /** Cierra la hoja y lleva al documento de la tarea. */
@@ -104,7 +111,18 @@ export default function TaskDetailSheet(props: Props) {
             {(row) => (
               <>
                 <dt>{row.group?.name ?? 'Etiquetas'}</dt>
-                <dd>{row.labels.map((label) => label.name).join(', ')}</dd>
+                <dd>
+                  <For each={row.labels}>
+                    {(label, index) => (
+                      <>
+                        <Show when={index() > 0}>{', '}</Show>
+                        <TextButton resting onClick={() => openLabel(label.id)}>
+                          {label.name}
+                        </TextButton>
+                      </>
+                    )}
+                  </For>
+                </dd>
               </>
             )}
           </For>

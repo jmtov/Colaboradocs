@@ -11,12 +11,13 @@ import {
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
+import LabelsTab from './components/LabelsTab/LabelsTab';
 import { TAB_ORDER } from './HomePage.constants';
 import { useHomePage } from './HomePage.hooks';
 
 type Props = {
   name: string;
-  /** Qué tab se muestra: documentos, presentaciones o tareas. */
+  /** Qué tab se muestra: documentos, presentaciones, tareas o etiquetas. */
   tab: HomeTab;
   documents: DocumentListItem[];
   decks: DeckListItem[];
@@ -55,6 +56,9 @@ export default function HomePage(props: Props) {
             <Match when={shown() === 'tasks'}>
               {/* Mías y Equipo van dentro del tab: la barra se queda al cambiar de vista y solo se desliza la lista. */}
               <TasksTab scope={tasksScopeFromSearch(search())} />
+            </Match>
+            <Match when={shown() === 'labels'}>
+              <LabelsTab />
             </Match>
           </Switch>
         )}

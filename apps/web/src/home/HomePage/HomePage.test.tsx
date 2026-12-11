@@ -178,7 +178,7 @@ describe('HomePage', () => {
       item('ini', { type: 'initiative', owner: 'Ana' }),
     ]);
     await wait();
-    expect(tabLabels(host)).toBe('DocumentosTareas');
+    expect(tabLabels(host)).toBe('DocumentosTareasEtiquetas');
     const cards = [...host.querySelectorAll('a[href^="/d/"]')];
     expect(cards.map((a) => a.getAttribute('href'))).toEqual([
       '/d/ini',
@@ -204,7 +204,7 @@ describe('HomePage', () => {
     expect(follows(tabs, card)).toBe(true);
   });
 
-  it('los tabs son enlaces a /, /presentaciones y /tareas, con el actual marcado y su cuenta', async () => {
+  it('los tabs son enlaces a /, /presentaciones, /tareas y /etiquetas, con el actual marcado y su cuenta', async () => {
     signIn(true);
     const host = mount([item('a'), item('b')], [], 'documents');
     await wait();
@@ -213,9 +213,11 @@ describe('HomePage', () => {
       '/',
       '/presentaciones',
       '/tareas',
+      '/etiquetas',
     ]);
     expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([
       'page',
+      null,
       null,
       null,
     ]);

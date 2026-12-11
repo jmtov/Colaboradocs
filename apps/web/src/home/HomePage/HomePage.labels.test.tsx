@@ -246,3 +246,16 @@ describe('etiquetas en presentaciones', () => {
     ).toBe(true);
   });
 });
+
+describe('tab de etiquetas', () => {
+  it('muestra una tarjeta por etiqueta con su descripción, y cada una abre su página', async () => {
+    const { host } = mount([], [], 'labels', false);
+    await wait(300);
+    expect(hrefs(host, '/etiquetas/')).toEqual([
+      '/etiquetas/finanzas',
+      '/etiquetas/salud',
+    ]);
+    expect(host.textContent).toContain('Salud');
+    expect(host.textContent).toContain('Finanzas');
+  });
+});

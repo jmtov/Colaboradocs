@@ -1,0 +1,8 @@
+.section {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.group {
+  margin: 0;
+}

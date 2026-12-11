@@ -12,10 +12,9 @@ const SETTINGS_PATHS: Record<SettingsPageName, string> = {
 /** Rutas de antes de Configuración: se llevan a la nueva al entrar, para no romper enlaces guardados. */
 const LEGACY_PATHS: Record<string, string> = {
   '/accesos': SETTINGS_PATHS.access,
-  '/etiquetas': SETTINGS_PATHS.labels,
 };
 
-/** A dónde lleva una ruta de antes (`/accesos`, `/etiquetas`); `undefined` si no es una de ellas. */
+/** A dónde lleva una ruta de antes (`/accesos`); `undefined` si no es una de ellas. */
 export function legacyRedirect(pathname: string): string | undefined {
   return LEGACY_PATHS[pathname.replace(/\/+$/, '') || '/'];
 }
@@ -36,8 +35,11 @@ export function tasksScopeFromSearch(search: string): 'mine' | 'team' {
 /** La lista de presentaciones: un tab de la home, junto a los documentos (`/`) y las tareas. */
 export const DECKS_PATH = '/presentaciones';
 
+/** Las etiquetas: el último tab de la home (la gestión está en Configuración). */
+export const LABELS_PATH = '/etiquetas';
+
 /** Los tabs de la home. */
-export type HomeTab = 'documents' | 'decks' | 'tasks';
+export type HomeTab = 'documents' | 'decks' | 'tasks' | 'labels';
 
 export type Route =
   | { kind: 'home' }
@@ -47,18 +49,29 @@ export type Route =
   | { kind: 'deck'; id: string }
   | { kind: 'deck-edit'; id: string }
   | { kind: 'tasks' }
+  | { kind: 'labels' }
+  | { kind: 'label'; id: string }
   | { kind: 'settings'; page: SettingsPageName }
   | { kind: 'missing' };
 
-/** `/` es la home (los documentos), `/presentaciones` y `/tareas` sus otros dos tabs, `/d/<id>` un documento, `/d/<id>/editar` su editor, `/p/<id>` una presentación y `/p/<id>/editar` su editor y y `/configuracion` (con `/accesos` y `/etiquetas` debajo) la configuración. Lo demás no existe. */
+/** `/` es la home (los documentos), `/presentaciones` y `/tareas` sus otros dos tabs, `/d/<id>` un documento, `/d/<id>/editar` su editor, `/p/<id>` una presentación y `/p/<id>/editar` su editor y y `/configuracion` (con `/accesos` y `/etiquetas` debajo) la configuración, y `/etiquetas/<id>` la página de una etiqueta. Lo demás no existe. */
 export function resolveRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return { kind: 'home' };
   if (path === TASKS_PATH) return { kind: 'tasks' };
   if (path === DECKS_PATH) return { kind: 'decks' };
+  if (path === LABELS_PATH) return { kind: 'labels' };
   for (const [page, settingsPath] of Object.entries(SETTINGS_PATHS)) {
     if (path === settingsPath) {
       return { kind: 'settings', page: page as SettingsPageName };
+    }
+  }
+  const label = /^\/etiquetas\/([^/]+)$/.exec(path);
+  if (label) {
+    try {
+      return { kind: 'label', id: decodeURIComponent(label[1] ?? '') };
+    } catch {
+      return { kind: 'missing' };
     }
   }
   const deck = /^\/p\/([^/]+)(\/editar)?$/.exec(path);
@@ -97,6 +110,11 @@ export function settingsPath(page: SettingsPageName): string {
 
 export function documentPath(id: string): string {
   return `/d/${encodeURIComponent(id)}`;
+}
+
+/** La página de una etiqueta: su descripción, quién la cuida y lo que lleva. */
+export function labelPath(id: string): string {
+  return `/etiquetas/${encodeURIComponent(id)}`;
 }
 
 /** Una presentación. */

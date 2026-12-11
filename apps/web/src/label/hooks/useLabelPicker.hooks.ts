@@ -1,3 +1,4 @@
+import type { CatalogLabel } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import type {
@@ -6,8 +7,6 @@ import type {
 } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { labelGroups, labelItems } from '../label.utils';
 import { useLabelActions } from './useLabelActions.hooks';
-
-type CatalogLabel = { id: string; name: string; groupId: string | null };
 
 /** Lo que la hoja de selección ofrece a quien administra etiquetas. */
 type SheetActions = {

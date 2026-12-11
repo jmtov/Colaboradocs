@@ -9,6 +9,8 @@ type Props = {
   type?: DocumentKind;
   eyebrow?: string;
   lead?: string;
+  /** Menos aire arriba y abajo: para páginas que no son un documento. */
+  compact?: boolean;
 };
 
 export default function Hero(props: Props) {
@@ -19,7 +21,7 @@ export default function Hero(props: Props) {
       : undefined;
 
   return (
-    <section class={styles.hero}>
+    <section class={styles.hero} data-compact={props.compact ? '' : undefined}>
       <div class={styles.main}>
         <span class={styles.eyebrow}>
           <Show when={kind()}>{kind()} · </Show>

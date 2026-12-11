@@ -234,11 +234,12 @@ describe('Configuración: etiquetas', () => {
     );
     const host = mount(admin);
     await wait(200);
-    expect([...host.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'Áreas',
-      'Vacío',
-      'Sin grupo',
-    ]);
+    // Los roles de etiqueta tienen su propia sección debajo; aquí solo cuentan los grupos.
+    expect(
+      [...host.querySelectorAll('h2')]
+        .map((h) => h.textContent)
+        .filter((text) => text !== 'Roles de etiqueta'),
+    ).toEqual(['Áreas', 'Vacío', 'Sin grupo']);
     expect(host.textContent).toContain('Este grupo no tiene etiquetas');
 
     buttons('Nuevo grupo', host)[0]?.click();
@@ -325,7 +326,7 @@ describe('Configuración: etiquetas', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
     const shown = () =>
-      [...host.querySelectorAll('li span')].map((item) => item.textContent);
+      [...host.querySelectorAll('li a')].map((item) => item.textContent);
     type('tecnologia');
     await wait(50);
     expect(shown()).toEqual(['Tecnología']);

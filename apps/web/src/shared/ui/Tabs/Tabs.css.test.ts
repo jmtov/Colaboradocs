@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(new URL('./Tabs.module.css', import.meta.url), 'utf8');
 
 describe('Tabs.module.css', () => {
-  it('los tabs no hacen scroll: ni overflow en la barra ni en cada tab', () => {
-    // `overflow-x: auto` más el margen negativo del tab activo mostraba una barra de scroll vertical.
-    expect(css).not.toMatch(/overflow/);
+  it('la barra se desplaza solo de lado: sin scroll vertical y sin barra visible', () => {
+    // Antes, `overflow-x: auto` con un indicador de `bottom: -1px` mostraba una barra de scroll vertical.
+    expect(css).toMatch(/\.tabs \{[^}]*overflow:\s*auto hidden/);
+    expect(css).toMatch(/\.tabs \{[^}]*scrollbar-width:\s*none/);
+    expect(css).not.toMatch(/bottom:\s*-1px;\s*left/);
   });
 });
 

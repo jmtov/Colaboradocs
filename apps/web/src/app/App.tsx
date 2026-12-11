@@ -8,6 +8,7 @@ import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentS
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
 import HomeSkeleton from '@/home/HomePage/components/HomeSkeleton/HomeSkeleton';
 import HomePage from '@/home/HomePage/HomePage';
+import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import Link from '@/shared/router/Link';
 import type { HomeTab } from '@/shared/router/router';
@@ -112,6 +113,9 @@ export default function App() {
             <Match when={app.settingsPage()}>
               {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
               {(page) => <SettingsPage name={app.name()} page={page()} />}
+            </Match>
+            <Match when={app.labelId()} keyed>
+              {(id) => <LabelPage id={id} name={app.name()} />}
             </Match>
             <Match when={app.editId()} keyed>
               {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}

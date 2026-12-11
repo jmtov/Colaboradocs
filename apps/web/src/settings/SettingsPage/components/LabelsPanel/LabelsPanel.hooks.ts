@@ -1,6 +1,7 @@
 import {
   type CatalogLabel,
   type LabelGroup,
+  type LabelRole,
   matchesSearch,
 } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
@@ -68,5 +69,9 @@ export function useLabelsPanel() {
     createGroup: () => void actions.createGroup(),
     renameGroup: (group: LabelGroup) => void actions.renameGroup(group.id),
     removeGroup: (group: LabelGroup) => void actions.removeGroup(group.id),
+    roles: () => review.labels.roles(),
+    createRole: () => void actions.createRole(),
+    editRole: (role: LabelRole) => void actions.editRole(role.id),
+    removeRole: (role: LabelRole) => void actions.removeRole(role.id),
   };
 }

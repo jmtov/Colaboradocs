@@ -1,5 +1,7 @@
+import type { LucideIcon } from 'lucide-solid';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import { createSignal, type JSX, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import styles from './CollapsibleSection.module.css';
 
 type Props = {
@@ -8,6 +10,10 @@ type Props = {
   title: string;
   /** Lo que se ve junto al título mientras está plegada: «(2)», «(7 secciones)». */
   note?: string;
+  /** La nota se ve también con la sección abierta (la cantidad, por ejemplo). */
+  noteAlways?: boolean;
+  /** Un icono antes del título. */
+  icon?: LucideIcon;
   children: JSX.Element;
   /** Si arranca abierta. Por defecto sí. */
   defaultOpen?: boolean;
@@ -29,8 +35,11 @@ export default function CollapsibleSection(props: Props) {
           aria-expanded={open()}
           onClick={() => setOpen(!open())}
         >
+          <Show when={props.icon}>
+            {(Icon) => <Dynamic component={Icon()} class={styles.icon} />}
+          </Show>
           <span class={styles.title}>{props.title}</span>
-          <Show when={!open() && props.note}>
+          <Show when={(props.noteAlways || !open()) && props.note}>
             <span class={styles.note}>{props.note}</span>
           </Show>
           <ChevronDownIcon
@@ -38,7 +47,9 @@ export default function CollapsibleSection(props: Props) {
           />
         </button>
       </h2>
-      <Show when={open()}>{props.children}</Show>
+      <Show when={open()}>
+        <div class={styles.body}>{props.children}</div>
+      </Show>
     </section>
   );
 }

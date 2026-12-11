@@ -15,7 +15,15 @@
   gap: var(--space-1);
   max-width: var(--page-max);
   padding-inline: var(--gutter);
-  margin: 0 auto;
+  margin: 0 auto -1px;
+  /* Si no caben, la barra se desplaza de lado (sin barra visible). Baja 1px sobre la línea para que la caja siga tapándola. */
+  padding-bottom: 1px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
@@ -51,7 +59,7 @@
 .indicator {
   position: absolute;
   top: 0;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
   width: var(--tab-w, 0);
   background: var(--bg);
@@ -91,7 +99,7 @@
   color: var(--muted);
 }
 
-/* En el celular, menos aire entre tabs para que quepan los tres sin scroll (los de ancho mínimo siguen con su mínimo). */
+/* En el celular, menos aire entre tabs para que quepan sin scroll si se puede (los de ancho mínimo siguen con su mínimo). */
 @media (width <= 480px) {
   .tabs {
     gap: 0;

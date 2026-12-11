@@ -6,7 +6,7 @@ type Props = {
   name: string;
   /** La imagen (una dirección `blob:`); sin ella, las iniciales. */
   src?: string | null;
-  size?: 'xs' | 'sm' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 };
 
 /** La imagen de perfil de una persona, cuadrada como todo lo demás; sin imagen, sus iniciales. */

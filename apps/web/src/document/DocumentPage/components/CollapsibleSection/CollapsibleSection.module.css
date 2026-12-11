@@ -1,5 +1,5 @@
 .heading {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
@@ -57,4 +57,15 @@
     grid-column: 1 / -1;
     font-size: var(--font-size-sm);
   }
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  color: var(--muted);
+}
+
+/* El aire bajo el título es del contenido: plegada, la sección no deja un hueco de más. */
+.body {
+  padding-top: var(--space-4);
 }

@@ -2,6 +2,7 @@ import {
   type CatalogLabel,
   can,
   type LabelGroup,
+  type LabelRole,
 } from '@colaboradocs/review-core';
 import {
   ConfirmSheet,
@@ -9,10 +10,20 @@ import {
   useReview,
   useSnackbar,
 } from '@colaboradocs/review-ui';
+import { usePersonAvatar } from '@/person/person.hooks';
+import { personItems } from '@/person/person.utils';
 import type { SaveOutcome } from '@/shared/form/form.types';
 import LabelFormSheet from '../components/LabelFormSheet/LabelFormSheet';
 import LabelGroupFormSheet from '../components/LabelGroupFormSheet/LabelGroupFormSheet';
-import type { LabelFormValue } from '../label.utils';
+import LabelRoleFormSheet from '../components/LabelRoleFormSheet/LabelRoleFormSheet';
+import {
+  assignmentsByRole,
+  assignmentsToList,
+  type LabelFormFields,
+  type LabelFormValue,
+  type LabelRoleFormValue,
+  sameAssignments,
+} from '../label.utils';
 
 /**
  * Lo que un admin hace con etiquetas y grupos (crear, editar, borrar), igual venga de la pantalla de etiquetas, de una
@@ -23,10 +34,12 @@ export function useLabelActions() {
   const review = useReview();
   const snackbar = useSnackbar();
   const overlay = useOverlay();
+  const avatarOf = usePersonAvatar();
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
   const labels = () => review.labels.labels();
   const groups = () => review.labels.groups();
+  const roles = () => review.labels.roles();
 
   /** Un fallo al borrar no tiene formulario donde mostrarse: va al aviso de arriba. */
   async function settle(outcome: Promise<SaveOutcome>): Promise<boolean> {
@@ -60,21 +73,75 @@ export function useLabelActions() {
       return saved ? created : undefined;
     },
 
+    /**
+     * El formulario de la etiqueta, el mismo para quien administra y para quien la cuida: cada quien ve solo lo que
+     * puede cambiar (nombre y grupo con `labels:admin`; descripción con `label:edit`; responsables con `label:assign`
+     * en esa etiqueta). Lo guarda por partes y se detiene en la primera que falla.
+     */
     async editLabel(id: string): Promise<CatalogLabel | undefined> {
       const label = labels().find((item) => item.id === id);
       if (!label) return undefined;
+      const reviewer = me();
+      const canManage = reviewer !== undefined && can(reviewer, 'labels:admin');
+      // Sin el detalle (el servidor no lo da) queda lo que siempre hubo: nombre y grupo, si se administra.
+      const detail = await review.labels.fetchDetail(id).catch(() => undefined);
+      const fields: LabelFormFields = {
+        name: canManage,
+        description: detail?.canEdit === true,
+        assignments: detail?.canAssign === true && roles().length > 0,
+      };
+      if (!fields.name && !fields.description && !fields.assignments) {
+        snackbar.error('No tienes permiso para cambiar esta etiqueta.');
+        return undefined;
+      }
+      if (fields.assignments) await review.tasks.loadPeople();
+      const current = assignmentsByRole(detail?.assignments ?? []);
+      const description = detail?.description ?? label.description ?? '';
       const saved = await overlay.sheet(LabelFormSheet, {
-        label,
+        label: { ...label, description: description || null },
+        fields,
+        roles: roles(),
+        people: fields.assignments
+          ? personItems(
+              review.tasks.people(),
+              me()?.id ?? '',
+              undefined,
+              avatarOf,
+            )
+          : [],
+        assignments: current,
         onSave: async (value: LabelFormValue): Promise<SaveOutcome> => {
-          // Solo lo que cambió: renombrar no toca el grupo ni al revés.
+          // Solo lo que cambió: renombrar no toca el grupo ni la descripción, y al revés.
           const change = {
-            ...(value.name !== label.name ? { name: value.name } : {}),
-            ...(value.groupId !== label.groupId
+            ...(fields.name && value.name !== label.name
+              ? { name: value.name }
+              : {}),
+            ...(fields.name && value.groupId !== label.groupId
               ? { groupId: value.groupId }
               : {}),
           };
-          if (Object.keys(change).length === 0) return { ok: true };
-          return review.labels.update(id, change);
+          if (Object.keys(change).length > 0) {
+            const outcome = await review.labels.update(id, change);
+            if (!outcome.ok) return outcome;
+          }
+          const text = value.description.trim();
+          if (fields.description && text !== description.trim()) {
+            const outcome = await review.labels.saveDescription(
+              id,
+              text || null,
+            );
+            if (!outcome.ok) return outcome;
+          }
+          if (
+            fields.assignments &&
+            !sameAssignments(value.assignments, current)
+          ) {
+            return review.labels.saveAssignments(
+              id,
+              assignmentsToList(value.assignments),
+            );
+          }
+          return { ok: true };
         },
       });
       return saved ? labels().find((item) => item.id === id) : undefined;
@@ -133,6 +200,59 @@ export function useLabelActions() {
       });
       if (confirmed !== true) return false;
       return settle(review.labels.removeGroup(id));
+    },
+
+    async createRole(): Promise<LabelRole | undefined> {
+      let created: LabelRole | undefined;
+      const saved = await overlay.sheet(LabelRoleFormSheet, {
+        onSave: async (value: LabelRoleFormValue) => {
+          const known = new Set(roles().map((role) => role.id));
+          const outcome = await review.labels.createRole(
+            value.name,
+            value.permissions,
+          );
+          if (outcome.ok) created = roles().find((role) => !known.has(role.id));
+          return outcome;
+        },
+      });
+      return saved ? created : undefined;
+    },
+
+    async editRole(id: string): Promise<LabelRole | undefined> {
+      const role = roles().find((item) => item.id === id);
+      if (!role) return undefined;
+      const saved = await overlay.sheet(LabelRoleFormSheet, {
+        role,
+        onSave: async (value: LabelRoleFormValue): Promise<SaveOutcome> => {
+          // Solo lo que cambió: renombrar no toca los permisos ni al revés.
+          const samePermissions =
+            value.permissions.length === role.permissions.length &&
+            value.permissions.every((permission) =>
+              role.permissions.includes(permission),
+            );
+          const change = {
+            ...(value.name !== role.name ? { name: value.name } : {}),
+            ...(samePermissions ? {} : { permissions: value.permissions }),
+          };
+          if (Object.keys(change).length === 0) return { ok: true };
+          return review.labels.updateRole(id, change);
+        },
+      });
+      return saved ? roles().find((item) => item.id === id) : undefined;
+    },
+
+    async removeRole(id: string): Promise<boolean> {
+      const role = roles().find((item) => item.id === id);
+      if (!role) return false;
+      const confirmed = await overlay.sheet(ConfirmSheet, {
+        title: `Eliminar el rol «${role.name}»`,
+        message:
+          'Se quita de todas las etiquetas donde lo tenían: las personas y las etiquetas siguen, sin ese rol.',
+        confirmLabel: 'Eliminar',
+        danger: true,
+      });
+      if (confirmed !== true) return false;
+      return settle(review.labels.removeRole(id));
     },
   };
 }

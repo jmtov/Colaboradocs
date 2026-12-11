@@ -129,17 +129,23 @@ export function useDocumentPage(content: () => DocumentContent) {
 
   /** Las personas de un campo («Ana, Luis»), con su municipio si están registradas. */
   function peopleOf(field: string | undefined): PersonCard[] {
-    const registered = Object.values(review.snapshot()?.reviewers ?? {});
+    const registered = Object.entries(review.snapshot()?.reviewers ?? {});
     return (field ?? '')
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean)
-      .map((name) => ({
-        name,
-        municipality:
-          registered.find((person) => person.name === name)?.municipality ??
-          null,
-      }));
+      .map((name) => {
+        const found = registered.find(([, item]) => item.name === name);
+        const id = found?.[0] ?? null;
+        const person = found?.[1];
+        return {
+          name,
+          municipality: person?.municipality ?? null,
+          avatar: person
+            ? review.peopleAvatars.urlFor(id, person.avatarAt ?? null)
+            : null,
+        };
+      });
   }
 
   function openContents() {

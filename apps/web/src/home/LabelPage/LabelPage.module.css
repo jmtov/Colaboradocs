@@ -1,0 +1,66 @@
+.page {
+  padding-bottom: var(--space-7);
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-5);
+  max-width: var(--page-max);
+  padding-inline: var(--gutter);
+  margin: 0 auto;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.warning {
+  padding: var(--space-3) var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  border: var(--border-w) dashed var(--line);
+}
+
+.denied {
+  padding-block: var(--space-6);
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Cada bloque (responsables, documentos…) empieza con un separador. */
+
+.hero {
+  position: relative;
+}
+
+/* «Editar» va arriba a la derecha, a la altura del título. */
+.edit {
+  position: absolute;
+  top: var(--space-6);
+  right: 0;
+}
+
+.people {
+  padding-bottom: var(--space-5);
+}
+
+.peopleSection {
+  margin: 0;
+}
+
+/* Cada sección empieza con un separador de lado a lado. */
+.band {
+  padding-block: var(--space-5);
+  border-top: var(--border-w) solid var(--line);
+}
+
+@media (width <= 1000px) {
+  .edit {
+    top: var(--space-6);
+  }
+}

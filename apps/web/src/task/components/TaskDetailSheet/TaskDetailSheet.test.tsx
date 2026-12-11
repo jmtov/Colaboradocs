@@ -40,7 +40,7 @@ const CATALOG = [
   { id: 'b', name: 'Prensa', groupId: 'g1' },
   { id: 'c', name: 'Urgente', groupId: null },
   { id: 'd', name: 'Mapa', groupId: 'g2' },
-];
+].map((label) => ({ ...label, description: null }));
 const GROUPS = [
   { id: 'g1', name: 'Comunicaciones' },
   { id: 'g2', name: 'Territorio' },

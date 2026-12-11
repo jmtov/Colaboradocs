@@ -15,14 +15,14 @@ type Props = {
   /** El pie, a la izquierda (contadores). */
   footer?: JSX.Element;
   /** El pie, a la derecha («justo ahora»). */
-  time: string;
+  time?: string;
   /** El menú de la esquina (solo admins): va fuera del enlace. */
   menu?: JSX.Element;
   /** Entre el título y el pie (personas…). */
   children?: JSX.Element;
 };
 
-/** Una tarjeta de la home: un documento o una presentación. */
+/** Una tarjeta de la home: un documento, una presentación o una etiqueta. */
 export default function Card(props: Props) {
   return (
     <li class={styles.item}>
@@ -42,10 +42,14 @@ export default function Card(props: Props) {
           </span>
         </Show>
         {props.children}
-        <span class={styles.footer}>
-          {props.footer}
-          <span class={styles.time}>{props.time}</span>
-        </span>
+        <Show when={props.footer || props.time}>
+          <span class={styles.footer}>
+            {props.footer}
+            <Show when={props.time}>
+              <span class={styles.time}>{props.time}</span>
+            </Show>
+          </span>
+        </Show>
       </Link>
       <Show when={props.menu}>
         <div class={styles.menu}>{props.menu}</div>
