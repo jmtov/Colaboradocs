@@ -12,10 +12,10 @@ describe('CollapsibleSection en el celular', () => {
     expect(css).toMatch(/\.toggle \{[^}]*text-align:\s*left/);
   });
 
-  it('el contador baja a la segunda fila, bajo el título, y el chevron queda en la primera', () => {
-    const mobile =
-      /@media \(width <= 640px\) \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? '';
-    expect(mobile).toMatch(/\.toggle \{[^}]*display:\s*inline-grid/);
-    expect(mobile).toMatch(/\.note \{[^}]*grid-row:\s*2/);
+  it('icono, título, contador y chevron van en una sola fila: sin grid ni media query que baje el contador', () => {
+    expect(css).not.toMatch(/inline-grid|grid-row|@media/);
+    expect(css).toMatch(/\.toggle \{[^}]*display:\s*inline-flex/);
+    // el contador no parte línea ni se encoge
+    expect(css).toMatch(/\.note \{[^}]*white-space:\s*nowrap/);
   });
 });
