@@ -1,4 +1,4 @@
-import type { ServiceWorkerOptions } from '@enrique/offline-kit/build';
+import type { offlineKit } from '@enrique/offline-kit/vite';
 
 /**
  * Cómo se guarda la página para abrirla sin red (service worker de `offline-kit`).
@@ -7,7 +7,7 @@ import type { ServiceWorkerOptions } from '@enrique/offline-kit/build';
  * - `exclude`: `/documentos/` se sirve sin PIN y es de cada nodo; no se descarga por adelantado.
  *   Las rutas se comparan **sin** barra inicial (relativas a la carpeta del build).
  */
-export const OFFLINE_OPTIONS: Omit<ServiceWorkerOptions, 'root'> = {
+export const OFFLINE_OPTIONS: Parameters<typeof offlineKit>[0] = {
   prefix: 'colaboradocs',
   navigation: 'spa',
   hashed: ['/assets/'],
