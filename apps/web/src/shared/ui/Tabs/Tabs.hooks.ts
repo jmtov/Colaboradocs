@@ -13,8 +13,15 @@ export function useTabIndicator(track: () => unknown) {
     if (!nav || !active) return;
     nav.style.setProperty('--tab-x', `${active.offsetLeft}px`);
     nav.style.setProperty('--tab-w', `${active.offsetWidth}px`);
-    // Con la barra desplazable, el tab activo se deja a la vista.
-    active.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+    // Con la barra desplazable, el tab activo se deja a la vista: solo se mueve la barra, de lado.
+    // `scrollIntoView` movería también el scroll vertical de la página: en iOS Safari, al colapsarse
+    // la barra del navegador se dispara `resize` y la página saltaba de vuelta a los tabs.
+    const left = active.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < nav.scrollLeft) nav.scrollLeft = left;
+    else if (right > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollLeft = right - nav.clientWidth;
+    }
   }
 
   createEffect(() => {
