@@ -268,4 +268,4 @@ Falta:
 - [x] README (línea del manual UTCP): `import_markdown` añadido.
 - [x] Permiso de la ruta nueva añadido a `ADMIN_ROUTES` (`review-core/permissions.utils.ts`, `documents:draft`); bundle del Worker (`wrangler --dry-run`) sin `mammoth`.
 - [x] `npm install`, biome, tsc y vitest (`review-core`, `review-worker`, `doc-import`) verdes (2026-12-11).
-- [x] Commiteado. [ ] Pushear; **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).
+- [x] Commiteado y pusheado (4085f71); **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).
