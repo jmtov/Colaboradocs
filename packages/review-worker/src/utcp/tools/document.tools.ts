@@ -86,6 +86,46 @@ export function documentTools(api: string): ToolEntry[] {
       },
     ),
     tool(
+      'import_markdown',
+      'documents:draft',
+      'Convierte un Markdown en documento y lo guarda como borrador (no lo publica: ver publish_document). `# Título` (o `title:` del frontmatter) da el título; cada `## ` abre una sección, `### ` un grupo; lo que va antes del primer `## ` queda en una sección «Introducción». Las imágenes se suben antes con upload_image y se referencian con `![alt](/api/images/<id>)` o `<img src="/api/images/<id>" alt="…">`; cualquier otra imagen se descarta. Sin `documentId`, el id sale del título. Devuelve la `revision` del borrador, el `documentId` y `warnings` (lo que no se conservó). Falla con 409 si el borrador cambió desde la `expectedRevision` que se pasa (0 si no hay borrador) y con 400 si el resultado no es un documento válido.',
+      ['documentos', 'borradores'],
+      {
+        inputs: inputs(
+          {
+            import: {
+              type: 'object',
+              properties: {
+                markdown: {
+                  type: 'string',
+                  description: 'El documento en Markdown.',
+                },
+                documentId: {
+                  type: 'string',
+                  description:
+                    'Id del documento (letras minúsculas, números y guiones). Si falta, sale del título.',
+                },
+                expectedRevision: {
+                  type: 'integer',
+                  description:
+                    'La `revision` del borrador actual; 0 (por defecto) si no hay.',
+                },
+              },
+              required: ['markdown'],
+            },
+          },
+          ['import'],
+        ),
+        outputs: OBJECT,
+      },
+      {
+        url: `${api}/admin/documents/import-markdown`,
+        http_method: 'POST',
+        content_type: 'application/json',
+        body_field: 'import',
+      },
+    ),
+    tool(
       'upload_image',
       'documents:draft',
       'Sube una imagen para un documento y devuelve su `src` (`/api/images/<id>`), que va en el HTML de una sección como `<img src="…" alt="descripción">`. Dos formas, exactamente una: `text` = un SVG como texto (máx. 200 KB; autónomo: colores fijos, sin scripts, sin `foreignObject`, sin eventos `on*`, sin referencias a recursos externos ni `data:`) o `base64` = una imagen PNG, JPEG, WebP o SVG en base64 (máx. 1 MB; 200 KB si es SVG). Se comprueba por sus bytes; lo que no sea una imagen válida se rechaza. Una imagen subida queda disponible para cualquier documento.',

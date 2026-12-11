@@ -1,3 +1,4 @@
+import { markdownToDocument } from '@colaboradocs/doc-import/markdown';
 import {
   canPublishAsAuthor,
   canStartDraft,
@@ -7,7 +8,7 @@ import {
   validateEditorsInput,
   validateLabelIdsInput,
 } from '@colaboradocs/review-core';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import {
   archiveDocument,
   documentExists,
@@ -69,8 +70,85 @@ async function editsExisting(
   return isLimitedAuthor(reviewer) && (await canEditDocument(db, reviewer, id));
 }
 
+/** `Guía de 2026` -> `guia-de-2026`: el id cuando no se da. */
+function idFromTitle(title: string): string {
+  const id = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+    .replace(/-+$/g, '');
+  return id || 'documento';
+}
+
 function isRevision(value: unknown, min: number): value is number {
   return Number.isInteger(value) && (value as number) >= min;
+}
+
+/** Guarda el borrador de `routeId` con un cuerpo `{ content, expectedRevision, labelIds? }` ya leído. */
+async function putDraft(
+  c: Context<AppEnv>,
+  routeId: string,
+  body: Record<string, unknown>,
+) {
+  if (!isRevision(body.expectedRevision, 0)) {
+    return errorResponse(c, 'invalid_request', [
+      '«expectedRevision» tiene que ser un entero desde 0.',
+    ]);
+  }
+  const result = validateDocument(body.content);
+  if (!result.ok) return errorResponse(c, 'invalid_request', result.errors);
+  if (result.value.id !== routeId) {
+    return errorResponse(c, 'invalid_request', [
+      'El id del documento no coincide con el de la ruta.',
+    ]);
+  }
+  const reviewer = c.get('reviewer');
+  let labelIds: string[] | undefined;
+  if ('labelIds' in body) {
+    const checked = validateLabelIdsInput(body);
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    labelIds = checked.value.labelIds;
+    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    if ((await forbiddenDraftLabels(c.env.DB, reviewer, labelIds)).length) {
+      return errorResponse(c, 'forbidden');
+    }
+  }
+  if (body.expectedRevision === 0) {
+    // Empezar un borrador: quien crea no puede usar el id de un documento que ya existe.
+    if (
+      !canStartDraft(
+        reviewer,
+        await documentExists(c.env.DB, result.value.id),
+        await editsExisting(c.env.DB, reviewer, result.value.id),
+      )
+    ) {
+      return errorResponse(c, 'forbidden');
+    }
+  } else if (
+    !canTouchDraft(
+      reviewer,
+      await findDraftOwnerId(c.env.DB, result.value.id),
+      await editsExisting(c.env.DB, reviewer, result.value.id),
+    )
+  ) {
+    return errorResponse(c, 'forbidden');
+  }
+  const saved = await saveDraft(
+    c.env.DB,
+    result.value,
+    body.expectedRevision,
+    reviewer.id,
+    new Date().toISOString(),
+    labelIds,
+  );
+  return saved ? c.json(saved) : errorResponse(c, 'conflict');
 }
 
 /** Reemplazar, archivar, guardar borrador y publicar (el guard de `/admin/*` está en `index.ts`). */
@@ -161,63 +239,35 @@ export const documentAdminRoute = new Hono<AppEnv>()
     const body = await readJsonObject(c);
     if (!body)
       return errorResponse(c, 'invalid_request', ['El cuerpo no es JSON.']);
-    if (!isRevision(body.expectedRevision, 0)) {
+    return putDraft(c, c.req.param('id'), body);
+  })
+
+  .post('/admin/documents/import-markdown', async (c) => {
+    const body = await readJsonObject(c);
+    if (!body)
+      return errorResponse(c, 'invalid_request', ['El cuerpo no es JSON.']);
+    if (typeof body.markdown !== 'string' || body.markdown.trim() === '') {
       return errorResponse(c, 'invalid_request', [
-        '«expectedRevision» tiene que ser un entero desde 0.',
+        '«markdown» tiene que ser el texto del documento.',
       ]);
     }
-    const result = validateDocument(body.content);
-    if (!result.ok) return errorResponse(c, 'invalid_request', result.errors);
-    if (result.value.id !== c.req.param('id')) {
+    const given = body.documentId;
+    if (given !== undefined && typeof given !== 'string') {
       return errorResponse(c, 'invalid_request', [
-        'El id del documento no coincide con el de la ruta.',
+        '«documentId» tiene que ser texto.',
       ]);
     }
-    const reviewer = c.get('reviewer');
-    let labelIds: string[] | undefined;
-    if ('labelIds' in body) {
-      const checked = validateLabelIdsInput(body);
-      if (!checked.ok)
-        return errorResponse(c, 'invalid_request', checked.errors);
-      labelIds = checked.value.labelIds;
-      if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
-        return errorResponse(c, 'invalid_request', [
-          'Alguna etiqueta no existe.',
-        ]);
-      }
-      if ((await forbiddenDraftLabels(c.env.DB, reviewer, labelIds)).length) {
-        return errorResponse(c, 'forbidden');
-      }
-    }
-    if (body.expectedRevision === 0) {
-      // Empezar un borrador: quien crea no puede usar el id de un documento que ya existe.
-      if (
-        !canStartDraft(
-          reviewer,
-          await documentExists(c.env.DB, result.value.id),
-          await editsExisting(c.env.DB, reviewer, result.value.id),
-        )
-      ) {
-        return errorResponse(c, 'forbidden');
-      }
-    } else if (
-      !canTouchDraft(
-        reviewer,
-        await findDraftOwnerId(c.env.DB, result.value.id),
-        await editsExisting(c.env.DB, reviewer, result.value.id),
-      )
-    ) {
-      return errorResponse(c, 'forbidden');
-    }
-    const saved = await saveDraft(
-      c.env.DB,
-      result.value,
-      body.expectedRevision,
-      reviewer.id,
-      new Date().toISOString(),
-      labelIds,
-    );
-    return saved ? c.json(saved) : errorResponse(c, 'conflict');
+    const revision = body.expectedRevision ?? 0;
+    const { warnings, ...converted } = markdownToDocument(body.markdown, {
+      id: given || 'documento',
+    });
+    const id = given || idFromTitle(converted.title);
+    const saved = await putDraft(c, id, {
+      content: { ...converted, id },
+      expectedRevision: revision,
+    });
+    if (!saved.ok) return saved;
+    return c.json({ ...(await saved.json()), documentId: id, warnings });
   })
 
   .delete('/admin/documents/:id/draft', async (c) => {

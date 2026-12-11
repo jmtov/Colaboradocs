@@ -363,6 +363,56 @@ describe('manual UTCP: un agente que lo sigue', () => {
     );
     expect(published.status).toBe(201);
 
+    // Un Markdown se convierte en el servidor y queda como borrador.
+    const imported = await call(
+      find(m, 'import_markdown'),
+      {
+        import: {
+          markdown:
+            '# Guía de prueba\n\nIntro.\n\n## Paso uno\n\nTexto ![mapa](/api/images/0a1b2c3d-4e5f) y ![fuera](https://x.co/a.png).',
+        },
+      },
+      token,
+    );
+    expect(imported.status).toBe(200);
+    expect(await imported.json()).toMatchObject({
+      documentId: 'guia-de-prueba',
+      revision: 1,
+      warnings: expect.any(Array),
+    });
+    const importedDraft = (await (
+      await call(
+        find(m, 'get_document_draft'),
+        { documentId: 'guia-de-prueba' },
+        token,
+      )
+    ).json()) as { content: { title: string; sections: { html: string }[] } };
+    expect(importedDraft.content.title).toBe('Guía de prueba');
+    const html = importedDraft.content.sections.map((x) => x.html).join('');
+    expect(html).toContain('<img src="/api/images/0a1b2c3d-4e5f"');
+    expect(html).not.toContain('x.co');
+    // Sin la revisión del borrador, un segundo import choca.
+    const again = await call(
+      find(m, 'import_markdown'),
+      {
+        import: {
+          markdown: '# Otra\n\n## A\n\nx',
+          documentId: 'guia-de-prueba',
+        },
+      },
+      token,
+    );
+    expect(again.status).toBe(409);
+    expect(
+      (
+        await call(
+          find(m, 'import_markdown'),
+          { import: { markdown: '   ' } },
+          token,
+        )
+      ).status,
+    ).toBe(400);
+
     // El tipo y los datos de personas viajan en el contenido y salen en la lista.
     await call(
       find(m, 'save_document_draft'),

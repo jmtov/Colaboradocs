@@ -264,8 +264,8 @@ Hecho en el árbol, **sin validar ni commitear**:
 - [x] `review-worker/src/utcp/tools/document.tools.ts`: herramienta `import_markdown`.
 
 Falta:
-- [ ] Prueba en `review-worker/test/utcp.test.ts` (antes del bloque «El tipo y los datos de personas…»): import sin id → 200 con `documentId: 'guia-de-prueba'`, `revision: 1`; el borrador lleva `<img src="/api/images/0a1b2c3d-4e5f">` y no la imagen externa; segundo import sin revisión → 409; markdown vacío → 400.
-- [ ] README (línea del manual UTCP, ~214): añadir `import_markdown`.
+- [x] (escrita, sin correr) Prueba en `review-worker/test/utcp.test.ts` (antes del bloque «El tipo y los datos de personas…»): import sin id → 200 con `documentId: 'guia-de-prueba'`, `revision: 1`; el borrador lleva `<img src="/api/images/0a1b2c3d-4e5f">` y no la imagen externa; segundo import sin revisión → 409; markdown vacío → 400.
+- [x] README (línea del manual UTCP): `import_markdown` añadido.
 - [ ] Comprobar que el permiso de la ruta nueva coincide con la tabla (test «cada herramienta de administración exige el permiso…») y que el bundle del Worker compila sin `mammoth`.
 - [ ] `npm install` si hace falta enlazar la dependencia nueva; biome, tsc y vitest (`review-worker`, `doc-import`) una sola vez, antes de commitear.
 - [ ] Commitear y pushear; **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@colaboradocs/deck-core": "*",
+    "@colaboradocs/doc-import": "*",
     "@colaboradocs/review-core": "*",
     "@colaboradocs/themes": "*",
     "hono": "^4.6.0"
