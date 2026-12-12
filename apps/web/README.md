@@ -97,6 +97,8 @@ Lo del navegador y la interfaz de las copias que guarda `review-ui` (ver su READ
 - `shared/offline/offlineCopy.hooks.ts`: `useOfflineCopy(tipo, id, info)`, lo que comparten la tarjeta, la página del documento y el detalle de tarea para «Disponible sin conexión» / «Quitar de sin conexión» (sin red no descarga; sí deja quitar).
 - `shared/offline/OfflineNotice/`: la franja «Sin conexión, mostrando la copia del …». Se calla mientras haya una pantalla que no cargó (`useHideOfflineNotice`, lo usa `DocumentBar`).
 - `document/DocumentPage/DocumentBar`: barra mínima (volver y menú) cuando el documento no carga, para no dejar la pantalla sin salida.
+- `app/SyncNotice/` + `app/SyncSheet/`: lo que se hizo sin red y no está en el servidor. La franja de arriba (bajo la de «Sin conexión», ambas en `.notices` de `App`) dice cuántos cambios esperan o no se pudieron sincronizar; tocarla abre la hoja con cada uno: qué era, sobre qué, el texto que escribió la persona, el motivo del rechazo y las acciones (**Reintentar** un rechazo, **Quedarme con el mío** en un conflicto de tarea, **Descartar**, **Copiar el texto**). Un cambio que se traba avisa una vez con un aviso breve.
+- `task/components/TaskComments`: los comentarios hechos sin red salen en la lista como «pendiente de enviar», sin menú de opciones hasta que se envían.
 - Home: la tarjeta lleva una nube si está descargada y el filtro **Filtros → Sin conexión → Descargados** deja solo esos. Sin red, editar, etiquetar, reemplazar y archivar se deshabilitan («Requiere conexión»).
 
 ## Botones

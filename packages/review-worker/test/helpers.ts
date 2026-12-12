@@ -74,7 +74,12 @@ export function authed(token: string, path: string, init: RequestInit = {}) {
 
 export function postComment(
   token: string,
-  body: { blockId: string; text: string; parentId?: string | null },
+  body: {
+    blockId: string;
+    text: string;
+    parentId?: string | null;
+    blockExcerpt?: string;
+  },
 ) {
   return authed(token, `/documents/${DOCUMENT}/comments`, {
     method: 'POST',

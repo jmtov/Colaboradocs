@@ -55,8 +55,16 @@ export const reviewRoute = new Hono<AppEnv>()
 
     if (parentId !== null) {
       const parent = await findComment(c.env.DB, documentId, parentId);
-      if (!parent || parent.blockId !== blockId) {
-        return errorResponse(c, 'invalid_request');
+      // El motivo se ve en la bandeja de lo que no se pudo enviar (una respuesta escrita sin conexión).
+      if (!parent) {
+        return errorResponse(c, 'invalid_request', [
+          'El comentario al que respondes ya no existe.',
+        ]);
+      }
+      if (parent.blockId !== blockId) {
+        return errorResponse(c, 'invalid_request', [
+          'El comentario al que respondes es de otro bloque.',
+        ]);
       }
     }
 

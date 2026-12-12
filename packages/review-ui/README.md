@@ -61,6 +61,19 @@ Lectura sin red, sobre el módulo `cache` de `@enrique/offline-kit` (IndexedDB; 
 - Si el navegador ya sabe que no hay red (`navigator.onLine === false`), no se intenta el `fetch`: se lee la copia de inmediato.
 - Lo demás (acceso, personas, avatares, etiquetas) no se guarda: sin red degrada (iniciales, listas vacías) sin romper. `run()` avisa «Sin conexión: el cambio no se guardó.» cuando una escritura falla por red.
 
+## Escribir sin conexión
+
+La cola es el módulo `outbox` de `@enrique/offline-kit` (genérica: operaciones persistentes con id estable, orden, reintento y estados); aquí se le dice qué enviar y qué significa cada error. `createSyncStore` (`review.sync`) la envuelve:
+
+- **Qué se encola** (`SyncOp`): cambios simples de tarea (`isQueueableTaskPatch` en review-core: estado, título, descripción, fecha, bloqueo), comentarios de tarea, comentarios de bloque y OK de bloque. Asignar, etiquetas, documento, crear y borrar necesitan al servidor y fallan sin red.
+- **Primero directo, cola si no llegó:** con red la escritura va directa (con `Idempotency-Key`); si falla por red (o el navegador dice que no hay), se guarda en la cola **con la misma clave**, así que si la petición sí llegó el reenvío no se repite. Con algo ya esperando sobre lo mismo (la misma tarea, el mismo OK) lo nuevo va detrás aunque haya red, para no adelantarse.
+- **Se ve ya puesto:** `tasks.tasks()` y las demás listas superponen los cambios pendientes (`applyTaskPatch`); `snapshot()` superpone comentarios y OK (`applyPendingToReview`; un comentario pendiente lleva por id el de su entrada). `tasks.isPending(id)` y `tasks.pendingComments(taskId)` dicen qué espera.
+- **Versión:** el primer cambio de una tarea en la cola lleva `expectedVersion` (la que vio quien cambió); los siguientes van encima del suyo y no la llevan. Con red, un cambio directo sigue siendo «el último gana».
+- **Veredictos** (`judge`): sin red, 5xx y 401 se reintentan (la cola se detiene para conservar el orden); 409 → `conflict` con la tarea vigente en `detail`; 400, 403 y 404 → `rejected` con el motivo (`describeSyncRejection`). Rechazar una operación retiene las siguientes del mismo objeto.
+- **Cuándo se vacía:** al guardar (si el navegador no sabe que está sin red), al volver la red (`online`), al volver la app a primer plano, al abrir y al ingresar con el PIN. Sin temporizadores.
+- **Sesión:** cerrar sesión a propósito borra la cola; que la sesión venza (401) la conserva y se envía al volver a ingresar la misma persona. La cola se separa por persona (`scope`).
+- **Comentario sobre un bloque que cambió:** el id del bloque depende de su texto, así que un comentario escrito sobre una versión anterior queda como huérfano con su `blockExcerpt` (como si se hubiera hecho con red); el servidor no lo rechaza.
+
 ## Reglas
 
 - **Imports relativos** dentro de `src/`, no `@/`: el alias rompe al consumir el paquete desde otra app.
