@@ -1,9 +1,7 @@
-import { Button, Sheet } from '@enrique/ui';
+import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import styles from './ImageSheet.module.css';
 import type { ImageSheetProps } from './ImageSheet.types';
@@ -38,20 +36,19 @@ export default function ImageSheet(props: ImageSheetProps) {
           reading={false}
           onFile={setFile}
         />
-        <FieldGroup
+        <Group
           title="Descripción"
           hint="Qué muestra la imagen. La lee quien usa lector de pantalla y se ve si la imagen no carga."
         >
           <FieldRow label="Texto alternativo">
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={alt()}
               maxLength={300}
               placeholder="Por ejemplo: esquema del proceso de revisión"
               onInput={(event) => setAlt(event.currentTarget.value)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
         <div class={styles.row}>
           <span class={styles.gap} />
           <Button icon={CloseIcon} onClick={() => props.close()}>

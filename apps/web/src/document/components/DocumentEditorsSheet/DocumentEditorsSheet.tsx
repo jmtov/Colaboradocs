@@ -3,11 +3,11 @@ import {
   MAX_DOCUMENT_EDITORS,
 } from '@colaboradocs/review-core';
 import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
+import { Group } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { labelItems } from '@/label/label.utils';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
-import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import FormSheet from '@/shared/ui/FormSheet/FormSheet';
@@ -50,7 +50,7 @@ export default function DocumentEditorsSheet(props: Props) {
       title="Quién puede editar"
       onClose={props.onClose}
     >
-      <FieldGroup
+      <Group
         title="Edición"
         hint={`Siempre pueden editar los admins${props.access.createdBy ? ` y ${props.access.createdBy.name}, quien lo creó` : ''}. Todo cambio queda en el historial. Hasta ${MAX_DOCUMENT_EDITORS} entre personas y etiquetas.`}
       >
@@ -79,7 +79,7 @@ export default function DocumentEditorsSheet(props: Props) {
           onChange={setLabels}
           sheet={{ searchLabel: 'Buscar etiquetas' }}
         />
-      </FieldGroup>
+      </Group>
       <FormError message={problem()} />
       <FormActions
         submitLabel="Guardar"

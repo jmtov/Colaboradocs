@@ -1,12 +1,11 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Button, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
 import { labelGroups, labelItems } from '@/label/label.utils';
-import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
-import PickRow from '@/shared/ui/FieldGroup/PickRow';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
+import PickRow from '@/shared/ui/PickRow/PickRow';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import { statusItems } from '@/task/task.utils';
 import { useTaskFiltersSheet } from './TaskFiltersSheet.hooks';
@@ -28,7 +27,7 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
       autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup title="Filtrar">
+        <Group title="Filtrar">
           <ItemSelectField
             label="Documentos"
             kicker="Tareas"
@@ -68,8 +67,8 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
             onChange={sheet.setStatus}
             sheet={{ noneLabel: 'Todos' }}
           />
-        </FieldGroup>
-        <FieldGroup title="Orden">
+        </Group>
+        <Group title="Orden">
           <ItemSelectField
             label="Agrupar"
             kicker="Tareas"
@@ -107,7 +106,7 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
             value={[sheet.layout()]}
             onChange={sheet.setLayout}
           />
-        </FieldGroup>
+        </Group>
         <div class={styles.row}>
           <Button icon={CloseIcon} onClick={sheet.clear}>
             Quitar filtros

@@ -1,10 +1,9 @@
 import { MAX_NAME_LENGTH, MAX_ROLE_LENGTH } from '@colaboradocs/review-core';
 import type { PersonEdit } from '@colaboradocs/review-ui';
+import { FieldInput, FieldRow, Group } from '@enrique/ui';
 import { createSignal, Show } from 'solid-js';
 import type { FieldErrors, SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import styles from './PersonForm.module.css';
@@ -64,9 +63,8 @@ export default function PersonForm(props: Props) {
     set: (value: string) => void,
     max: number,
   ) => (
-    <input
+    <FieldInput
       ref={form.ref(key)}
-      class={fieldStyles.input}
       value={value()}
       maxLength={max}
       aria-invalid={form.errors()[key] ? 'true' : undefined}
@@ -82,7 +80,7 @@ export default function PersonForm(props: Props) {
 
   return (
     <>
-      <FieldGroup>
+      <Group>
         <FieldRow label="Nombre" error={form.errors().name}>
           {field('name', name, setName, MAX_NAME_LENGTH)}
         </FieldRow>
@@ -94,9 +92,9 @@ export default function PersonForm(props: Props) {
             MAX_ROLE_LENGTH,
           )}
         </FieldRow>
-      </FieldGroup>
+      </Group>
       <Show when={!props.value}>
-        <FieldGroup hint="Puede agregar y quitar personas, salvo a quien le dio acceso.">
+        <Group hint="Puede agregar y quitar personas, salvo a quien le dio acceso.">
           <FieldRow label="Administrador">
             <input
               type="checkbox"
@@ -105,7 +103,7 @@ export default function PersonForm(props: Props) {
               onChange={(event) => setIsAdmin(event.currentTarget.checked)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
       </Show>
       <FormError message={form.formError()} />
       <FormActions

@@ -55,7 +55,7 @@
      de los tabs y la barra, entre la barra y su resumen, y entre el resumen (o la barra) y la lista.
   */
   --list-gap: var(--space-4);
-  /* Conjuntos de campos (`FieldGroup`, ver DESIGN.md): el alto de una fila y su margen lateral. El título y la nota
+  /* Conjuntos de campos (`Group`, ver DESIGN.md): el alto de una fila y su margen lateral. El título y la nota
      del grupo llevan el mismo margen lateral, para que su texto quede alineado con las etiquetas. */
   --field-row-height: 2.75rem;
   --field-inset: var(--space-4);

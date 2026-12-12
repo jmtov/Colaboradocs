@@ -1,6 +1,6 @@
 import { useOverlay } from '@colaboradocs/review-ui';
 import { Dynamic } from 'solid-js/web';
-import PickRow from '@/shared/ui/FieldGroup/PickRow';
+import PickRow from '@/shared/ui/PickRow/PickRow';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import type {
   ManageItems,

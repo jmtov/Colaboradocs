@@ -1,0 +1,6 @@
+/* Un valor de solo lectura, a la derecha de la etiqueta. */
+.value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}

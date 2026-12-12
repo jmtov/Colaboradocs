@@ -1,7 +1,6 @@
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Sheet } from '@enrique/ui';
+import { Group, Sheet } from '@enrique/ui';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
-import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 
 /** La configuración general de la presentación: el tema y la variante. Los cambios se aplican al momento y se ven en la vista previa. */
@@ -17,7 +16,7 @@ export default function DeckSettingsSheet(props: SheetLayerProps) {
       closeButton
       onClose={props.onClose}
     >
-      <FieldGroup
+      <Group
         title="Aspecto"
         hint="El tema es la organización; la variante, el evento. Los cambios se ven al momento y se pueden deshacer."
       >
@@ -48,7 +47,7 @@ export default function DeckSettingsSheet(props: SheetLayerProps) {
           onChange={(ids) => deckStore.setVariant(ids[0])}
           sheet={{ noneLabel: 'Sin variante' }}
         />
-      </FieldGroup>
+      </Group>
     </Sheet>
   );
 }

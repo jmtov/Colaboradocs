@@ -1,16 +1,11 @@
-import { Button } from '@enrique/ui';
+import { Button, FieldInput, FieldRow, Group } from '@enrique/ui';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
-import {
-  FieldGroup,
-  FieldRow,
-  FieldTitle,
-} from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
+import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import { useDeckForm } from './DeckForm.hooks';
 import styles from './DeckForm.module.css';
 
@@ -36,7 +31,7 @@ export default function DeckForm(props: Props) {
 
   return (
     <>
-      <FieldGroup
+      <Group
         title={
           deck.imported() ? 'Datos de la presentación' : 'Crear presentación'
         }
@@ -47,9 +42,8 @@ export default function DeckForm(props: Props) {
         }
       >
         <FieldRow label="Título" error={deck.form.errors().title}>
-          <input
+          <FieldInput
             ref={deck.form.ref('title')}
-            class={fieldStyles.input}
             value={deck.title()}
             maxLength={200}
             aria-invalid={deck.form.errors().title ? 'true' : undefined}
@@ -60,9 +54,8 @@ export default function DeckForm(props: Props) {
           />
         </FieldRow>
         <FieldRow label="Id (va en la URL: /p/…)" error={deck.idError()}>
-          <input
+          <FieldInput
             ref={deck.form.ref('id')}
-            class={fieldStyles.input}
             value={deck.id()}
             maxLength={64}
             aria-invalid={deck.idError() ? 'true' : undefined}
@@ -89,7 +82,7 @@ export default function DeckForm(props: Props) {
             }}
           />
         </Show>
-      </FieldGroup>
+      </Group>
       <Show when={noThemes()}>
         <FormError message="No hay temas. Importa uno antes: npm run decks -- themes import-builtin" />
       </Show>
@@ -115,7 +108,7 @@ export default function DeckForm(props: Props) {
         />
       </div>
       <Show when={!deck.imported()}>
-        <FieldTitle>Subir presentación</FieldTitle>
+        <SectionTitle as="h3">Subir presentación</SectionTitle>
         <FilePicker
           accept="application/json,.json"
           file={null}

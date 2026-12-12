@@ -629,22 +629,25 @@ describe('EditorPage', () => {
     const host = mount();
     await editorOf(host);
     /** La caja (con su ayuda) donde está la fila con esa etiqueta. */
+    const rowLabels = '[data-part="field-row-label"]';
     const group = (label: string) => {
-      const found = [...host.querySelectorAll('label > span:first-child')].find(
-        (item) => item.textContent === label,
-      )?.parentElement?.parentElement?.parentElement?.parentElement;
+      const found = [...host.querySelectorAll(rowLabels)]
+        .find((item) => item.textContent === label)
+        ?.closest('[data-part="group"]');
       if (!found) throw new Error(`falta la fila «${label}»`);
       return found;
     };
     const labels = (label: string) =>
-      [...group(label).querySelectorAll('label > span:first-child')].map(
+      [...group(label).querySelectorAll(rowLabels)].map(
         (item) => item.textContent,
       );
     expect(labels('Título')).toEqual(['Título', 'Descripción']);
     expect(labels('Tipo')).toEqual(['Tipo', 'Fecha']);
     // Sin rótulo propio: los nombra el título «Datos».
-    expect(group('Título').querySelector('h2')).toBeNull();
-    expect(group('Tipo').querySelector('h2')).toBeNull();
+    expect(
+      group('Título').querySelector('[data-part="group-title"]'),
+    ).toBeNull();
+    expect(group('Tipo').querySelector('[data-part="group-title"]')).toBeNull();
     // En singular: es el tipo de un solo documento.
     group('Tipo')
       .querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
@@ -663,15 +666,17 @@ describe('EditorPage', () => {
     ]);
     options[0]?.click();
     await wait(50);
-    expect(group('Tipo').querySelector('p')?.textContent).toContain(
-      'las iniciativas se ordenan por título',
-    );
+    expect(
+      group('Tipo').querySelector('[data-part="group-hint"]')?.textContent,
+    ).toContain('las iniciativas se ordenan por título');
     for (const [label, hint] of [
       ['Acta', 'La fecha de la reunión ordena las actas'],
       ['Guía', 'ordena las guías'],
     ] as const) {
       await pickOption('Tipo', label, host);
-      expect(group('Tipo').querySelector('p')?.textContent).toContain(hint);
+      expect(
+        group('Tipo').querySelector('[data-part="group-hint"]')?.textContent,
+      ).toContain(hint);
     }
     expect(labels('Tipo')).toEqual(['Tipo', 'Fecha']);
   });

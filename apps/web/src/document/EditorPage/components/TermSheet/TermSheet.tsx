@@ -1,11 +1,15 @@
-import { Button, Sheet } from '@enrique/ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  Group,
+  Sheet,
+  TextAreaRow,
+} from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
-import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import styles from './TermSheet.module.css';
 import type { TermSheetProps } from './TermSheet.types';
 
@@ -38,7 +42,7 @@ export default function TermSheet(props: TermSheetProps) {
       autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup
+        <Group
           title="Término"
           hint="«Aparece como» es cómo se escribe en el texto, en minúsculas y separado por comas (p. ej. veeduría, veedurías): esas palabras se enlazan solas a la definición. Vacío, no se enlaza."
         >
@@ -46,28 +50,26 @@ export default function TermSheet(props: TermSheetProps) {
             label="Término"
             error={missing(term(), 'Escribe el término.')}
           >
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={term()}
               maxLength={120}
               onInput={(event) => setTerm(event.currentTarget.value)}
             />
           </FieldRow>
-          <TextAreaField
+          <TextAreaRow
             label="Definición"
             value={definition()}
             error={missing(definition(), 'Escribe la definición.')}
             onInput={setDefinition}
           />
           <FieldRow label="Aparece como">
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={forms()}
               placeholder="—"
               onInput={(event) => setForms(event.currentTarget.value)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
 
         <div class={styles.row}>
           <Show when={!props.isNew}>

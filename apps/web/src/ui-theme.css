@@ -183,3 +183,50 @@
     display: none;
   }
 }
+
+/* Campos (`Group` y las filas): caja recta, etiqueta apagada, rótulo en mono y mayúsculas, y la fila
+   se tiñe al enfocar o fallar. */
+:root {
+  --field-row-height: 2.75rem;
+  /* con el interlineado de la app, la fila queda en sus 2.75rem */
+  --field-padding-block: var(--space-2);
+  --field-font-size: var(--font-size-md);
+  --field-label-color: var(--muted);
+}
+
+:where([data-part="group-title"]) {
+  font:
+    var(--font-weight-medium) var(--font-size-xs) / var(--leading-normal)
+    var(--font-mono);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+:where([data-part="group-hint"]) {
+  padding-inline: var(--field-inset);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+}
+
+:where([data-part="field-row"]:focus-within) {
+  background: var(--tint);
+  box-shadow: none;
+}
+
+:where([data-part="field-row"][data-invalid]) {
+  background: var(--danger-tint);
+}
+
+:where([data-invalid] [data-part="field-row-label"]) {
+  color: var(--danger);
+}
+
+/* Lo vacío, todo del mismo gris: placeholders y filas sin nada elegido (`PickRow` usa `--faint`).
+   `:not(:focus)`: al enfocar, la lib oculta el placeholder. */
+:where([data-part="field-row"]) :not(:focus)::placeholder {
+  color: var(--faint);
+}
+
+:where([data-part="picker-row-value"][data-empty]) {
+  color: var(--faint);
+}

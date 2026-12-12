@@ -1,8 +1,8 @@
 import type { DocumentAccess } from '@colaboradocs/review-core';
+import { FieldRow, Group } from '@enrique/ui';
 import { Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
-import PickRow from '@/shared/ui/FieldGroup/PickRow';
+import PickRow from '@/shared/ui/PickRow/PickRow';
+import styles from './EditorSettings.module.css';
 import { editorsSummary } from './EditorSettings.utils';
 
 type Props = {
@@ -18,7 +18,7 @@ export default function EditorSettings(props: Props) {
     <Show
       when={props.access}
       fallback={
-        <FieldGroup
+        <Group
           hint={
             props.access === null
               ? 'Aquí se elige quién puede editar el documento, cuando esté publicado.'
@@ -26,20 +26,20 @@ export default function EditorSettings(props: Props) {
           }
         >
           <FieldRow label="Quién puede editar">
-            <span class={fieldStyles.input}>
+            <span class={styles.value}>
               {props.access === null ? 'Sin publicar' : 'Cargando…'}
             </span>
           </FieldRow>
-        </FieldGroup>
+        </Group>
       }
     >
       {(access) => (
-        <FieldGroup hint="Siempre pueden editar los admins y quien lo creó. Todo cambio queda en el historial.">
+        <Group hint="Siempre pueden editar los admins y quien lo creó. Todo cambio queda en el historial.">
           <Show
             when={access().canManage}
             fallback={
               <FieldRow label="Quién puede editar">
-                <span class={fieldStyles.input}>
+                <span class={styles.value}>
                   {editorsSummary(access().editors)}
                 </span>
               </FieldRow>
@@ -51,7 +51,7 @@ export default function EditorSettings(props: Props) {
               onPick={props.onChooseEditors}
             />
           </Show>
-        </FieldGroup>
+        </Group>
       )}
     </Show>
   );

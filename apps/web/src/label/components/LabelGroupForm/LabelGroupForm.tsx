@@ -2,11 +2,10 @@ import {
   type LabelGroup,
   MAX_LABEL_GROUP_LENGTH,
 } from '@colaboradocs/review-core';
+import { FieldInput, FieldRow, Group } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import type { SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import { groupFormErrors } from '../../label.utils';
@@ -37,11 +36,10 @@ export default function LabelGroupForm(props: Props) {
 
   return (
     <>
-      <FieldGroup hint="Un grupo reúne etiquetas parecidas: ordena el selector y los filtros.">
+      <Group hint="Un grupo reúne etiquetas parecidas: ordena el selector y los filtros.">
         <FieldRow label="Nombre" error={form.errors().name}>
-          <input
+          <FieldInput
             ref={form.ref('name')}
-            class={fieldStyles.input}
             value={name()}
             maxLength={MAX_LABEL_GROUP_LENGTH}
             placeholder="Áreas, proyectos…"
@@ -55,7 +53,7 @@ export default function LabelGroupForm(props: Props) {
             }}
           />
         </FieldRow>
-      </FieldGroup>
+      </Group>
       <FormError message={form.formError()} />
       <FormActions
         submitLabel={props.group ? 'Guardar' : 'Crear grupo'}

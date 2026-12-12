@@ -1,11 +1,9 @@
-import { Button, Sheet } from '@enrique/ui';
+import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
 import { normalizeLinkUrl } from '@/document/editor/link.utils';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import styles from './LinkSheet.module.css';
 import type { LinkSheetProps } from './LinkSheet.types';
 
@@ -46,14 +44,13 @@ export default function LinkSheet(props: LinkSheetProps) {
       autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup
+        <Group
           title="Enlace"
           hint="Una página web, un correo o un documento de este espacio (por ejemplo /d/acta-2026-11-18)."
         >
           <Show when={askText()}>
             <FieldRow label="Texto" error={textError()}>
-              <input
-                class={fieldStyles.input}
+              <FieldInput
                 value={text()}
                 maxLength={200}
                 placeholder="Cómo se lee"
@@ -62,8 +59,7 @@ export default function LinkSheet(props: LinkSheetProps) {
             </FieldRow>
           </Show>
           <FieldRow label="Dirección" error={urlError()}>
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={url()}
               inputMode="url"
               autocapitalize="none"
@@ -71,7 +67,7 @@ export default function LinkSheet(props: LinkSheetProps) {
               onInput={(event) => setUrl(event.currentTarget.value)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
 
         <div class={styles.row}>
           <Show when={props.state.active}>

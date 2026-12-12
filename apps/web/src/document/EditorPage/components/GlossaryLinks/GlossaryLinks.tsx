@@ -1,7 +1,6 @@
-import { Button } from '@enrique/ui';
+import { Button, FieldRow, Group } from '@enrique/ui';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { createMemo, For, Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import {
   type GlossaryLinks as Links,
   orphanLinks,
@@ -23,7 +22,7 @@ export default function GlossaryLinks(props: Props) {
 
   return (
     <Show when={orphans().length > 0}>
-      <FieldGroup
+      <Group
         title="Enlaces sin término"
         hint="Apuntan a un término que ya no está en el glosario (¿lo renombraste?). Quítalos, o escribe el término como estaba."
       >
@@ -41,7 +40,7 @@ export default function GlossaryLinks(props: Props) {
             </FieldRow>
           )}
         </For>
-      </FieldGroup>
+      </Group>
     </Show>
   );
 }
