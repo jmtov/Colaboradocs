@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import UploadIcon from 'lucide-solid/icons/upload';
 import { Show } from 'solid-js';

@@ -1,9 +1,6 @@
 import type { TaskStatus } from '@colaboradocs/review-core';
-import {
-  BottomSheet,
-  Button,
-  type SheetLayerProps,
-} from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
 import CheckIcon from 'lucide-solid/icons/check';
@@ -22,12 +19,13 @@ export default function ColumnOrderSheet(props: ColumnOrderSheetProps) {
   const sheet = useColumnOrderSheet(props);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Tareas"
+      subtitle="Tareas"
       title="Orden de las columnas"
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <ol class={styles.list}>
@@ -37,13 +35,13 @@ export default function ColumnOrderSheet(props: ColumnOrderSheetProps) {
                 <span class={styles.label}>{TASK_STATUS_LABELS[status]}</span>
                 <Button
                   icon={ArrowUpIcon}
-                  aria-label={`Subir «${TASK_STATUS_LABELS[status]}»`}
+                  label={`Subir «${TASK_STATUS_LABELS[status]}»`}
                   disabled={index() === 0}
                   onClick={() => sheet.move(index(), -1)}
                 />
                 <Button
                   icon={ArrowDownIcon}
-                  aria-label={`Bajar «${TASK_STATUS_LABELS[status]}»`}
+                  label={`Bajar «${TASK_STATUS_LABELS[status]}»`}
                   disabled={index() === sheet.order().length - 1}
                   onClick={() => sheet.move(index(), 1)}
                 />
@@ -52,11 +50,11 @@ export default function ColumnOrderSheet(props: ColumnOrderSheetProps) {
           </For>
         </ol>
         <div class={styles.row}>
-          <Button icon={CheckIcon} variant="primary" onClick={sheet.apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={sheet.apply}>
             Listo
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

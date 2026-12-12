@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { createMemo, For, Show } from 'solid-js';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
@@ -33,7 +33,7 @@ export default function GlossaryLinks(props: Props) {
               <span class={styles.target}>→ {term}</span>
               <Button
                 icon={TrashIcon}
-                variant="danger"
+                tone="danger"
                 onClick={() => props.onRemove(form)}
               >
                 Quitar

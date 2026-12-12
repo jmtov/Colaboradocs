@@ -1,10 +1,6 @@
 import type { Label } from '@colaboradocs/review-core';
-import {
-  Button,
-  MenuConfirm,
-  MenuItem,
-  MenuPanel,
-} from '@colaboradocs/review-ui';
+import { MenuConfirm, MenuItem, MenuPanel } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -39,7 +35,7 @@ export default function DeckMenu(props: Props) {
       <Button
         icon={EllipsisVerticalIcon}
         ref={menu.refs.trigger}
-        aria-label={`Acciones de «${props.title}»`}
+        label={`Acciones de «${props.title}»`}
         aria-haspopup="true"
         aria-expanded={menu.open()}
         onClick={menu.toggle}

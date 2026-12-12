@@ -1,9 +1,6 @@
 import type { PersonRef, Task } from '@colaboradocs/review-core';
-import {
-  BottomSheet,
-  type SheetLayerProps,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import { createResource, For, Show } from 'solid-js';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import { labelPath, navigate } from '@/shared/router/router';
@@ -58,12 +55,14 @@ export default function PersonSheet(props: Props) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Persona"
       title={name()}
+      subtitle="Persona"
       titleHidden
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <div class={styles.card}>
@@ -108,6 +107,6 @@ export default function PersonSheet(props: Props) {
           </section>
         </Show>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

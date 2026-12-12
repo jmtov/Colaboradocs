@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { createSignal, Show } from 'solid-js';
 import { usePersonAvatar } from '@/person/person.hooks';
@@ -99,7 +99,7 @@ export default function MentionForm(props: MentionFormProps) {
       <FormError message={form.formError()} />
       <div class={styles.row}>
         <Show when={editing()}>
-          <Button icon={TrashIcon} variant="danger" onClick={props.onRemove}>
+          <Button icon={TrashIcon} tone="danger" onClick={props.onRemove}>
             Quitar mención
           </Button>
         </Show>

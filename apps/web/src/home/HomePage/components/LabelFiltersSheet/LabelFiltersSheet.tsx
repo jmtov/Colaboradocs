@@ -1,4 +1,5 @@
-import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
@@ -14,13 +15,13 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
   const [labelId, setLabelId] = createSignal(props.labelId);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={props.kicker}
+      subtitle={props.kicker}
       title="Filtros"
-      compact
-      tall
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
@@ -45,13 +46,13 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
           </Button>
           <Button
             icon={CheckIcon}
-            variant="primary"
+            variant="solid"
             onClick={() => props.close({ labelId: labelId() })}
           >
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

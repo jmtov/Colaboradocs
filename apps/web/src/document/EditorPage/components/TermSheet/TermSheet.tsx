@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -29,12 +29,13 @@ export default function TermSheet(props: TermSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Glosario"
+      subtitle="Glosario"
       title={props.isNew ? 'Agregar un término' : props.term}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup
@@ -72,7 +73,7 @@ export default function TermSheet(props: TermSheetProps) {
           <Show when={!props.isNew}>
             <Button
               icon={TrashIcon}
-              variant="danger"
+              tone="danger"
               onClick={() => props.close({ remove: true })}
             >
               Quitar término
@@ -82,11 +83,11 @@ export default function TermSheet(props: TermSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

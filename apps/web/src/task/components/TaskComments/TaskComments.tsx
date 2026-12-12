@@ -2,12 +2,8 @@ import {
   MAX_TASK_COMMENT_LENGTH,
   type TaskComment,
 } from '@colaboradocs/review-core';
-import {
-  ActionMenu,
-  Button,
-  useOverlay,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { ActionMenu, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import SendIcon from 'lucide-solid/icons/send';
@@ -139,7 +135,7 @@ export default function TaskComments(props: Props) {
                         </Button>
                         <Button
                           icon={CheckIcon}
-                          variant="primary"
+                          variant="solid"
                           onClick={() => void list.saveEdit()}
                         >
                           Guardar
@@ -168,7 +164,7 @@ export default function TaskComments(props: Props) {
         <div class={styles.actions}>
           <Button
             icon={SendIcon}
-            variant="primary"
+            variant="solid"
             onClick={() => void list.send()}
           >
             Comentar

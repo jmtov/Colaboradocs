@@ -1,4 +1,5 @@
-import { ActionMenu, Button, useOverlay } from '@colaboradocs/review-ui';
+import { ActionMenu, useOverlay } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import GridIcon from 'lucide-solid/icons/grid-3x3';
@@ -131,7 +132,7 @@ export default function Toolbar(props: Props) {
       <Button
         icon={UploadIcon}
         size="sm"
-        variant="primary"
+        variant="solid"
         disabled={props.actions.publishing()}
         onClick={props.actions.publish}
       >

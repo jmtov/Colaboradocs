@@ -1,5 +1,6 @@
 import type { DocumentKind } from '@colaboradocs/review-core';
-import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
@@ -16,13 +17,13 @@ export default function FiltersSheet(props: FiltersSheetProps) {
   const sheet = useFiltersSheet(props);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Documentos"
+      subtitle="Documentos"
       title="Filtros"
-      compact
-      tall
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
@@ -80,11 +81,11 @@ export default function FiltersSheet(props: FiltersSheetProps) {
           <Button icon={CloseIcon} onClick={sheet.clear}>
             Quitar filtros
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={sheet.apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={sheet.apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

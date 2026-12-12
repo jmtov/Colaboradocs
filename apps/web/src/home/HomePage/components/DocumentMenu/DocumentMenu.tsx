@@ -1,10 +1,6 @@
 import type { Label } from '@colaboradocs/review-core';
-import {
-  Button,
-  MenuConfirm,
-  MenuItem,
-  MenuPanel,
-} from '@colaboradocs/review-ui';
+import { MenuConfirm, MenuItem, MenuPanel } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArchiveIcon from 'lucide-solid/icons/archive';
 import CloudOffIcon from 'lucide-solid/icons/cloud-off';
 import DownloadIcon from 'lucide-solid/icons/download';
@@ -39,7 +35,7 @@ export default function DocumentMenu(props: Props) {
       <Button
         icon={EllipsisVerticalIcon}
         ref={documentMenu.refs.trigger}
-        aria-label={`Acciones de «${props.title}»`}
+        label={`Acciones de «${props.title}»`}
         aria-haspopup="true"
         aria-expanded={documentMenu.open()}
         onClick={documentMenu.toggle}

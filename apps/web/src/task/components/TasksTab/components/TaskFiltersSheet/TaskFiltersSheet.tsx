@@ -1,4 +1,5 @@
-import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
@@ -18,13 +19,13 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
   const sheet = useTaskFiltersSheet(props);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Tareas"
+      subtitle="Tareas"
       title="Filtros"
-      compact
-      tall
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup title="Filtrar">
@@ -111,11 +112,11 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
           <Button icon={CloseIcon} onClick={sheet.clear}>
             Quitar filtros
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={sheet.apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={sheet.apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

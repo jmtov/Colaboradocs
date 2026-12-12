@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
@@ -22,12 +22,13 @@ export default function ImageSheet(props: ImageSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="En el cursor"
+      subtitle="En el cursor"
       title="Agregar una imagen"
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FilePicker
@@ -58,7 +59,7 @@ export default function ImageSheet(props: ImageSheetProps) {
           </Button>
           <Button
             icon={CheckIcon}
-            variant="primary"
+            variant="solid"
             disabled={!valid()}
             onClick={apply}
           >
@@ -66,6 +67,6 @@ export default function ImageSheet(props: ImageSheetProps) {
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

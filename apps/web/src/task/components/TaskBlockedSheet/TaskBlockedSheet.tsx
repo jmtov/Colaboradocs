@@ -2,7 +2,8 @@ import {
   MAX_BLOCKED_REASON_LENGTH,
   type Task,
 } from '@colaboradocs/review-core';
-import { Button, type SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import UnlockIcon from 'lucide-solid/icons/lock-open';
 import { createSignal, Show } from 'solid-js';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';

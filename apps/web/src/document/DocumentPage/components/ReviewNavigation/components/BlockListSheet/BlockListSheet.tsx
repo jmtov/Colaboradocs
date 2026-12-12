@@ -1,4 +1,5 @@
-import { BottomSheet, type SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import { For, Show } from 'solid-js';
 import { NAV_TITLES } from '@/document/DocumentPage/components/ReviewNavigation/ReviewNavigation.constants';
@@ -16,11 +17,13 @@ type Props = SheetLayerProps<string> & {
 /** Hoja con los bloques de un recorrido; elegir uno la cierra con el id del bloque. */
 export default function BlockListSheet(props: Props) {
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Revisión"
+      subtitle="Revisión"
       title={NAV_TITLES[props.kind]}
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <Show
         when={props.items.length > 0}
@@ -48,6 +51,6 @@ export default function BlockListSheet(props: Props) {
           </For>
         </nav>
       </Show>
-    </BottomSheet>
+    </Sheet>
   );
 }

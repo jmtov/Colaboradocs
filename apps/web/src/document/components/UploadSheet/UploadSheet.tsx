@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
@@ -26,16 +26,17 @@ export default function UploadSheet(props: UploadSheetProps) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Documentos"
+      subtitle="Documentos"
       title={
         upload.replaceId()
           ? `Reemplazar «${upload.replaceId()}»`
           : 'Nuevo documento'
       }
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         {/* Sin archivo y sin reemplazar nada, también se puede crear uno desde cero. */}
@@ -162,7 +163,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                 </Button>
                 <Button
                   icon={UploadIcon}
-                  variant="primary"
+                  variant="solid"
                   disabled={upload.publishDisabled()}
                   onClick={() => void upload.publish()}
                 >
@@ -173,6 +174,6 @@ export default function UploadSheet(props: UploadSheetProps) {
           )}
         </Show>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

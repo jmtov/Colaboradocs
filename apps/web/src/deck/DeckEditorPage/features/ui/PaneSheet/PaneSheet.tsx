@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import CloseIcon from 'lucide-solid/icons/x';
 import {
   createEffect,

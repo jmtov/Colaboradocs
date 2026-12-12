@@ -1,4 +1,5 @@
-import { Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import CloudDownloadIcon from 'lucide-solid/icons/cloud-download';
@@ -68,8 +69,7 @@ export default function TopBar(props: Props) {
               icon={ArrowLeftIcon}
               size="sm"
               href={href()}
-              aria-label="Volver a los documentos"
-              title="Volver a los documentos"
+              label="Volver a los documentos"
               onClick={() => navigate(href())}
             />
           )}
@@ -110,9 +110,8 @@ export default function TopBar(props: Props) {
           <Button
             icon={offlineCopy.downloaded() ? CloudDownloadIcon : DownloadIcon}
             size="sm"
-            aria-label={offlineCopy.label()}
+            label={offlineCopy.label()}
             pressed={offlineCopy.downloaded()}
-            title={offlineCopy.label()}
             disabled={offlineCopy.busy()}
             onClick={() => void offlineCopy.toggle()}
           />

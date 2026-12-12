@@ -137,13 +137,15 @@ describe('TopBar', () => {
   it('un admin siempre ve el regreso, y va a la home', async () => {
     const host = mount(true);
     await wait();
-    const back = host.querySelector('a[title="Volver a los documentos"]');
+    const back = host.querySelector('a[aria-label="Volver a los documentos"]');
     expect(back?.getAttribute('href')).toBe('/');
   });
 
   it('quien no es admin y tiene un solo documento no ve el regreso', async () => {
     const host = mount(false);
     await wait();
-    expect(host.querySelector('a[title="Volver a los documentos"]')).toBeNull();
+    expect(
+      host.querySelector('a[aria-label="Volver a los documentos"]'),
+    ).toBeNull();
   });
 });

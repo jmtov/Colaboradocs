@@ -1,10 +1,6 @@
 import type { TaskStatus } from '@colaboradocs/review-core';
-import {
-  Button,
-  MenuConfirm,
-  MenuItem,
-  MenuPanel,
-} from '@colaboradocs/review-ui';
+import { MenuConfirm, MenuItem, MenuPanel } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
@@ -65,7 +61,7 @@ export default function TaskMenu(props: Props) {
         icon={EllipsisVerticalIcon}
         size="sm"
         ref={menu.refs.trigger}
-        aria-label={`Acciones de la tarea «${props.title}»`}
+        label={`Acciones de la tarea «${props.title}»`}
         aria-haspopup="true"
         aria-expanded={menu.open()}
         onClick={menu.toggle}

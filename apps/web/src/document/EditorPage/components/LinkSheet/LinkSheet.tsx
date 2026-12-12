@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -37,12 +37,13 @@ export default function LinkSheet(props: LinkSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Texto"
+      subtitle="Texto"
       title={props.state.active ? 'Editar el enlace' : 'Agregar un enlace'}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup
@@ -76,7 +77,7 @@ export default function LinkSheet(props: LinkSheetProps) {
           <Show when={props.state.active}>
             <Button
               icon={TrashIcon}
-              variant="danger"
+              tone="danger"
               onClick={() => props.close({ remove: true })}
             >
               Quitar enlace
@@ -86,11 +87,11 @@ export default function LinkSheet(props: LinkSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

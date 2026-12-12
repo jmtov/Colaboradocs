@@ -4,7 +4,7 @@ import {
   type ContentSlide,
   layoutContent,
 } from '@colaboradocs/deck-core';
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';

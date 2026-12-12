@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -24,12 +24,13 @@ export default function SourceSheet(props: SourceSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Bibliografía"
+      subtitle="Bibliografía"
       title={props.isNew ? 'Agregar una fuente' : `Fuente [${props.number}]`}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup
@@ -58,7 +59,7 @@ export default function SourceSheet(props: SourceSheetProps) {
           <Show when={!props.isNew && props.canRemove}>
             <Button
               icon={TrashIcon}
-              variant="danger"
+              tone="danger"
               onClick={() => props.close({ remove: true })}
             >
               Quitar fuente
@@ -68,11 +69,11 @@ export default function SourceSheet(props: SourceSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

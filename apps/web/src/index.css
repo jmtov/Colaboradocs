@@ -153,18 +153,19 @@
   --border-w-heavy: 3px;
 
   /* Capas (z-index).
-     Siempre una variable, nunca un número suelto, con huecos de 10 para que algo pueda entrar en medio.
+     Siempre una variable, nunca un número suelto, en bandas de 100 (las de `@enrique/ui`, que suma
+     --z-sheet 300 y --z-snackbar 400).
   */
   /* Un elemento que sube al pasar el cursor para que se vea su borde completo (tarjetas, celdas de una
      cuadrícula).
   */
   --z-raised: 5;
   /* Barras que se quedan pegadas arriba al hacer scroll (la barra de página, la de un bloque). */
-  --z-sticky: 10;
+  --z-sticky: 100;
   /* Capas fijas sobre la página: hojas inferiores, la barra de navegación del documento, avisos. */
-  --z-fixed: 100;
+  --z-fixed: 200;
   /* La barra del editor de presentaciones: por encima de lo fijo, para que ni la hoja del panel la tape. */
-  --z-chrome: 110;
+  --z-chrome: 210;
 
   /* Colores que no cambian con el tema.
   */
@@ -406,11 +407,13 @@
 /* Sin bordes redondeados en ningún elemento: esquinas rectas en toda la interfaz.
    Se reinicia aquí (y no en cada componente) para que también valga para los
    estilos nativos del navegador (campos, botones, diálogos) y lo que se añada después. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  border-radius: 0;
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-radius: 0;
+  }
 }
 
 /* Elementos accionables: cada botón es como un botón físico (el de una grabadora).
@@ -446,7 +449,10 @@
   initial-value: 0px;
 }
 
-:where(button:not(:disabled):not([data-flat]), a[data-lift]) {
+:where(
+  button:not(:disabled):not([data-flat]),
+  :is(a[data-lift], a[data-part="button"])
+) {
   --lift: 3px;
   /* Se fija en cada elemento para no heredar el valor de un ancestro levantado. */
   --t: 0px;
@@ -473,7 +479,10 @@
 }
 
 /* Levantado: la sombra larga, entre la cara y el marco. */
-:where(button:not(:disabled):not([data-flat]), a[data-lift])::after {
+:where(
+  button:not(:disabled):not([data-flat]),
+  :is(a[data-lift], a[data-part="button"])
+)::after {
   content: "";
   position: absolute;
   inset: -1px -1px calc(-1px - var(--s)) calc(-1px - var(--s));
@@ -490,7 +499,10 @@
 }
 
 /* Hundido: lo que la cara deja al descubierto del marco, arriba y a la derecha. */
-:where(button:not(:disabled):not([data-flat]), a[data-lift])::before {
+:where(
+  button:not(:disabled):not([data-flat]),
+  :is(a[data-lift], a[data-part="button"])
+)::before {
   content: "";
   position: absolute;
   inset: calc(-1px - var(--d)) calc(-1px - var(--d)) calc(var(--d) - 1px)
@@ -508,23 +520,35 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :where(button:not(:disabled):not([data-flat]), a[data-lift]) {
+  :where(
+    button:not(:disabled):not([data-flat]),
+    :is(a[data-lift], a[data-part="button"])
+  ) {
     transition: --t 120ms ease-out;
   }
 }
 
 @media (hover: hover) {
-  :where(button:not(:disabled):not([data-flat]), a[data-lift]):hover {
+  :where(
+    button:not(:disabled):not([data-flat]),
+    :is(a[data-lift], a[data-part="button"])
+  ):hover {
     --t: var(--lift);
   }
 
   /* Con el cursor encima, la sombra es parte del elemento (clicable). */
-  :where(button:not(:disabled):not([data-flat]), a[data-lift]):hover::after {
+  :where(
+    button:not(:disabled):not([data-flat]),
+    :is(a[data-lift], a[data-part="button"])
+  ):hover::after {
     pointer-events: auto;
   }
 
   /* Al presionar se hunde lo mismo que se había despegado (y el marco recorta la cara). */
-  :where(button:not(:disabled):not([data-flat]), a[data-lift]):active {
+  :where(
+    button:not(:disabled):not([data-flat]),
+    :is(a[data-lift], a[data-part="button"])
+  ):active {
     --t: calc(var(--lift) * -1);
   }
 }
@@ -533,7 +557,7 @@
    arriba). Va después del hover: al empatar en especificidad, gana. */
 :where(
   button:not(:disabled):not([data-flat]),
-  a[data-lift]
+  :is(a[data-lift], a[data-part="button"])
 )[aria-pressed="true"] {
   --t: calc(var(--lift) * -1);
 }
@@ -555,15 +579,17 @@ body {
   background: var(--bg);
 }
 
-button,
-input,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+@layer reset {
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-button {
-  cursor: pointer;
+  button {
+    cursor: pointer;
+  }
 }
 
 /* Impresión / PDF: siempre en claro (el papel es blanco), sin márgenes de pantalla. */

@@ -30,7 +30,6 @@ export default function LabelFormSheet(props: Props) {
       open={props.open}
       kicker="Etiquetas"
       title={props.label ? 'Editar la etiqueta' : 'Nueva etiqueta'}
-      tall={props.fields?.assignments}
       onClose={props.onClose}
     >
       <LabelForm

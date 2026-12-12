@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, For, Show } from 'solid-js';
@@ -38,12 +38,13 @@ export default function PublishSheet(props: PublishSheetProps) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Borrador"
+      subtitle="Borrador"
       title="Publicar cambios"
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <FieldGroup title="Versión">
@@ -95,11 +96,11 @@ export default function PublishSheet(props: PublishSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={UploadIcon} variant="primary" onClick={publish}>
+          <Button icon={UploadIcon} variant="solid" onClick={publish}>
             Publicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

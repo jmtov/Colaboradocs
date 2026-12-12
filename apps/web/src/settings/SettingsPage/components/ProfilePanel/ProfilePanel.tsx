@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ImageIcon from 'lucide-solid/icons/image';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import TrashIcon from 'lucide-solid/icons/trash';

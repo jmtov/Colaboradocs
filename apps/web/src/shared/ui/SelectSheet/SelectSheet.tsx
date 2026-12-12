@@ -1,4 +1,5 @@
-import { ActionMenu, BottomSheet, Button } from '@colaboradocs/review-ui';
+import { ActionMenu } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import PlusIcon from 'lucide-solid/icons/plus';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -43,13 +44,13 @@ export default function SelectSheet(props: SelectSheetProps) {
   const sheet = useSelectSheet(props);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={props.kicker}
+      subtitle={props.kicker}
       title={props.title}
-      compact
-      tall
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <Show when={props.description}>
@@ -173,17 +174,13 @@ export default function SelectSheet(props: SelectSheetProps) {
               <Button icon={CloseIcon} onClick={sheet.clear}>
                 Quitar
               </Button>
-              <Button
-                icon={CheckIcon}
-                variant="primary"
-                onClick={sheet.confirm}
-              >
+              <Button icon={CheckIcon} variant="solid" onClick={sheet.confirm}>
                 {props.confirmLabel ?? 'Aplicar'}
               </Button>
             </div>
           </div>
         </Show>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

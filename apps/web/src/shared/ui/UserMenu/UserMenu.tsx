@@ -1,4 +1,5 @@
-import { Button, MenuItem, MenuPanel } from '@colaboradocs/review-ui';
+import { MenuItem, MenuPanel } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
@@ -22,7 +23,7 @@ export default function UserMenu() {
         icon={EllipsisVerticalIcon}
         size="sm"
         ref={userMenu.refs.trigger}
-        aria-label="Menú de la sesión"
+        label="Menú de la sesión"
         aria-haspopup="true"
         aria-expanded={userMenu.open()}
         onClick={userMenu.toggle}

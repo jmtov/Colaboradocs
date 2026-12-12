@@ -1,5 +1,5 @@
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { BottomSheet } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
@@ -9,11 +9,12 @@ export default function DeckSettingsSheet(props: SheetLayerProps) {
   const variants = () => Object.entries(deckStore.theme()?.variants ?? {});
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Presentación"
       title="Configuración"
-      compact
+      subtitle="Presentación"
+      autofocus={false}
+      closeButton
       onClose={props.onClose}
     >
       <FieldGroup
@@ -48,6 +49,6 @@ export default function DeckSettingsSheet(props: SheetLayerProps) {
           sheet={{ noneLabel: 'Sin variante' }}
         />
       </FieldGroup>
-    </BottomSheet>
+    </Sheet>
   );
 }

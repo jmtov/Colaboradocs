@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import type { Component } from 'solid-js';
 import styles from './IconButton.module.css';
 

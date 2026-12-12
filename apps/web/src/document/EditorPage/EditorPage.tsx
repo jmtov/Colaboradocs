@@ -1,4 +1,5 @@
-import { ActionMenu, Button } from '@colaboradocs/review-ui';
+import { ActionMenu } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
 import LockIcon from 'lucide-solid/icons/lock';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
@@ -90,7 +91,7 @@ export default function EditorPage(props: Props) {
                           </span>
                           <Button
                             icon={UploadIcon}
-                            variant="primary"
+                            variant="solid"
                             disabled={
                               (!page.dirty() && !page.hasDraft()) ||
                               hasErrors(page.detailsErrors()) ||

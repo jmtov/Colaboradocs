@@ -5,12 +5,11 @@ import {
   type Task,
 } from '@colaboradocs/review-core';
 import {
-  BottomSheet,
-  Button,
   type SheetLayerProps,
   useOverlay,
   useReview,
 } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import { For, Show } from 'solid-js';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
@@ -77,20 +76,20 @@ export default function TaskDetailSheet(props: Props) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Tarea"
+      subtitle="Tarea"
       title={props.task.title}
-      compact
-      tall
       onClose={props.onClose}
-      headActions={
+      headerRight={
         <Show when={props.canEdit}>
           <Button icon={PencilIcon} onClick={() => props.close('edit')}>
             Editar
           </Button>
         </Show>
       }
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <dl class={styles.facts}>
@@ -167,6 +166,6 @@ export default function TaskDetailSheet(props: Props) {
         <div class={styles.divider} />
         <TaskComments taskId={props.task.id} />
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

@@ -149,7 +149,10 @@ const titles = (host: HTMLElement) =>
     (item) => item.textContent,
   );
 const groupTitles = (host: HTMLElement) =>
-  [...host.querySelectorAll('h2')].map((item) => item.textContent);
+  // sin los de una hoja: al cerrarse sigue montada, sin verse, mientras dura su salida
+  [...host.querySelectorAll('h2')]
+    .filter((item) => !item.closest('dialog'))
+    .map((item) => item.textContent);
 
 const byText = (text: string, root: ParentNode = document) =>
   [...root.querySelectorAll('button')].filter((item) =>
@@ -650,10 +653,11 @@ describe('Tareas', () => {
       const host = mount();
       await wait(200);
       expect(titles(host)).toHaveLength(4);
+      // solo en hojas abiertas: la que se cerró sigue montada mientras dura su salida
       const last = (text: string) =>
-        [...document.querySelectorAll('button')]
+        [...document.querySelectorAll('dialog[open] button')]
           .filter((item) => item.textContent?.trim().startsWith(text))
-          .at(-1);
+          .at(-1) as HTMLButtonElement | undefined;
       buttonByText(host, 'Filtros')?.click();
       await wait(80);
       // La hoja de filtros solo muestra una fila; los documentos están en otra hoja.

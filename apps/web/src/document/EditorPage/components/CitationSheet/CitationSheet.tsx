@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import BookOpenIcon from 'lucide-solid/icons/book-open';
 import QuoteIcon from 'lucide-solid/icons/quote';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -18,12 +18,13 @@ export default function CitationSheet(props: CitationSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Bibliografía"
+      subtitle="Bibliografía"
       title={props.selected ? 'Editar la cita' : 'Insertar una cita'}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <Show
@@ -72,7 +73,7 @@ export default function CitationSheet(props: CitationSheetProps) {
           </Button>
           <Button
             icon={QuoteIcon}
-            variant="primary"
+            variant="solid"
             disabled={chosen().length === 0}
             onClick={() => props.close([...chosen()].sort((a, b) => a - b))}
           >
@@ -80,6 +81,6 @@ export default function CitationSheet(props: CitationSheetProps) {
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

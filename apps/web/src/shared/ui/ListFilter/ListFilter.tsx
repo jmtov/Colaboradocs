@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import SearchIcon from 'lucide-solid/icons/search';
 import SlidersIcon from 'lucide-solid/icons/sliders-horizontal';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -63,7 +63,7 @@ export default function ListFilter(props: Props) {
             {(title) => (
               <Button
                 icon={CloseIcon}
-                variant="primary"
+                variant="solid"
                 aria-label={`Quitar el filtro ${title()}`}
                 onClick={() => props.onClear?.()}
               >

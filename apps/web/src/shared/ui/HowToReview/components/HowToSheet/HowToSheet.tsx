@@ -1,8 +1,5 @@
-import {
-  BottomSheet,
-  Button,
-  type SheetLayerProps,
-} from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
@@ -18,12 +15,13 @@ export default function HowToSheet(props: SheetLayerProps) {
   const howTo = useHowToSheet({ close: () => props.close() });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Guía"
+      subtitle="Guía"
       title="Cómo revisar"
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <ol class={styles.steps}>
@@ -55,11 +53,11 @@ export default function HowToSheet(props: SheetLayerProps) {
               No volver a mostrar
             </Button>
           </Show>
-          <Button icon={CheckIcon} variant="primary" onClick={howTo.close}>
+          <Button icon={CheckIcon} variant="solid" onClick={howTo.close}>
             Entendido
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

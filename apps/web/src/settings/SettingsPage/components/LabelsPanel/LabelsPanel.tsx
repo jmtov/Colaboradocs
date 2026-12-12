@@ -1,4 +1,5 @@
-import { ActionMenu, Button } from '@colaboradocs/review-ui';
+import { ActionMenu } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
@@ -24,7 +25,7 @@ export default function LabelsPanel() {
     <>
       <Button
         icon={PlusIcon}
-        variant="primary"
+        variant="solid"
         onClick={() => panel.create(null)}
       >
         Nueva etiqueta
