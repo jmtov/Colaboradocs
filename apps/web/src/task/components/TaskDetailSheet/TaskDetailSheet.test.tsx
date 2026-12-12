@@ -8,7 +8,11 @@ import TaskDetailSheet from './TaskDetailSheet';
 // El detalle pide la imagen de quien tiene la tarea; aquí no hay sesión ni servidor.
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
-  useReview: () => ({ peopleAvatars: { urlFor: () => null } }),
+  useReview: () => ({
+    peopleAvatars: { urlFor: () => null },
+    downloads: { has: () => false, busy: () => false },
+  }),
+  useSnackbar: () => ({ success: () => undefined, error: () => undefined }),
 }));
 
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));

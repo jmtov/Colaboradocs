@@ -132,3 +132,79 @@ describe('API con copias locales', () => {
     expect(onUnauthorized).toHaveBeenCalled();
   });
 });
+
+describe('API: descargar para leer sin red', () => {
+  const IMG = '/api/images/0a1b2c3d-4e5f';
+  const WITH_IMAGE = {
+    id: 'd1',
+    title: 'Doc',
+    sections: [{ html: `<img src="${IMG}" alt="x">` }],
+  };
+
+  /** Responde según la ruta pedida; `fail` hace fallar las que contengan ese texto. */
+  function routes(fail?: string) {
+    return vi.fn(async (url: string) => {
+      if (fail && url.includes(fail)) return json({ error: 'x' }, 500);
+      if (url.endsWith('/content')) return json(WITH_IMAGE);
+      if (url.endsWith('/review')) return json({ comments: [], approvals: [] });
+      if (url.includes('/tasks?document=')) return json(TASKS);
+      if (url.endsWith('/comments')) return json([]);
+      if (url.startsWith('/api/images/')) {
+        return new Response(new Blob(['png'], { type: 'image/png' }));
+      }
+      return json({}, 404);
+    });
+  }
+
+  it('guarda contenido, revisión, tareas e imágenes y dice cuáles imágenes', async () => {
+    const { api, store } = setup();
+    vi.stubGlobal('fetch', routes());
+    expect(await api.downloadDocument('d1')).toEqual({ images: [IMG] });
+    expect(await store.keys()).toEqual([
+      'ana:doc:d1:content',
+      'ana:doc:d1:review',
+      'ana:doc:d1:tasks',
+      `ana:image:${IMG}`,
+    ]);
+  });
+
+  it('lo descargado se lee entero sin red', async () => {
+    const { api } = setup();
+    vi.stubGlobal('fetch', routes());
+    await api.downloadDocument('d1');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    expect(await api.fetchContent('d1')).toEqual(WITH_IMAGE);
+    expect(await api.fetchDocumentTasks('d1')).toEqual(TASKS);
+    expect((await api.fetchImage(IMG)).size).toBe(3);
+  });
+
+  it('si una parte falla, la descarga falla', async () => {
+    const { api } = setup();
+    vi.stubGlobal('fetch', routes('/review'));
+    await expect(api.downloadDocument('d1')).rejects.toBeInstanceOf(
+      ApiRequestError,
+    );
+  });
+
+  it('si el almacén no guarda, la descarga no finge que sí', async () => {
+    const { store, onFallback } = setup();
+    const full = { ...store, put: () => Promise.reject(new Error('cuota')) };
+    const api = createReviewApi({
+      documentId: () => 'd1',
+      getToken: () => 'token',
+      onUnauthorized: () => undefined,
+      snapshots: { store: full, scope: () => 'ana', onFallback },
+    });
+    vi.stubGlobal('fetch', routes());
+    await expect(api.downloadDocument('d1')).rejects.toBeInstanceOf(
+      ApiRequestError,
+    );
+  });
+
+  it('descargar una tarea guarda sus comentarios', async () => {
+    const { api, store } = setup();
+    vi.stubGlobal('fetch', routes());
+    await api.downloadTask('t1');
+    expect(await store.keys()).toEqual(['ana:task:t1:comments']);
+  });
+});

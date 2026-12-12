@@ -426,15 +426,19 @@ describe('HomePage', () => {
     await wait();
     expect(member.textContent).toContain('Nuevo documento');
     expect(member.textContent).not.toContain('Word, Markdown o JSON');
-    // Todas las personas tienen el menú de la tarjeta, pero con solo «Fijar».
+    // Todas las personas tienen el menú de la tarjeta, pero solo con «Fijar» y «Disponible sin conexión».
     expect(
       member.querySelectorAll('button[aria-label^="Acciones de"]'),
     ).toHaveLength(2);
     openMenus(member);
     const memberItems = [...member.querySelectorAll('li [popover] button')];
+    const OFFLINE =
+      'Disponible sin conexiónGuarda el texto, los comentarios y las imágenes';
     expect(memberItems.map((entry) => entry.textContent?.trim())).toEqual([
       'Fijar',
+      OFFLINE,
       'Fijar',
+      OFFLINE,
     ]);
 
     document.body.innerHTML = '';
@@ -452,6 +456,37 @@ describe('HomePage', () => {
     const cells = admin.querySelector('ul')?.querySelectorAll(':scope > li');
     expect(cells).toHaveLength(3);
     expect(cells?.[2]?.textContent).toContain('Nuevo documento');
+  });
+
+  it('«Disponible sin conexión» descarga el documento, marca su tarjeta y se puede quitar', async () => {
+    // happy-dom no trae la API de popover: basta con que cerrar el menú no falle.
+    HTMLElement.prototype.hidePopover = () => undefined;
+    signIn(false);
+    const host = mount([item('a'), item('b')]);
+    await wait();
+    const mark = () =>
+      host.querySelectorAll('[aria-label="Disponible sin conexión"]').length;
+    expect(mark()).toBe(0);
+
+    openMenus(host);
+    const offlineItem = () =>
+      [...host.querySelectorAll('li [popover] button')].filter((button) =>
+        button.textContent?.startsWith('Disponible sin conexión'),
+      );
+    (offlineItem()[0] as HTMLElement).click();
+    await wait(100);
+    // Solo la tarjeta del primer documento queda marcada.
+    expect(mark()).toBe(1);
+    expect(
+      host.querySelectorAll('li [popover] button')[1]?.textContent,
+    ).toContain('Quitar de sin conexión');
+
+    const removeItem = [...host.querySelectorAll('li [popover] button')].find(
+      (button) => button.textContent?.startsWith('Quitar de sin conexión'),
+    );
+    (removeItem as HTMLElement).click();
+    await wait(100);
+    expect(mark()).toBe(0);
   });
 
   it('el admin ve la sección de presentaciones con «Nueva presentación» aunque no haya ninguna; los demás no', async () => {

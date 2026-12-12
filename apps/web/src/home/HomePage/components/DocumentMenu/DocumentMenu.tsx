@@ -6,6 +6,8 @@ import {
   MenuPanel,
 } from '@colaboradocs/review-ui';
 import ArchiveIcon from 'lucide-solid/icons/archive';
+import CloudOffIcon from 'lucide-solid/icons/cloud-off';
+import DownloadIcon from 'lucide-solid/icons/download';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PinIcon from 'lucide-solid/icons/pin';
@@ -24,7 +26,7 @@ type Props = {
   isAdmin: boolean;
 };
 
-/** Menú de un documento: fijarlo (todas las personas) y, para admins, editarlo, etiquetarlo, reemplazar el archivo o archivarlo. */
+/** Menú de un documento: fijarlo y tenerlo sin conexión (todas las personas) y, para admins, editarlo, etiquetarlo, reemplazar el archivo o archivarlo. */
 export default function DocumentMenu(props: Props) {
   const documentMenu = useDocumentMenu(
     () => props.id,
@@ -56,6 +58,20 @@ export default function DocumentMenu(props: Props) {
                 icon={documentMenu.pin.pinned() ? PinOffIcon : PinIcon}
                 label={documentMenu.pin.label()}
                 onClick={documentMenu.togglePin}
+              />
+              <MenuItem
+                icon={
+                  documentMenu.offlineCopy.downloaded()
+                    ? CloudOffIcon
+                    : DownloadIcon
+                }
+                label={documentMenu.offlineCopy.label()}
+                description={
+                  documentMenu.offlineCopy.downloaded()
+                    ? 'Borra la copia de este dispositivo'
+                    : 'Guarda el texto, los comentarios y las imágenes'
+                }
+                onClick={documentMenu.toggleOfflineCopy}
               />
               <Show when={props.isAdmin}>
                 <MenuItem

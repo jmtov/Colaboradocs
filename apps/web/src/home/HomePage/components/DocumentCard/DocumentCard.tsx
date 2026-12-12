@@ -1,6 +1,8 @@
 import type { DocumentListItem } from '@colaboradocs/review-core';
 import { documentDate, kindLabel } from '@colaboradocs/review-core';
+import { useReview } from '@colaboradocs/review-ui';
 import CheckIcon from 'lucide-solid/icons/check';
+import CloudDownloadIcon from 'lucide-solid/icons/cloud-download';
 import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import { Show } from 'solid-js';
 import { documentPath } from '@/shared/router/router';
@@ -18,6 +20,7 @@ type Props = {
 
 /** La tarjeta de un documento: la de la home y la de la página de una etiqueta. */
 export default function DocumentCard(props: Props) {
+  const review = useReview();
   return (
     <Card
       href={documentPath(props.document.id)}
@@ -54,6 +57,12 @@ export default function DocumentCard(props: Props) {
                 : `${props.document.approvals} aprobaciones`
             }
           />
+          <Show when={review.downloads.has('document', props.document.id)}>
+            <CardStat
+              icon={CloudDownloadIcon}
+              label="Disponible sin conexión"
+            />
+          </Show>
         </>
       }
       time={

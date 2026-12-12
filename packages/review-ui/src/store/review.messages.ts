@@ -171,3 +171,15 @@ export function describeTaskError(error: unknown): string {
       return 'No se pudo completar la acción.';
   }
 }
+
+export function describeDownloadError(error: unknown): string {
+  if (error instanceof ApiRequestError) {
+    if (error.code === 'network') {
+      return 'No se pudo descargar: hace falta conexión (o no hay espacio en este dispositivo).';
+    }
+    if (error.code === 'not_found' || error.code === 'forbidden') {
+      return 'Ya no puedes ver esto, así que no se descargó.';
+    }
+  }
+  return 'No se pudo descargar.';
+}

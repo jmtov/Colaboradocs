@@ -9,6 +9,7 @@ import {
 import { createSignal } from 'solid-js';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
+import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
 import { editPath, navigate } from '@/shared/router/router';
 import { usePin } from '../../pin.hooks';
 
@@ -26,6 +27,9 @@ export function useDocumentMenu(
   const overlay = useOverlay();
   const labelPicker = useLabelPicker();
   const pin = usePin('document', id);
+  const offlineCopy = useOfflineCopy('document', id, () => ({
+    title: title(),
+  }));
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -38,6 +42,11 @@ export function useDocumentMenu(
   function togglePin() {
     refs.menu.hidePopover();
     pin.toggle();
+  }
+
+  function toggleOfflineCopy() {
+    refs.menu.hidePopover();
+    void offlineCopy.toggle();
   }
 
   function onToggle(event: ToggleEvent) {
@@ -99,6 +108,8 @@ export function useDocumentMenu(
     toggle,
     pin,
     togglePin,
+    offlineCopy,
+    toggleOfflineCopy,
     onToggle,
     edit,
     replace,

@@ -13,6 +13,7 @@ import {
 } from '@colaboradocs/review-ui';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import { For, Show } from 'solid-js';
+import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
 import { documentPath, labelPath, navigate } from '@/shared/router/router';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import RichTextView from '@/shared/ui/RichText/RichTextView';
@@ -37,6 +38,11 @@ type Props = SheetLayerProps<'edit'> & {
 export default function TaskDetailSheet(props: Props) {
   const overlay = useOverlay();
   const review = useReview();
+  const offlineCopy = useOfflineCopy(
+    'task',
+    () => props.task.id,
+    () => ({ title: props.task.title, task: props.task }),
+  );
   /** Las etiquetas de la tarea, cada una bajo su grupo; las que no tienen, en «Etiquetas». */
   const labelRows = () =>
     groupLabels(
@@ -122,6 +128,12 @@ export default function TaskDetailSheet(props: Props) {
               </TextButton>
             </dd>
           </Show>
+          <dt>Sin conexión</dt>
+          <dd>
+            <TextButton resting onClick={() => void offlineCopy.toggle()}>
+              {offlineCopy.label()}
+            </TextButton>
+          </dd>
           <For each={labelRows()}>
             {(row) => (
               <>
