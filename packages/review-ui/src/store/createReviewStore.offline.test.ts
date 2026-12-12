@@ -77,6 +77,43 @@ describe('createReviewStore: copias locales', () => {
     dispose.run();
   });
 
+  it('un comentario sin red avisa que no se guardó; con otro fallo, el aviso de la acción', async () => {
+    const notify = vi.fn();
+    const dispose: { run: () => void } = { run: () => undefined };
+    const store = createRoot((run) => {
+      dispose.run = run;
+      return createReviewStore({
+        documentId: () => 'd1',
+        storage: memoryStorage({ 'review:session': SESSION }),
+        snapshots: createMemorySnapshotStore(),
+        notify,
+      });
+    });
+    const comment = { blockId: 'b1', text: 'Hola' } as Parameters<
+      typeof store.addComment
+    >[0];
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    await store.addComment(comment);
+    expect(notify).toHaveBeenLastCalledWith(
+      'Sin conexión: el cambio no se guardó.',
+      'error',
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(new Response('{"error":"boom"}', { status: 500 })),
+    );
+    await store.addComment(comment);
+    expect(notify).toHaveBeenLastCalledWith(
+      'No se pudo guardar el comentario.',
+      'error',
+    );
+    dispose.run();
+  });
+
   it('cerrar sesión borra todas las copias', async () => {
     const { store, snapshots, dispose } = setup();
     await snapshots.put('ana:doc:d1:content', { id: 'd1' });
