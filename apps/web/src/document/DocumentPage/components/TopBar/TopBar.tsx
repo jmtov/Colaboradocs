@@ -1,10 +1,13 @@
 import { Button, useReview } from '@colaboradocs/review-ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
+import CloudDownloadIcon from 'lucide-solid/icons/cloud-download';
+import DownloadIcon from 'lucide-solid/icons/download';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PrinterIcon from 'lucide-solid/icons/printer';
 import { Show } from 'solid-js';
 import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
+import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
 import { editPath, navigate } from '@/shared/router/router';
 import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import styles from './TopBar.module.css';
@@ -12,6 +15,8 @@ import styles from './TopBar.module.css';
 type Props = {
   /** Id del documento: el enlace «Editar» (admins y quienes pueden editarlo) va a su editor. */
   documentId: string;
+  /** Título completo: con él se guarda la copia sin conexión. */
+  documentTitle: string;
   documentName: string;
   /** Enlace de regreso a la home de documentos. */
   showBack?: boolean;
@@ -30,6 +35,11 @@ export default function TopBar(props: Props) {
   const review = useReview();
 
   const documentAccess = useDocumentAccess(() => props.documentId);
+  const offlineCopy = useOfflineCopy(
+    'document',
+    () => props.documentId,
+    () => ({ title: props.documentTitle }),
+  );
 
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
@@ -97,6 +107,15 @@ export default function TopBar(props: Props) {
               Editar
             </Button>
           </Show>
+          <Button
+            icon={offlineCopy.downloaded() ? CloudDownloadIcon : DownloadIcon}
+            size="sm"
+            aria-label={offlineCopy.label()}
+            pressed={offlineCopy.downloaded()}
+            title={offlineCopy.label()}
+            disabled={offlineCopy.busy()}
+            onClick={() => void offlineCopy.toggle()}
+          />
           {/* Llamada, fuera por ahora (se está rediseñando): `props.onCall` sigue disponible. */}
           <Button
             icon={PrinterIcon}

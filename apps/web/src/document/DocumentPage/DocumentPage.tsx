@@ -50,6 +50,7 @@ export default function DocumentPage(props: {
     <>
       <TopBar
         documentId={props.content.id}
+        documentTitle={props.content.title}
         documentName={props.content.shortName ?? props.content.title}
         showBack={props.multiple}
         currentLabel={page.currentLabel()}

@@ -10,6 +10,7 @@ import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton'
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
+import OfflineNotice from '@/shared/offline/OfflineNotice/OfflineNotice';
 import { type HomeTab, navigate } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import StateCard from '@/shared/ui/StateCard/StateCard';
@@ -140,6 +141,7 @@ export default function App() {
               </Match>
             </Switch>
           </div>
+          <OfflineNotice />
         </PinGate>
       </ReviewProvider>
       <UpdateNotice />

@@ -144,6 +144,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
   async function refresh() {
     if (!session()) return;
     const requested = documentId();
+    // Si la lectura vuelve a caer en la copia local, `onFallback` lo marca de nuevo.
+    setCopySavedAt(null);
     try {
       if (requested === null) {
         const fetched = await api.fetchDocuments();
