@@ -50,6 +50,17 @@ import { BlockLayer, PinGate, ReviewProvider } from '@colaboradocs/review-ui';
 
 `src/api/review.api.ts` habla con `/api` (ruta fija, mismo origen). En desarrollo la app host hace proxy a `wrangler dev`. Los tipos vienen de `review-core`.
 
+## Copias sin conexión
+
+Lectura sin red, sobre el módulo `cache` de `@enrique/offline-kit` (IndexedDB; en pruebas, memoria). `createReviewApi({ snapshots })` lee del servidor y, si falla por red, usa la copia local (`copySavedAt` en el store dice de cuándo es). Qué se guarda:
+
+- **Siempre:** mis tareas (`tasks:mine`) y la lista de documentos (`documents`).
+- **Solo si la persona lo descargó** (`keep: 'if-downloaded'`): contenido, revisión, tareas e imágenes de un documento; comentarios de una tarea. Leer con red refresca esa copia; leer algo no descargado no deja nada.
+- **Marcas:** `createDownloadsStore` (`review.downloads`) lleva un registro `download:<tipo>:<id>` por elemento descargado (título, imágenes, fecha). `api.downloadDocument` / `downloadTask` guardan y **verifican** que quedó guardado (un almacén lleno falla en silencio al escribir). Quitar borra la copia y las imágenes que ningún otro documento descargado use.
+- **Claves:** `<id de la persona>:<clave>`; una persona no lee lo de otra en el mismo dispositivo. Cerrar sesión o un 401 vacían todo el almacén.
+- Si el navegador ya sabe que no hay red (`navigator.onLine === false`), no se intenta el `fetch`: se lee la copia de inmediato.
+- Lo demás (acceso, personas, avatares, etiquetas) no se guarda: sin red degrada (iniciales, listas vacías) sin romper. `run()` avisa «Sin conexión: el cambio no se guardó.» cuando una escritura falla por red.
+
 ## Reglas
 
 - **Imports relativos** dentro de `src/`, no `@/`: el alias rompe al consumir el paquete desde otra app.
