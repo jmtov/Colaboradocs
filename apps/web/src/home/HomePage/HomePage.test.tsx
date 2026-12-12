@@ -97,6 +97,45 @@ afterEach(() => {
 });
 
 describe('HomePage', () => {
+  it('presentaciones: si ninguna coincide, «Quitar el filtro» las devuelve', async () => {
+    signIn(true);
+    const deck = (id: string, title: string) => ({
+      id,
+      title,
+      themeId: 'neutral',
+      slides: 3,
+      hasDraft: false,
+      updatedAt: new Date().toISOString(),
+      labels: [],
+    });
+    const host = mount(
+      [item('a')],
+      [deck('charla', 'Mi charla'), deck('taller', 'Taller')],
+      'decks',
+    );
+    await wait();
+    const hrefs = () =>
+      [...host.querySelectorAll('a[href^="/p/"]')].map((a) =>
+        a.getAttribute('href'),
+      );
+    expect(hrefs()).toEqual(['/p/charla', '/p/taller']);
+    const input = host.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!input) throw new Error('falta el buscador');
+    input.value = 'zzzz';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait();
+    expect(host.textContent).toContain('Ninguna presentación coincide');
+    expect(host.textContent).not.toContain('Nueva presentación');
+    expect(hrefs()).toEqual([]);
+    const clear = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Quitar el filtro',
+    );
+    clear?.click();
+    await wait();
+    expect(hrefs()).toEqual(['/p/charla', '/p/taller']);
+    expect(host.textContent).toContain('Nueva presentación');
+  });
+
   it('muestra las presentaciones con enlace a /p/<id>, y nada si no hay', async () => {
     signIn();
     const host = mount(
@@ -292,12 +331,14 @@ describe('HomePage', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await wait();
     expect(host.textContent).toContain('Ningún documento coincide');
+    expect(host.textContent).not.toContain('Nuevo documento');
     const clear = [...host.querySelectorAll('button')].find(
       (button) => button.textContent === 'Quitar el filtro',
     );
     clear?.click();
     await wait();
     expect(hrefs()).toEqual(['/d/a', '/d/b']);
+    expect(host.textContent).toContain('Nuevo documento');
 
     // El tipo se elige en la hoja de filtros.
     const filters = [...host.querySelectorAll('button')].find(

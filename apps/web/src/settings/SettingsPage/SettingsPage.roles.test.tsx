@@ -153,7 +153,7 @@ describe('Configuración: roles de etiqueta', () => {
     const calls = fakeApi([]);
     const host = mount();
     await wait(300);
-    expect(host.textContent).toContain('Todavía no hay roles.');
+    expect(host.textContent).toContain('Todavía no hay roles');
     buttons('Nuevo rol', host)[0]?.click();
     await wait(300);
     const input =
@@ -215,7 +215,7 @@ describe('Configuración: roles de etiqueta', () => {
     expect(calls).toEqual([
       { method: 'DELETE', url: '/api/admin/label-roles/r1', body: undefined },
     ]);
-    expect(host.textContent).toContain('Todavía no hay roles.');
+    expect(host.textContent).toContain('Todavía no hay roles');
   });
 
   it('«Editar» de una etiqueta trae también descripción y responsables, y guarda solo lo que cambió', async () => {

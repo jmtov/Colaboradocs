@@ -2,13 +2,17 @@ import { ActionMenu, Button } from '@colaboradocs/review-ui';
 import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
+import SearchXIcon from 'lucide-solid/icons/search-x';
+import TagIcon from 'lucide-solid/icons/tag';
 import TrashIcon from 'lucide-solid/icons/trash';
+import UsersIcon from 'lucide-solid/icons/users';
 import { For, Show } from 'solid-js';
 import { describePermissions } from '@/label/label.utils';
 import Link from '@/shared/router/Link';
 import { labelPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import { useLabelsPanel } from './LabelsPanel.hooks';
 import styles from './LabelsPanel.module.css';
 
@@ -54,10 +58,15 @@ export default function LabelsPanel() {
       </Show>
       <Show
         when={!panel.isEmpty()}
-        fallback={<p class={styles.empty}>Todavía no hay etiquetas.</p>}
+        fallback={<StateCard icon={TagIcon} title="Todavía no hay etiquetas" />}
       >
         <Show when={panel.noMatch()}>
-          <p class={styles.empty}>Ninguna etiqueta coincide.</p>
+          <StateCard
+            compact
+            icon={SearchXIcon}
+            title="Ninguna etiqueta coincide"
+            description="Cambia los filtros para ver otros resultados."
+          />
         </Show>
         <For each={panel.sections()}>
           {(section) => (
@@ -149,7 +158,15 @@ export default function LabelsPanel() {
         <ul class={styles.list}>
           <For
             each={panel.roles()}
-            fallback={<li class={styles.emptyGroup}>Todavía no hay roles.</li>}
+            fallback={
+              <li class={styles.emptyGroup}>
+                <StateCard
+                  compact
+                  icon={UsersIcon}
+                  title="Todavía no hay roles"
+                />
+              </li>
+            }
           >
             {(role) => (
               <li class={styles.row}>

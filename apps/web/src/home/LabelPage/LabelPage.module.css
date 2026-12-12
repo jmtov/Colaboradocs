@@ -17,13 +17,6 @@
   border: var(--border-w) dashed var(--line);
 }
 
-.denied {
-  padding-block: var(--space-6);
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-}
-
 /* La cabecera (hero y personas): una columna con un solo `gap`, igual que en la página del documento. */
 .top {
   display: flex;

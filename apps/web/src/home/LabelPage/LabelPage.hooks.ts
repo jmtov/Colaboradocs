@@ -92,6 +92,7 @@ export function useLabelPage(id: () => string) {
     failed: () => detail.error !== undefined && !notFound(),
     documents,
     decks: decksWith,
+    retry: () => void refetch(),
     refetchDecks: () => void refetchDecks(),
     tasks,
     people,

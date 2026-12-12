@@ -172,8 +172,22 @@ describe('Configuración: perfil', () => {
     fakeApi(true);
     const host = mount();
     await wait(300);
-    expect(host.textContent).toContain('No se pudo cargar la lista');
+    expect(host.textContent).toContain('No pudimos traer los dispositivos');
     expect(host.textContent).toContain('Luis');
+  });
+
+  it('«Reintentar» vuelve a pedir la lista de dispositivos', async () => {
+    fakeApi(true);
+    const host = mount();
+    await wait(300);
+    const asked = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url]) => String(url) === '/api/me/devices').length;
+    expect(asked()).toBe(1);
+    buttons('Reintentar', host)[0]?.click();
+    await wait(300);
+    expect(asked()).toBe(2);
   });
 
   const choose = (host: HTMLElement, file: File) => {

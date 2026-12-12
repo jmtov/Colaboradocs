@@ -105,7 +105,7 @@ describe('LabelsTab', () => {
       host.querySelector('[role="status"][aria-label="Cargando"]'),
     ).not.toBeNull();
     expect(host.querySelectorAll('li')).toHaveLength(6);
-    expect(host.textContent).not.toContain('Todavía no hay etiquetas.');
+    expect(host.textContent).not.toContain('Todavía no hay etiquetas');
     expect(host.textContent).not.toContain('No se pudo cargar');
 
     resolveLabels(json([]));
@@ -117,7 +117,7 @@ describe('LabelsTab', () => {
     const host = mountTab();
     await wait();
 
-    expect(host.textContent).toContain('Todavía no hay etiquetas.');
+    expect(host.textContent).toContain('Todavía no hay etiquetas');
     expect(
       host.querySelector('[role="status"][aria-label="Cargando"]'),
     ).toBeNull();

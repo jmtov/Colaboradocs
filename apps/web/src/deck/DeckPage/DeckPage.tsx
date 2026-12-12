@@ -1,8 +1,9 @@
 import { Button, useReview } from '@colaboradocs/review-ui';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
+import FileXIcon from 'lucide-solid/icons/file-x';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
-import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import { Match, Show, Switch } from 'solid-js';
 import {
   DECKS_PATH,
@@ -11,8 +12,10 @@ import {
   slideFromSearch,
   withSlide,
 } from '@/shared/router/router';
-import Loading from '@/shared/ui/Loading/Loading';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PageBar from '@/shared/ui/PageBar/PageBar';
+import StateCard from '@/shared/ui/StateCard/StateCard';
+import StatePage from '@/shared/ui/StatePage/StatePage';
 import { useBarHidden, useDeckPage } from './DeckPage.hooks';
 import styles from './DeckPage.module.css';
 import DeckSkeleton from './DeckSkeleton/DeckSkeleton';
@@ -29,19 +32,26 @@ export default function DeckPage(props: Props) {
   return (
     <Switch>
       <Match when={page.deck.error && page.notFound()}>
-        <Loading>
-          <h1>No encontramos esa presentación</h1>
-        </Loading>
+        <StatePage>
+          <StateCard
+            icon={FileXIcon}
+            title="No encontramos esa presentación"
+            action={{
+              label: 'Ver las presentaciones',
+              icon: ArrowLeftIcon,
+              href: DECKS_PATH,
+              onClick: () => navigate(DECKS_PATH),
+            }}
+          />
+        </StatePage>
       </Match>
       <Match when={page.deck.error}>
-        <Loading>
-          <h1>No se pudo cargar la presentación</h1>
-          <p>
-            <Button icon={RefreshIcon} onClick={() => void page.refetch()}>
-              Reintentar
-            </Button>
-          </p>
-        </Loading>
+        <StatePage>
+          <LoadFailure
+            subject="la presentación"
+            onRetry={() => void page.refetch()}
+          />
+        </StatePage>
       </Match>
       <Match when={page.deck()} keyed>
         {(deck) => (

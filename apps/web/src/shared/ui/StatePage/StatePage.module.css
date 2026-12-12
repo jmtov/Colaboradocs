@@ -1,0 +1,6 @@
+.page {
+  max-width: calc(40rem + var(--gutter-left) + var(--gutter-right));
+  padding-block: var(--space-7);
+  padding-inline: var(--gutter);
+  margin: 0 auto;
+}

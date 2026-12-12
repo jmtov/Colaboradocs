@@ -2,13 +2,3 @@
   display: grid;
   gap: var(--list-gap);
 }
-
-.clearFilter {
-  padding: 0;
-  font: inherit;
-  color: var(--fg);
-  text-decoration: underline;
-  cursor: pointer;
-  background: none;
-  border: 0;
-}

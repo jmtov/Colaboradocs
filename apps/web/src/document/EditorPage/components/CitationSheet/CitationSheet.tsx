@@ -1,7 +1,9 @@
 import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import BookOpenIcon from 'lucide-solid/icons/book-open';
 import QuoteIcon from 'lucide-solid/icons/quote';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, For, Show } from 'solid-js';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import styles from './CitationSheet.module.css';
 import type { CitationSheetProps } from './CitationSheet.types';
 
@@ -27,10 +29,12 @@ export default function CitationSheet(props: CitationSheetProps) {
         <Show
           when={props.sources.length > 0}
           fallback={
-            <p class={styles.text}>
-              Todavía no hay fuentes. Agrégalas en la bibliografía, al final del
-              documento, y vuelve a intentarlo.
-            </p>
+            <StateCard
+              compact
+              icon={BookOpenIcon}
+              title="Todavía no hay fuentes"
+              description="Agrégalas en la bibliografía, al final del documento, y vuelve a intentarlo."
+            />
           }
         >
           <p class={styles.text}>

@@ -16,13 +16,15 @@ export function useTaskComments(taskId: () => string) {
   const [draft, setDraft] = createSignal('');
   const [error, setError] = createSignal<string | undefined>();
 
-  onMount(async () => {
+  async function load() {
+    setFailed(false);
     try {
       setComments(await review.tasks.listComments(taskId()));
     } catch {
       setFailed(true);
     }
-  });
+  }
+  onMount(load);
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
@@ -72,6 +74,7 @@ export function useTaskComments(taskId: () => string) {
   return {
     comments,
     failed,
+    retry: () => void load(),
     error,
     text,
     setText,

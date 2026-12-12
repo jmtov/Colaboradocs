@@ -83,6 +83,7 @@ export function useProfilePanel() {
       return person ? roleOf(person) : '';
     },
     devices,
+    retryDevices: () => void refetch(),
     closeDevice: (device: MyDevice) => void closeDevice(device),
     logout: () => review.logout(),
   };

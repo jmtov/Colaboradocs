@@ -1,7 +1,10 @@
 import type { DocumentListItem } from '@colaboradocs/review-core';
+import SearchXIcon from 'lucide-solid/icons/search-x';
+import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import { editPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import AddCard from '../AddCard/AddCard';
 import CardGrid from '../CardGrid/CardGrid';
 import DocumentCard from '../DocumentCard/DocumentCard';
@@ -21,6 +24,9 @@ export default function DocumentsTab(props: Props) {
     () => props.isAdmin,
   );
   const filtering = () => tab.visible().length !== props.documents.length;
+  /** Con filtro y sin coincidencias, «Nuevo documento» sobra: la salida es quitar el filtro. */
+  const noMatches = () =>
+    props.documents.length > 0 && tab.visible().length === 0;
 
   return (
     <>
@@ -46,25 +52,32 @@ export default function DocumentsTab(props: Props) {
             )}
           </For>
 
-          <Show when={props.documents.length > 0 && tab.visible().length === 0}>
+          <Show when={noMatches()}>
             <GridMessage>
-              Ningún documento coincide.{' '}
-              <button
-                type="button"
-                class={styles.clearFilter}
-                onClick={tab.clearFilter}
-              >
-                Quitar el filtro
-              </button>
+              <StateCard
+                compact
+                icon={SearchXIcon}
+                title="Ningún documento coincide"
+                description="Cambia los filtros para ver otros resultados."
+                action={{
+                  label: 'Quitar el filtro',
+                  icon: XIcon,
+                  onClick: tab.clearFilter,
+                }}
+              />
             </GridMessage>
           </Show>
-          <AddCard
-            label="Nuevo documento"
-            hint={
-              props.isAdmin ? 'Desde cero, Word, Markdown o JSON' : 'Desde cero'
-            }
-            onClick={tab.openUpload}
-          />
+          <Show when={!noMatches()}>
+            <AddCard
+              label="Nuevo documento"
+              hint={
+                props.isAdmin
+                  ? 'Desde cero, Word, Markdown o JSON'
+                  : 'Desde cero'
+              }
+              onClick={tab.openUpload}
+            />
+          </Show>
         </CardGrid>
       </section>
       <Show when={tab.drafts().length > 0}>

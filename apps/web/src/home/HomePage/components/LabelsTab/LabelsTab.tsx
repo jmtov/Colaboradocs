@@ -1,7 +1,8 @@
+import TagIcon from 'lucide-solid/icons/tag';
 import { For, Show } from 'solid-js';
 import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import CardGrid from '../CardGrid/CardGrid';
-import GridMessage from '../GridMessage/GridMessage';
 import LabelCard from '../LabelCard/LabelCard';
 import ListPlaceholder from '../ListPlaceholder/ListPlaceholder';
 import { useLabelsTab } from './LabelsTab.hooks';
@@ -27,9 +28,11 @@ export default function LabelsTab() {
         <Show
           when={tab.sections().length > 0}
           fallback={
-            <CardGrid>
-              <GridMessage>Todavía no hay etiquetas.</GridMessage>
-            </CardGrid>
+            <StateCard
+              icon={TagIcon}
+              title="Todavía no hay etiquetas"
+              description="Se crean en Configuración."
+            />
           }
         >
           <For each={tab.sections()}>

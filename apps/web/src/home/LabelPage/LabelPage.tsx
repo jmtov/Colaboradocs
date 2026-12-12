@@ -1,8 +1,10 @@
 import { Button } from '@colaboradocs/review-ui';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PresentationIcon from 'lucide-solid/icons/presentation';
+import TagIcon from 'lucide-solid/icons/tag';
 import UsersIcon from 'lucide-solid/icons/users';
 import { For, Match, Show, Switch } from 'solid-js';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
@@ -13,9 +15,12 @@ import {
   type LabelSection,
   labelSectionFromSearch,
   labelSectionPath,
+  navigate,
   search,
 } from '@/shared/router/router';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PageBar from '@/shared/ui/PageBar/PageBar';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
@@ -66,16 +71,21 @@ export default function LabelPage(props: Props) {
         <Switch>
           <Match when={page.notFound()}>
             <div class={styles.inner}>
-              <div>
-                <p class={styles.denied}>Esta etiqueta ya no existe.</p>
-              </div>
+              <StateCard
+                icon={TagIcon}
+                title="Esta etiqueta ya no existe"
+                action={{
+                  label: 'Ver las etiquetas',
+                  icon: ArrowLeftIcon,
+                  href: LABELS_PATH,
+                  onClick: () => navigate(LABELS_PATH),
+                }}
+              />
             </div>
           </Match>
           <Match when={page.failed()}>
             <div class={styles.inner}>
-              <div>
-                <p class={styles.denied}>No se pudo cargar la etiqueta.</p>
-              </div>
+              <LoadFailure subject="la etiqueta" onRetry={page.retry} />
             </div>
           </Match>
           <Match when={page.detail()}>
@@ -193,8 +203,10 @@ export default function LabelPage(props: Props) {
                               fallback={
                                 <Show when={page.decks().length === 0}>
                                   <GridMessage>
-                                    Todavía no hay presentaciones con esta
-                                    etiqueta.
+                                    <StateCard
+                                      icon={PresentationIcon}
+                                      title="Todavía no hay presentaciones con esta etiqueta"
+                                    />
                                   </GridMessage>
                                 </Show>
                               }

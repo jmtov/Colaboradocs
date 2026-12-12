@@ -1,5 +1,8 @@
 import { Button } from '@colaboradocs/review-ui';
+import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PlusIcon from 'lucide-solid/icons/plus';
+import SearchXIcon from 'lucide-solid/icons/search-x';
+import XIcon from 'lucide-solid/icons/x';
 import {
   createComputed,
   createSignal,
@@ -10,6 +13,7 @@ import {
 } from 'solid-js';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
@@ -31,19 +35,24 @@ type Props = {
   documentId?: string;
 };
 
+const CREATE_HINT = 'Crea una con «Nueva tarea».';
+
 /** Qué decir cuando no hay ninguna tarea que mostrar. */
-function emptyMessage(page: {
+function emptyState(page: {
   pinnedKind(): 'label' | 'document' | null;
   scope(): TaskScope;
-}): string {
+}): { title: string; description?: string } {
   if (page.pinnedKind() === 'document') {
-    return 'Este documento no tiene tareas. Crea una con «Nueva tarea».';
+    return {
+      title: 'Este documento no tiene tareas',
+      description: CREATE_HINT,
+    };
   }
   if (page.pinnedKind() === 'label') {
-    return 'Esta etiqueta no tiene tareas. Crea una con «Nueva tarea».';
+    return { title: 'Esta etiqueta no tiene tareas', description: CREATE_HINT };
   }
-  if (page.scope() === 'team') return 'El equipo no tiene tareas.';
-  return 'No tienes tareas. Crea una con «Nueva tarea».';
+  if (page.scope() === 'team') return { title: 'El equipo no tiene tareas' };
+  return { title: 'No tienes tareas', description: CREATE_HINT };
 }
 
 export default function TasksTab(props: Props) {
@@ -99,18 +108,24 @@ export default function TasksTab(props: Props) {
                 <LoadFailure subject="las tareas" onRetry={page.retry} />
               </Match>
               <Match when={page.sections().length === 0 || !page.hasAny()}>
-                <p class={styles.empty}>
-                  <Show when={page.hasAny()} fallback={emptyMessage(page)}>
-                    Ninguna tarea coincide.{' '}
-                    <button
-                      type="button"
-                      class={styles.clearFilter}
-                      onClick={page.clearFilter}
-                    >
-                      Quitar el filtro
-                    </button>
-                  </Show>
-                </p>
+                <Show
+                  when={page.hasAny()}
+                  fallback={
+                    <StateCard icon={ListChecksIcon} {...emptyState(page)} />
+                  }
+                >
+                  <StateCard
+                    compact
+                    icon={SearchXIcon}
+                    title="Ninguna tarea coincide"
+                    description="Cambia los filtros para ver otros resultados."
+                    action={{
+                      label: 'Quitar el filtro',
+                      icon: XIcon,
+                      onClick: page.clearFilter,
+                    }}
+                  />
+                </Show>
               </Match>
               <Match when={true}>
                 <div class={styles.sections} data-layout={page.layout()}>

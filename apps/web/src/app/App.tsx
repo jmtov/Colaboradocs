@@ -1,5 +1,6 @@
-import { Button, PinGate, ReviewProvider } from '@colaboradocs/review-ui';
-import RefreshIcon from 'lucide-solid/icons/rotate-cw';
+import { PinGate, ReviewProvider } from '@colaboradocs/review-ui';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import FileXIcon from 'lucide-solid/icons/file-x';
 import { lazy, Match, Suspense, Switch } from 'solid-js';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
@@ -9,9 +10,10 @@ import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton'
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
-import Link from '@/shared/router/Link';
-import type { HomeTab } from '@/shared/router/router';
-import Loading from '@/shared/ui/Loading/Loading';
+import { type HomeTab, navigate } from '@/shared/router/router';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
+import StateCard from '@/shared/ui/StateCard/StateCard';
+import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
@@ -33,14 +35,12 @@ function DocumentRoute(props: { id: string }) {
         <NotFound />
       </Match>
       <Match when={route.content.error}>
-        <Loading>
-          <h1>No se pudo cargar el documento</h1>
-          <p>
-            <Button icon={RefreshIcon} onClick={() => void route.refetch()}>
-              Reintentar
-            </Button>
-          </p>
-        </Loading>
+        <StatePage>
+          <LoadFailure
+            subject="el documento"
+            onRetry={() => void route.refetch()}
+          />
+        </StatePage>
       </Match>
       <Match when={route.content()} keyed>
         {(document) => (
@@ -56,12 +56,18 @@ function DocumentRoute(props: { id: string }) {
 
 function NotFound() {
   return (
-    <Loading>
-      <h1>No encontramos ese documento</h1>
-      <p>
-        <Link href="/">Ver todos los documentos</Link>
-      </p>
-    </Loading>
+    <StatePage>
+      <StateCard
+        icon={FileXIcon}
+        title="No encontramos ese documento"
+        action={{
+          label: 'Ver todos los documentos',
+          icon: ArrowLeftIcon,
+          href: '/',
+          onClick: () => navigate('/'),
+        }}
+      />
+    </StatePage>
   );
 }
 

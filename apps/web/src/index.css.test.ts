@@ -95,7 +95,7 @@ describe('index.css', () => {
       './document/DocumentPage/DocumentPage.module.css',
       './document/EditorPage/EditorPage.module.css',
       './settings/SettingsPage/SettingsPage.module.css',
-      './shared/ui/Loading/Loading.module.css',
+      './shared/ui/StatePage/StatePage.module.css',
     ];
     for (const file of containers) {
       const source = readFileSync(new URL(file, import.meta.url), 'utf8');

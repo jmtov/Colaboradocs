@@ -1,4 +1,6 @@
 import { ActionMenu, Button } from '@colaboradocs/review-ui';
+import CircleXIcon from 'lucide-solid/icons/circle-x';
+import LockIcon from 'lucide-solid/icons/lock';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import SaveIcon from 'lucide-solid/icons/save';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -8,6 +10,7 @@ import DocumentEditor from '@/document/editor/DocumentEditor/DocumentEditor';
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
+import StateCard from '@/shared/ui/StateCard/StateCard';
 import ChangeWarnings from './components/ChangeWarnings/ChangeWarnings';
 import EditorDetails from './components/EditorDetails/EditorDetails';
 import EditorOutline from './components/EditorOutline/EditorOutline';
@@ -51,18 +54,26 @@ export default function EditorPage(props: Props) {
           when={!page.denied()}
           fallback={
             <section class={styles.intro}>
-              <h1 class={styles.title}>No puedes editar este documento</h1>
+              <StateCard
+                icon={LockIcon}
+                title="No puedes editar este documento"
+              />
             </section>
           }
         >
           <Switch>
             <Match when={page.status() === 'error'}>
               <section class={styles.intro}>
-                <h1 class={styles.title}>No se pudo abrir el editor</h1>
-                <p class={styles.hint}>{page.loadError()}</p>
-                <Button icon={RefreshIcon} onClick={() => void page.reload()}>
-                  Reintentar
-                </Button>
+                <StateCard
+                  icon={CircleXIcon}
+                  title="No se pudo abrir el editor"
+                  description={page.loadError()}
+                  action={{
+                    label: 'Reintentar',
+                    icon: RefreshIcon,
+                    onClick: () => void page.reload(),
+                  }}
+                />
               </section>
             </Match>
             <Match when={page.status() === 'ready'}>

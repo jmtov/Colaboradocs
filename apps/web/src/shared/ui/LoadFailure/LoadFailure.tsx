@@ -9,6 +9,8 @@ type Props = {
   /** Lo que no cargó, con su artículo: «los documentos», «las tareas». */
   subject: string;
   onRetry: () => void;
+  /** La versión baja, para un hueco dentro de un panel. */
+  compact?: boolean;
 };
 
 /**
@@ -21,6 +23,7 @@ export default function LoadFailure(props: Props) {
 
   return (
     <StateCard
+      compact={props.compact}
       icon={online() ? FailedIcon : WifiOffIcon}
       title={online() ? 'No se pudo cargar' : 'Sin conexión'}
       description={

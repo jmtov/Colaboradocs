@@ -6,6 +6,7 @@ import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import Avatar from '@/shared/ui/Avatar/Avatar';
 import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useProfilePanel } from './ProfilePanel.hooks';
@@ -76,11 +77,16 @@ export default function ProfilePanel() {
         <Show
           when={profile.devices()}
           fallback={
-            <p class={styles.hint}>
-              {profile.devices.loading
-                ? 'Cargando…'
-                : 'No se pudo cargar la lista.'}
-            </p>
+            <Show
+              when={!profile.devices.loading}
+              fallback={<p class={styles.hint}>Cargando…</p>}
+            >
+              <LoadFailure
+                compact
+                subject="los dispositivos"
+                onRetry={profile.retryDevices}
+              />
+            </Show>
           }
         >
           {(data) => (

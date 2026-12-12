@@ -1,7 +1,10 @@
-import { Button } from '@colaboradocs/review-ui';
-import RefreshIcon from 'lucide-solid/icons/rotate-cw';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import FileXIcon from 'lucide-solid/icons/file-x';
 import { Match, Switch } from 'solid-js';
-import Loading from '@/shared/ui/Loading/Loading';
+import { DECKS_PATH, navigate } from '@/shared/router/router';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
+import StateCard from '@/shared/ui/StateCard/StateCard';
+import StatePage from '@/shared/ui/StatePage/StatePage';
 import './editor.css';
 import { useDeckEditorPage } from './DeckEditorPage.hooks';
 import styles from './DeckEditorPage.module.css';
@@ -22,19 +25,26 @@ export default function DeckEditorPage(props: { id: string }) {
   return (
     <Switch>
       <Match when={page.opened.error && page.notFound()}>
-        <Loading>
-          <h1>No encontramos esa presentación</h1>
-        </Loading>
+        <StatePage>
+          <StateCard
+            icon={FileXIcon}
+            title="No encontramos esa presentación"
+            action={{
+              label: 'Ver las presentaciones',
+              icon: ArrowLeftIcon,
+              href: DECKS_PATH,
+              onClick: () => navigate(DECKS_PATH),
+            }}
+          />
+        </StatePage>
       </Match>
       <Match when={page.opened.error}>
-        <Loading>
-          <h1>No se pudo abrir el editor</h1>
-          <p>
-            <Button icon={RefreshIcon} onClick={() => void page.refetch()}>
-              Reintentar
-            </Button>
-          </p>
-        </Loading>
+        <StatePage>
+          <LoadFailure
+            subject="el editor"
+            onRetry={() => void page.refetch()}
+          />
+        </StatePage>
       </Match>
       <Match when={page.opened()}>
         <div class={styles.app} data-deck-editor>

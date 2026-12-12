@@ -624,6 +624,27 @@ describe('Tareas', () => {
       expect(titles(host)).toEqual(['Escribir el acta']);
     });
 
+    it('si ninguna tarea coincide, «Quitar el filtro» las devuelve', async () => {
+      withDocuments();
+      const host = mount();
+      await wait(200);
+      const input = host.querySelector<HTMLInputElement>(
+        'input[type="search"]',
+      );
+      if (!input) throw new Error('falta el buscador');
+      // En columnas siempre hay secciones (vacías): el aviso sale en lista y por fecha.
+      await pickView(host, { grouping: 'Por fecha', layout: 'Lista' });
+      input.value = 'zzzz';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait();
+      expect(host.textContent).toContain('Ninguna tarea coincide');
+      expect(titles(host)).toEqual([]);
+      buttonByText(host, 'Quitar el filtro')?.click();
+      await wait();
+      expect(host.textContent).not.toContain('Ninguna tarea coincide');
+      expect(titles(host)).toHaveLength(4);
+    });
+
     it('los documentos se eligen en una hoja aparte, con casillas, y el botón de la barra los quita', async () => {
       withDocuments();
       const host = mount();

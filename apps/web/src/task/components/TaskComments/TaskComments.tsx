@@ -15,6 +15,7 @@ import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import Avatar from '@/shared/ui/Avatar/Avatar';
+import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
@@ -61,7 +62,9 @@ export default function TaskComments(props: Props) {
       </SectionTitle>
       <Show
         when={!list.failed()}
-        fallback={<p class={styles.empty}>No se pudieron cargar.</p>}
+        fallback={
+          <LoadFailure compact subject="los comentarios" onRetry={list.retry} />
+        }
       >
         <Show when={(list.comments() ?? []).length > 0}>
           <ul class={styles.list}>

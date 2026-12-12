@@ -417,6 +417,6 @@ describe('página de una etiqueta', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     const host = mount();
     await wait(300);
-    expect(host.textContent).toContain('Esta etiqueta ya no existe.');
+    expect(host.textContent).toContain('Esta etiqueta ya no existe');
   });
 });
