@@ -246,6 +246,12 @@ export function createReviewStore(options: ReviewStoreOptions) {
     }
   }
 
+  /** El título del documento, para reconocerlo en la bandeja de lo que no se pudo enviar. */
+  function documentLabel(id: string): { label?: string } {
+    const title = documents()?.find((item) => item.id === id)?.title;
+    return title ? { label: title } : {};
+  }
+
   /** Sin red: el navegador lo dice, o la petición no llegó. */
   function isOffline(error: unknown): boolean {
     return error instanceof ApiRequestError && error.code === 'network';
@@ -266,7 +272,12 @@ export function createReviewStore(options: ReviewStoreOptions) {
   async function addComment(comment: NewComment) {
     const open = documentId();
     if (open === null) return false;
-    const op: SyncOp = { kind: 'block.comment', documentId: open, comment };
+    const op: SyncOp = {
+      kind: 'block.comment',
+      documentId: open,
+      comment,
+      ...documentLabel(open),
+    };
     const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     if (offline) return queueForLater(op);
     const key = sync.newId();
@@ -314,6 +325,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
       documentId: open,
       blockId,
       approved: !approved,
+      ...documentLabel(open),
     };
     const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     // Con un OK de este bloque esperando (o sin red) el nuevo se pone detrás; la cola lo muestra ya puesto.

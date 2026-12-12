@@ -19,15 +19,25 @@ export type SyncOp =
       patch: TaskPatch;
       /** La versión de la tarea que vio quien cambia; `null` si no hay que comprobarla (ver `queue`). */
       version: number | null;
+      /** Cómo se llamaba la tarea al cambiarla: para reconocerla en la bandeja de lo que no se pudo enviar. */
+      label?: string;
     }
-  | { kind: 'task.comment'; taskId: string; text: string }
-  | { kind: 'block.comment'; documentId: string; comment: NewComment }
+  | { kind: 'task.comment'; taskId: string; text: string; label?: string }
+  | {
+      kind: 'block.comment';
+      documentId: string;
+      comment: NewComment;
+      /** El título del documento. */
+      label?: string;
+    }
   | {
       kind: 'block.approval';
       documentId: string;
       blockId: string;
       /** `true` pone el OK propio y `false` lo quita. */
       approved: boolean;
+      /** El título del documento. */
+      label?: string;
     };
 
 export type SyncEntry = OutboxEntry<SyncOp>;

@@ -1,8 +1,5 @@
-/* Franja fija arriba: no tapa nada importante y no pide cerrarla; se va sola al volver la red. */
+/* Franja arriba (la fija el contenedor de avisos de `App`): no tapa nada importante y no pide cerrarla; se va sola al volver la red. */
 .notice {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 1;
   display: flex;
   gap: var(--space-2);
   align-items: center;

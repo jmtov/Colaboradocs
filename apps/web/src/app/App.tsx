@@ -19,6 +19,7 @@ import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
+import SyncNotice from './SyncNotice/SyncNotice';
 import UpdateNotice from './UpdateNotice/UpdateNotice';
 
 // Tiptap/ProseMirror (~350 kB) solo se descarga al abrir el editor.
@@ -145,7 +146,10 @@ export default function App() {
               </Match>
             </Switch>
           </div>
-          <OfflineNotice />
+          <div class={styles.notices}>
+            <OfflineNotice />
+            <SyncNotice />
+          </div>
         </PinGate>
       </ReviewProvider>
       <UpdateNotice />

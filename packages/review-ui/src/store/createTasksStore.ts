@@ -198,8 +198,15 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
       return act(() => api.patchTask(id, patch));
     }
     // La versión que se vio al cambiar: así el servidor avisa si otra persona la tocó mientras se esperaba.
-    const version = findTask(id)?.version ?? null;
-    const op: SyncOp = { kind: 'task.patch', taskId: id, patch, version };
+    const known = findTask(id);
+    const version = known?.version ?? null;
+    const op: SyncOp = {
+      kind: 'task.patch',
+      taskId: id,
+      patch,
+      version,
+      ...(known ? { label: known.title } : {}),
+    };
 
     async function enqueue(key?: string): Promise<TaskOutcome> {
       try {
@@ -293,7 +300,13 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
       | { ok: true; queued: true }
       | { ok: false; message: string }
     > {
-      const op: SyncOp = { kind: 'task.comment', taskId, text };
+      const known = findTask(taskId);
+      const op: SyncOp = {
+        kind: 'task.comment',
+        taskId,
+        text,
+        ...(known ? { label: known.title } : {}),
+      };
       async function enqueue(key?: string) {
         try {
           await sync?.queue(op, key);

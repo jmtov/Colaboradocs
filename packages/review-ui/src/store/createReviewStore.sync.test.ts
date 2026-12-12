@@ -435,10 +435,15 @@ const REVIEW = JSON.stringify({
 });
 
 /** Un servidor de documento: la revisión de d1 y lo demás aceptado. */
-const documentServer = (call: Call) =>
-  call.path === '/api/documents/d1/review'
-    ? new Response(REVIEW)
-    : new Response(null, { status: 204 });
+const documentServer = (call: Call) => {
+  if (call.path === '/api/documents/d1/review') return new Response(REVIEW);
+  if (call.path === '/api/documents') {
+    return new Response(
+      JSON.stringify([{ id: 'd1', title: 'Plan de medios' }]),
+    );
+  }
+  return new Response(null, { status: 204 });
+};
 
 describe('lo que envía la cola y cuándo', () => {
   it('tras enviar un cambio de tarea se vuelve a pedir la lista', async () => {
@@ -667,6 +672,35 @@ describe('lo que envía la cola y cuándo', () => {
     expect(stuck).toMatchObject({ status: 'rejected' });
     await store.sync.discard(stuck?.id ?? '');
     expect(store.snapshot()?.approvals).toEqual([]);
+    dispose.run();
+  });
+});
+
+describe('rótulos para la bandeja', () => {
+  it('lo que se encola lleva el título de la tarea o del documento', async () => {
+    const net = server(documentServer);
+    const { store, dispose } = setup('d1');
+    await store.tasks.load();
+    await store.loadDocuments();
+    await store.refresh();
+    net.state.online = false;
+    await store.tasks.setDone('t1', true);
+    await store.tasks.addComment('t1', 'Hola');
+    await store.toggleApproval('b-1');
+    await store.addComment({
+      blockId: 'b-1',
+      parentId: null,
+      text: 'Ojo',
+      blockExcerpt: '',
+    });
+    expect(
+      store.sync.waiting().map((entry) => [entry.kind, entry.payload.label]),
+    ).toEqual([
+      ['task.patch', 'Hacer algo'],
+      ['task.comment', 'Hacer algo'],
+      ['block.approval', 'Plan de medios'],
+      ['block.comment', 'Plan de medios'],
+    ]);
     dispose.run();
   });
 });
