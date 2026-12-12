@@ -13,3 +13,6 @@ offline.register();
 
 const root = document.getElementById('root');
 if (root) render(() => <App />, root);
+
+// iOS solo aplica `:active` al tocar si alguien escucha el toque.
+document.addEventListener('touchstart', () => {}, { passive: true });

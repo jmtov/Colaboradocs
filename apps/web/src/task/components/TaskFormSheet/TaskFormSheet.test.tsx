@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+
 import type { NewTask, Task, TaskPatch } from '@colaboradocs/review-core';
 import {
   OverlayProvider,
   ReviewProvider,
   useOverlay,
 } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TaskFormSheet from './TaskFormSheet';
@@ -97,11 +99,13 @@ async function open(editing: boolean) {
   disposers.push(
     render(
       () => (
-        <ReviewProvider>
-          <OverlayProvider>
-            <Launcher editing={editing} />
-          </OverlayProvider>
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <OverlayProvider>
+              <Launcher editing={editing} />
+            </OverlayProvider>
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),

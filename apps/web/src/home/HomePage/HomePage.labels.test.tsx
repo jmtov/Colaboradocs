@@ -3,10 +3,11 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem, Label } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeTab } from '@/shared/router/router';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem } from '@/shared/test/openMenus';
 import { pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 
@@ -83,14 +84,16 @@ function mount(
   document.body.appendChild(host);
   render(
     () => (
-      <ReviewProvider>
-        <HomePage
-          name="Espacio de prueba"
-          tab={tab}
-          documents={documents}
-          decks={decks}
-        />
-      </ReviewProvider>
+      <LayersProvider>
+        <ReviewProvider>
+          <HomePage
+            name="Espacio de prueba"
+            tab={tab}
+            documents={documents}
+            decks={decks}
+          />
+        </ReviewProvider>
+      </LayersProvider>
     ),
     host,
   );
@@ -107,12 +110,6 @@ const sheetButton = (text: string) =>
   [...document.querySelectorAll<HTMLButtonElement>('button')]
     .filter((item) => item.textContent?.trim().startsWith(text))
     .at(-1);
-
-/** Un ítem del menú de una tarjeta (el menú de la cuenta también tiene «Etiquetas»). */
-const cardMenuItem = (host: HTMLElement, text: string) =>
-  [...host.querySelectorAll<HTMLButtonElement>('li [popover] button')].find(
-    (item) => item.textContent?.trim().startsWith(text),
-  );
 
 /** Enciende o apaga una etiqueta en el cajón de etiquetas abierto. */
 const toggleLabel = (name: string) =>
@@ -184,8 +181,7 @@ describe('etiquetas en documentos', () => {
   it('un admin elige las etiquetas desde el menú y se manda la lista completa', async () => {
     const { host, calls } = mount([doc('a', [SALUD])], [], 'documents', true);
     await wait();
-    openMenus(host);
-    cardMenuItem(host, 'Etiquetas')?.click();
+    menuItem('Etiquetas', host.querySelector('ul') ?? host)?.click();
     await wait(200);
     // Parte de las que ya lleva (Salud); se suma Finanzas.
     toggleLabel('Finanzas');
@@ -224,8 +220,7 @@ describe('etiquetas en presentaciones', () => {
   it('un admin las cambia desde el menú de la presentación', async () => {
     const { host, calls } = mount([doc('a')], [deck('uno')], 'decks', true);
     await wait();
-    openMenus(host);
-    cardMenuItem(host, 'Etiquetas')?.click();
+    menuItem('Etiquetas', host.querySelector('ul') ?? host)?.click();
     await wait(200);
     toggleLabel('Salud');
     sheetButton('Guardar')?.click();

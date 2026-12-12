@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from './HomePage';
@@ -28,16 +30,18 @@ describe('HomePage con la lista de documentos caída', () => {
     document.body.appendChild(host);
     render(
       () => (
-        <ReviewProvider>
-          <HomePage
-            name="Espacio de prueba"
-            tab="documents"
-            documents={undefined}
-            decks={[]}
-            failed
-            onRetry={onRetry}
-          />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <HomePage
+              name="Espacio de prueba"
+              tab="documents"
+              documents={undefined}
+              decks={[]}
+              failed
+              onRetry={onRetry}
+            />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     );
@@ -70,16 +74,18 @@ describe('HomePage con la lista de documentos caída', () => {
     document.body.appendChild(host);
     render(
       () => (
-        <ReviewProvider>
-          <HomePage
-            name="Espacio de prueba"
-            tab="decks"
-            documents={[]}
-            decks={undefined}
-            decksFailed
-            onDecksChange={onDecksChange}
-          />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <HomePage
+              name="Espacio de prueba"
+              tab="decks"
+              documents={[]}
+              decks={undefined}
+              decksFailed
+              onDecksChange={onDecksChange}
+            />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     );

@@ -230,3 +230,23 @@
 :where([data-part="picker-row-value"][data-empty]) {
   color: var(--faint);
 }
+
+/* Menús: el disparador es un botón de la app (con borde) y el panel, sus medidas y rótulos. */
+:where([data-part="menu-trigger"] [data-part="icon-button"]) {
+  background: var(--bg);
+  border: var(--border-w) solid var(--line);
+}
+
+:where([data-part="menu"]) {
+  min-width: 15rem;
+}
+
+:where([data-part="menu-group-label"]) {
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+:where([data-part="menu-item-label"], [data-part="menu-item-description"]) {
+  white-space: normal;
+}

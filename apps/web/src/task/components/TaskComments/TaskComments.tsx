@@ -2,9 +2,10 @@ import {
   MAX_TASK_COMMENT_LENGTH,
   type TaskComment,
 } from '@colaboradocs/review-core';
-import { ActionMenu, useOverlay, useReview } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
+import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { Button, Menu } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import SendIcon from 'lucide-solid/icons/send';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -88,9 +89,9 @@ export default function TaskComments(props: Props) {
                     <Show
                       when={list.canEdit(comment) || list.canRemove(comment)}
                     >
-                      <ActionMenu
-                        label="Opciones del comentario"
-                        size="xs"
+                      <Menu
+                        label={'Opciones del comentario'}
+                        trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
                         items={[
                           ...(list.canEdit(comment)
                             ? [
@@ -106,7 +107,7 @@ export default function TaskComments(props: Props) {
                                 {
                                   label: 'Eliminar',
                                   icon: TrashIcon,
-                                  danger: true,
+                                  tone: 'danger' as const,
                                   onSelect: () => void list.remove(comment),
                                 },
                               ]

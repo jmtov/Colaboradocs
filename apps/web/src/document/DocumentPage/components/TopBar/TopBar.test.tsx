@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuTriggers, openMenu } from '@/shared/test/openMenus';
 import TopBar from './TopBar';
 
 const disposers: (() => void)[] = [];
@@ -42,18 +44,20 @@ function mount(isAdmin: boolean, access?: Access) {
   disposers.push(
     render(
       () => (
-        <ReviewProvider documentId="mi-doc">
-          <TopBar
-            documentId="mi-doc"
-            documentTitle="Documento de prueba"
-            documentName="Doc"
-            currentLabel="Inicio"
-            currentHeading=""
-            onOpenContents={() => {}}
-            onPrint={() => {}}
-            onCall={() => {}}
-          />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider documentId="mi-doc">
+            <TopBar
+              documentId="mi-doc"
+              documentTitle="Documento de prueba"
+              documentName="Doc"
+              currentLabel="Inicio"
+              currentHeading=""
+              onOpenContents={() => {}}
+              onPrint={() => {}}
+              onCall={() => {}}
+            />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),
@@ -108,8 +112,9 @@ describe('TopBar', () => {
   it('el menú de la sesión es solo de la cuenta: configuración y salir, sin acciones del documento ni tema', async () => {
     const host = mount(true);
     await wait();
-    openMenus(host);
-    const text = host.querySelector('[popover]')?.textContent ?? '';
+    const [trigger] = menuTriggers(host);
+    if (!trigger) throw new Error('falta el menú de la sesión');
+    const text = openMenu(trigger).textContent;
     expect(text).toContain('Configuración');
     expect(text).toContain('Salir');
     for (const gone of ['Imprimir', 'Llamada', 'Editar', 'Tema'])
@@ -125,7 +130,6 @@ describe('TopBar', () => {
   it('quien puede editar el documento sin ser admin ve «Editar»; sin poder, no', async () => {
     let host = mount(false, { canEdit: true, canManage: false });
     await wait();
-    openMenus(host);
     expect(editItem(host)).not.toBeNull();
     for (const dispose of disposers.splice(0)) dispose();
     document.body.innerHTML = '';

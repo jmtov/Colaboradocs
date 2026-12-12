@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PageBar from './PageBar';
@@ -21,7 +23,14 @@ function mount(ui: () => unknown) {
   const host = document.createElement('div');
   document.body.appendChild(host);
   disposers.push(
-    render(() => <ReviewProvider>{ui() as never}</ReviewProvider>, host),
+    render(
+      () => (
+        <LayersProvider>
+          <ReviewProvider>{ui() as never}</ReviewProvider>
+        </LayersProvider>
+      ),
+      host,
+    ),
   );
   return host;
 }

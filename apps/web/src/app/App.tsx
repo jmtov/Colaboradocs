@@ -1,5 +1,5 @@
 import { PinGate, ReviewProvider } from '@colaboradocs/review-ui';
-import { TooltipHost } from '@enrique/ui';
+import { OverlayProvider, TooltipHost } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { lazy, Match, Suspense, Switch } from 'solid-js';
@@ -99,7 +99,7 @@ export default function App() {
   const app = useApp();
 
   return (
-    <>
+    <OverlayProvider>
       <ReviewProvider
         documentId={app.documentId()}
         roleField={app.space()?.roleField}
@@ -151,6 +151,6 @@ export default function App() {
       </ReviewProvider>
       <UpdateNotice />
       <TooltipHost />
-    </>
+    </OverlayProvider>
   );
 }

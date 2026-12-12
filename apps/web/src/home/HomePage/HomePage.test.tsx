@@ -3,11 +3,17 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type HomeTab, navigationKind } from '@/shared/router/router';
-import { openMenus } from '@/shared/test/openMenus';
+import {
+  menuItem,
+  menuItems,
+  menuTriggers,
+  openMenu,
+} from '@/shared/test/openMenus';
 import { hasRow, pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 
@@ -76,14 +82,16 @@ function mount(
   document.body.appendChild(host);
   render(
     () => (
-      <ReviewProvider>
-        <HomePage
-          name="Espacio de prueba"
-          tab={tab}
-          documents={documents}
-          decks={decks}
-        />
-      </ReviewProvider>
+      <LayersProvider>
+        <ReviewProvider>
+          <HomePage
+            name="Espacio de prueba"
+            tab={tab}
+            documents={documents}
+            decks={decks}
+          />
+        </ReviewProvider>
+      </LayersProvider>
     ),
     host,
   );
@@ -377,14 +385,16 @@ describe('HomePage', () => {
     document.body.appendChild(host);
     render(
       () => (
-        <ReviewProvider>
-          <HomePage
-            name="Espacio de prueba"
-            tab="documents"
-            documents={list()}
-            decks={[]}
-          />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <HomePage
+              name="Espacio de prueba"
+              tab="documents"
+              documents={list()}
+              decks={[]}
+            />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     );
@@ -430,8 +440,9 @@ describe('HomePage', () => {
     expect(
       member.querySelectorAll('button[aria-label^="Acciones de"]'),
     ).toHaveLength(2);
-    openMenus(member);
-    const memberItems = [...member.querySelectorAll('li [popover] button')];
+    const memberItems = menuTriggers(
+      member.querySelector('ul') ?? member,
+    ).flatMap((trigger) => menuItems(openMenu(trigger)));
     const OFFLINE =
       'Disponible sin conexiónGuarda el texto, los comentarios y las imágenes';
     expect(memberItems.map((entry) => entry.textContent?.trim())).toEqual([
@@ -468,23 +479,11 @@ describe('HomePage', () => {
       host.querySelectorAll('[aria-label="Disponible sin conexión"]').length;
     expect(mark()).toBe(0);
 
-    openMenus(host);
-    const offlineItem = () =>
-      [...host.querySelectorAll('li [popover] button')].filter((button) =>
-        button.textContent?.startsWith('Disponible sin conexión'),
-      );
-    (offlineItem()[0] as HTMLElement).click();
+    menuItem('Disponible sin conexión', host)?.click();
     await wait(100);
     // Solo la tarjeta del primer documento queda marcada.
     expect(mark()).toBe(1);
-    expect(
-      host.querySelectorAll('li [popover] button')[1]?.textContent,
-    ).toContain('Quitar de sin conexión');
-
-    const removeItem = [...host.querySelectorAll('li [popover] button')].find(
-      (button) => button.textContent?.startsWith('Quitar de sin conexión'),
-    );
-    (removeItem as HTMLElement).click();
+    menuItem('Quitar de sin conexión', host)?.click();
     await wait(100);
     expect(mark()).toBe(0);
   });
@@ -513,12 +512,7 @@ describe('HomePage', () => {
     ).toBe(false);
 
     // Se descarga el primero.
-    openMenus(host);
-    (
-      [...host.querySelectorAll('li [popover] button')].find((button) =>
-        button.textContent?.startsWith('Disponible sin conexión'),
-      ) as HTMLElement
-    ).click();
+    menuItem('Disponible sin conexión', host)?.click();
     await wait(100);
 
     await openFilters();
@@ -565,33 +559,24 @@ describe('HomePage', () => {
     online.mockReturnValue(false);
     const host = mount([item('a')]);
     await wait();
-    openMenus(host);
-    const button = (label: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>('li [popover] button')].find(
-        (item) => item.textContent?.startsWith(label),
-      );
     for (const label of [
       'Editar',
       'Etiquetas',
       'Reemplazar documento',
       'Archivar',
     ]) {
-      expect(button(label)?.disabled, label).toBe(true);
-      expect(button(label)?.textContent, label).toContain('Requiere conexión');
+      const item = menuItem(label, host.querySelector('ul') ?? host);
+      expect(item?.disabled, label).toBe(true);
+      expect(item?.textContent, label).toContain('Requiere conexión');
     }
-    expect(button('Fijar')?.disabled).toBe(false);
-    expect(button('Disponible sin conexión')?.disabled).toBe(false);
+    expect(menuItem('Fijar', host)?.disabled).toBe(false);
+    expect(menuItem('Disponible sin conexión', host)?.disabled).toBe(false);
 
     document.body.innerHTML = '';
     online.mockReturnValue(true);
     const connected = mount([item('a')]);
     await wait();
-    openMenus(connected);
-    expect(
-      [
-        ...connected.querySelectorAll<HTMLButtonElement>('li [popover] button'),
-      ].find((item) => item.textContent?.startsWith('Archivar'))?.disabled,
-    ).toBe(false);
+    expect(menuItem('Archivar', connected)?.disabled).toBe(false);
     online.mockRestore();
   });
 
@@ -599,8 +584,9 @@ describe('HomePage', () => {
     signIn(true);
     const host = mount([item('a')]);
     await wait();
-    openMenus(host);
-    const menuText = host.querySelector('li [popover]')?.textContent ?? '';
+    const [trigger] = menuTriggers(host.querySelector('ul') ?? host);
+    if (!trigger) throw new Error('falta el menú de la tarjeta');
+    const menuText = openMenu(trigger).textContent;
     expect(menuText).toContain('Editar');
     expect(menuText).toContain('Reemplazar documento');
     expect(menuText).toContain('Archivar');
@@ -625,8 +611,10 @@ describe('HomePage', () => {
     signIn(false);
     const host = mount([item('a')]);
     await wait();
-    openMenus(host);
-    expect(host.querySelector('[role="group"][aria-label="Tema"]')).toBeNull();
+    for (const trigger of menuTriggers(host)) openMenu(trigger);
+    expect(
+      document.querySelector('[role="group"][aria-label="Tema"]'),
+    ).toBeNull();
     expect(host.querySelector('footer')).toBeNull();
   });
 
@@ -641,11 +629,9 @@ describe('HomePage', () => {
     // el botón ⋮ de cada documento se levanta (no está marcado como plano)…
     const trigger = host.querySelector('button[aria-label^="Acciones de"]');
     expect(trigger?.hasAttribute('data-flat')).toBe(false);
-    // …pero los ítems dentro del menú son planos
-    openMenus(host);
-    const items = [...host.querySelectorAll('li [popover] button')];
-    expect(items.length).toBeGreaterThan(0);
-    for (const entry of items)
-      expect(entry.hasAttribute('data-flat')).toBe(true);
+    // …y los ítems del menú quedan planos: la regla global los excluye por su `data-part`
+    const [first] = menuTriggers(host.querySelector('ul') ?? host);
+    if (!first) throw new Error('falta el menú de la tarjeta');
+    expect(menuItems(openMenu(first)).length).toBeGreaterThan(0);
   });
 });

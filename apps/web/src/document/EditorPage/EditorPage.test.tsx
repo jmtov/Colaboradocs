@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildProse } from '@/document/prose/buildProse';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem, menuTriggers } from '@/shared/test/openMenus';
 import { pickOption, visibleText } from '@/shared/test/pickOption';
 import EditorPage from './EditorPage';
 
@@ -224,9 +225,11 @@ function mount() {
   disposers.push(
     render(
       () => (
-        <ReviewProvider documentId="doc">
-          <EditorPage id="doc" name="Espacio" />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider documentId="doc">
+            <EditorPage id="doc" name="Espacio" />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),
@@ -257,23 +260,17 @@ function write(input: HTMLInputElement, value: string) {
 }
 
 /** El último botón con ese texto (o nombre, si es solo ícono) exacto: las hojas se montan después de la página. */
-const button = (
-  root: ParentNode,
-  text: string,
-  opened = false,
-): HTMLButtonElement => {
+const button = (root: ParentNode, text: string): HTMLButtonElement => {
   const found = [...root.querySelectorAll('button')]
     .filter(
       (item) =>
+        !item.closest('[data-part="menu"]') &&
         (item.getAttribute('aria-label') ?? item.textContent)?.trim() === text,
     )
     .at(-1);
-  if (found) return found;
   // Puede estar en un menú: su contenido se monta al abrirse.
-  if (!opened) {
-    openMenus(root);
-    return button(root, text, true);
-  }
+  const item = found ?? menuItem(text, root);
+  if (item) return item;
   throw new Error(`falta el botón «${text}»`);
 };
 
@@ -1611,7 +1608,11 @@ describe('EditorPage', () => {
     const title = host.querySelector('h1') as HTMLElement;
     for (const text of ['Guardar borrador', 'Publicar…', 'Descartar']) {
       const item = button(host, text);
-      expect(title.parentElement?.contains(item)).toBe(true);
+      // o el propio botón está junto al título, o lo está el del menú que lo trae
+      const near = item.closest('[data-part="menu"]')
+        ? menuTriggers(title.parentElement ?? title).length > 0
+        : title.parentElement?.contains(item);
+      expect(near).toBe(true);
       expect(item.querySelector('svg')).not.toBeNull();
     }
   });

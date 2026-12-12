@@ -7,9 +7,10 @@ import type {
   Pin,
 } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem } from '@/shared/test/openMenus';
 import HomePage from '../../HomePage';
 
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -88,14 +89,16 @@ function mount() {
   document.body.appendChild(host);
   render(
     () => (
-      <ReviewProvider>
-        <HomePage
-          name="Espacio"
-          tab="documents"
-          documents={[DOC('a'), DOC('b')]}
-          decks={[DECK]}
-        />
-      </ReviewProvider>
+      <LayersProvider>
+        <ReviewProvider>
+          <HomePage
+            name="Espacio"
+            tab="documents"
+            documents={[DOC('a'), DOC('b')]}
+            decks={[DECK]}
+          />
+        </ReviewProvider>
+      </LayersProvider>
     ),
     host,
   );
@@ -149,23 +152,13 @@ describe('Fijados', () => {
     const calls = fakeApi();
     const host = mount();
     await wait(200);
-    openMenus(host);
-    const pinButton = () =>
-      [...host.querySelectorAll<HTMLButtonElement>('li [popover] button')].find(
-        (button) => button.textContent?.trim() === 'Fijar',
-      );
-    pinButton()?.click();
+    menuItem('Fijar', host)?.click();
     await wait(200);
     expect(calls).toEqual([{ method: 'PUT', url: '/api/pins/document/a' }]);
-    openMenus(host);
-    const labels = [
-      ...host.querySelectorAll<HTMLButtonElement>('li [popover] button'),
-    ].map((button) => button.textContent?.trim());
-    expect(labels).toContain('Quitar de fijados');
-    // Y al revés: «Quitar de fijados» lo quita.
-    [...host.querySelectorAll<HTMLButtonElement>('li [popover] button')]
-      .find((button) => button.textContent?.trim() === 'Quitar de fijados')
-      ?.click();
+    // Y al revés: el menú pasa a «Quitar de fijados», y eso lo quita.
+    const unpin = menuItem('Quitar de fijados', host);
+    expect(unpin).toBeDefined();
+    unpin?.click();
     await wait(200);
     expect(calls.at(-1)).toEqual({
       method: 'DELETE',

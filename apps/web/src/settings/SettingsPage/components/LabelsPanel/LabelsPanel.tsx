@@ -1,5 +1,5 @@
-import { ActionMenu } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
+import { Button, Menu } from '@enrique/ui';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
@@ -79,9 +79,9 @@ export default function LabelsPanel() {
                   </SectionTitle>
                   <Show when={section.group}>
                     {(group) => (
-                      <ActionMenu
+                      <Menu
                         label={`Acciones del grupo «${group().name}»`}
-                        size="sm"
+                        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                         items={[
                           {
                             label: 'Nueva etiqueta aquí',
@@ -96,7 +96,7 @@ export default function LabelsPanel() {
                           {
                             label: 'Eliminar el grupo',
                             icon: TrashIcon,
-                            danger: true,
+                            tone: 'danger' as const,
                             onSelect: () => panel.removeGroup(group()),
                           },
                         ]}
@@ -119,9 +119,9 @@ export default function LabelsPanel() {
                       <Link class={styles.name} href={labelPath(label.id)}>
                         {label.name}
                       </Link>
-                      <ActionMenu
+                      <Menu
                         label={`Acciones de la etiqueta «${label.name}»`}
-                        size="sm"
+                        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                         items={[
                           {
                             label: 'Editar',
@@ -131,7 +131,7 @@ export default function LabelsPanel() {
                           {
                             label: 'Eliminar',
                             icon: TrashIcon,
-                            danger: true,
+                            tone: 'danger' as const,
                             onSelect: () => panel.remove(label),
                           },
                         ]}
@@ -177,9 +177,9 @@ export default function LabelsPanel() {
                     {describePermissions(role.permissions)}
                   </span>
                 </span>
-                <ActionMenu
+                <Menu
                   label={`Acciones del rol «${role.name}»`}
-                  size="sm"
+                  trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                   items={[
                     {
                       label: 'Editar',
@@ -189,7 +189,7 @@ export default function LabelsPanel() {
                     {
                       label: 'Eliminar',
                       icon: TrashIcon,
-                      danger: true,
+                      tone: 'danger' as const,
                       onSelect: () => panel.removeRole(role),
                     },
                   ]}

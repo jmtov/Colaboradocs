@@ -2,7 +2,13 @@
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { openMenus } from '@/shared/test/openMenus';
+import {
+  itemLabel,
+  menuItem,
+  menuItems,
+  menuTriggers,
+  openMenu,
+} from '@/shared/test/openMenus';
 import { hasRow, pickOption } from '@/shared/test/pickOption';
 
 const me = {
@@ -62,17 +68,11 @@ type Calls = { patches: { url: string; body: unknown }[]; deletes: string[] };
 const menus = (host: HTMLElement) =>
   host.querySelectorAll('button[aria-label^="Acciones de la tarea"]');
 
-const menuItem = (host: HTMLElement, label: string) => {
-  openMenus(host);
-  return [...host.querySelectorAll<HTMLButtonElement>('[popover] button')].find(
-    (item) => item.textContent?.trim().startsWith(label),
-  );
-};
-
-const menuItems = (host: HTMLElement, label: string) =>
-  [...host.querySelectorAll<HTMLButtonElement>('[popover] button')].filter(
-    (item) => item.textContent?.trim().startsWith(label),
-  );
+/** Cuántas veces está la opción, abriendo los menús uno por uno. */
+const menuCount = (host: HTMLElement, label: string) =>
+  menuTriggers(host)
+    .flatMap((trigger) => menuItems(openMenu(trigger)))
+    .filter((item) => itemLabel(item) === label).length;
 
 function fakeApi(initial: object[], team: object[] = []) {
   const calls: Calls = { patches: [], deletes: [] };
@@ -257,16 +257,14 @@ describe('Tareas', () => {
     await wait(200);
     // Las dos tienen menú (la persona puede pasar a en curso las dos); eliminar, solo la suya.
     expect(menus(host)).toHaveLength(2);
-    openMenus(host);
-    expect(menuItems(host, 'Eliminar')).toHaveLength(1);
-    menuItem(host, 'Eliminar')?.click();
+    expect(menuCount(host, 'Eliminar')).toBe(1);
+    menuItem('Eliminar', host)?.click();
     await wait(50);
     // pide confirmar antes de borrar
     expect(calls.deletes).toEqual([]);
-    openMenus(host);
     const confirm = [
-      ...host.querySelectorAll<HTMLButtonElement>('[popover] button'),
-    ].find((item) => item.textContent?.trim().startsWith('Eliminar'));
+      ...document.querySelectorAll<HTMLButtonElement>('dialog[open] button'),
+    ].find((item) => item.textContent?.trim() === 'Eliminar');
     confirm?.click();
     await wait(200);
     expect(calls.deletes).toEqual(['/api/tasks/a']);
@@ -489,9 +487,8 @@ describe('Tareas', () => {
     const host = mount();
     await wait(200);
     expect(menus(host)).toHaveLength(2);
-    openMenus(host);
-    expect(menuItems(host, 'Editar')).toHaveLength(1);
-    menuItem(host, 'Editar')?.click();
+    expect(menuCount(host, 'Editar')).toBe(1);
+    menuItem('Editar', host)?.click();
     await wait(300);
     const title = document.body.querySelector(
       'dialog[open] input',
@@ -520,8 +517,7 @@ describe('Tareas', () => {
     await wait(200);
     // la fila ya no lleva etiquetas: están en el detalle, y se filtra o agrupa por ellas
     expect(host.querySelector('li')?.textContent).not.toContain('Línea uno');
-    openMenus(host);
-    menuItem(host, 'Editar')?.click();
+    menuItem('Editar', host)?.click();
     await wait(300);
     const dialogs = () => [...document.body.querySelectorAll('dialog[open]')];
     const row = [...(dialogs()[0]?.querySelectorAll('button') ?? [])].find(
@@ -561,8 +557,7 @@ describe('Tareas', () => {
     ]);
     const host = mount();
     await wait(200);
-    openMenus(host);
-    menuItem(host, 'Editar')?.click();
+    menuItem('Editar', host)?.click();
     await wait(300);
     const dialogs = () => [...document.body.querySelectorAll('dialog[open]')];
     [...(dialogs()[0]?.querySelectorAll('button') ?? [])]
@@ -771,11 +766,15 @@ describe('Tareas: estado, etiqueta y equipo', () => {
     await wait(200);
     await pickView(host, { layout: 'Lista' });
     expect(sectionTitles(host)).toEqual(['Por hacer']);
-    openMenus(host);
-    byText('Cambiar estado', host)[0]?.click();
+    menuItem('Cambiar estado', host)?.click();
     await wait(50);
-    byText('En curso', host)
-      .find((b) => b.closest('[popover]'))
+    // el submenú es otro panel en el mismo botón
+    menuItems(
+      document
+        .querySelectorAll('[data-part="menu"]')
+        .item(document.querySelectorAll('[data-part="menu"]').length - 1),
+    )
+      .find((item) => itemLabel(item) === 'En curso')
       ?.click();
     await wait(200);
     expect(calls.patches[0]).toEqual({

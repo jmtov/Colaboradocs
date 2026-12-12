@@ -1,6 +1,6 @@
-import { ActionMenu } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Button, Menu, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PlusIcon from 'lucide-solid/icons/plus';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
@@ -140,9 +140,12 @@ export default function SelectSheet(props: SelectSheetProps) {
                       <Show when={sheet.actions(item)}>
                         {(actions) => (
                           <div class={styles.actions}>
-                            <ActionMenu
+                            <Menu
                               label={`Opciones de «${item.title}»`}
-                              size="sm"
+                              trigger={{
+                                icon: EllipsisVerticalIcon,
+                                size: 'sm',
+                              }}
                               items={actions()}
                             />
                           </div>

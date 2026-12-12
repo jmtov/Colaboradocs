@@ -1,6 +1,6 @@
-import { ActionMenu } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
+import { Button, Menu } from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import LockIcon from 'lucide-solid/icons/lock';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import SaveIcon from 'lucide-solid/icons/save';
@@ -102,8 +102,9 @@ export default function EditorPage(props: Props) {
                           >
                             Publicar…
                           </Button>
-                          <ActionMenu
-                            label="Más opciones del borrador"
+                          <Menu
+                            label={'Más opciones del borrador'}
+                            trigger={{ icon: EllipsisVerticalIcon, size: 'md' }}
                             items={[
                               {
                                 label: 'Guardar borrador',
@@ -118,7 +119,7 @@ export default function EditorPage(props: Props) {
                               {
                                 label: 'Descartar',
                                 icon: TrashIcon,
-                                danger: true,
+                                tone: 'danger' as const,
                                 disabled: page.busy(),
                                 onSelect: () => void page.discard(),
                               },

@@ -5,7 +5,7 @@ import { BUILTIN_THEMES } from '@colaboradocs/themes';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItems, menuTriggers, openMenu } from '@/shared/test/openMenus';
 import { deckStore } from '../DeckEditorPage/features/deck/deck.store';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -169,8 +169,15 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
     });
 
     const buttonsNamed = (host: HTMLElement, text: string) => {
-      openMenus(host);
-      return [...host.querySelectorAll('button')].filter((item) =>
+      // los de la barra, más las opciones de su menú «Opciones», abierto de nuevo
+      const trigger = menuTriggers(host).find((item) =>
+        item.textContent?.includes('Opciones'),
+      );
+      const items = trigger ? menuItems(openMenu(trigger)) : [];
+      const bar = [...host.querySelectorAll('button')].filter(
+        (item) => !item.closest('[data-part="menu"]'),
+      );
+      return [...bar, ...items].filter((item) =>
         item.textContent?.trim().startsWith(text),
       );
     };
@@ -228,9 +235,7 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
         'Descartar cambios',
       ]) {
         const item = buttonsNamed(host, name)[0];
-        expect(item?.firstElementChild?.tagName.toLowerCase(), name).toBe(
-          'svg',
-        );
+        expect(item?.querySelector('svg'), name).not.toBeNull();
       }
     });
 
@@ -241,14 +246,12 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
       await wait(300);
       const item = buttonsNamed(host, 'Ver celdas')[0];
       if (!item) throw new Error('falta Ver celdas');
-      expect(item.querySelector('svg:last-child')).toBeNull();
+      expect(item.getAttribute('aria-pressed')).not.toBe('true');
       item.click();
       await wait();
       expect(
-        buttonsNamed(host, 'Ver celdas')[0]?.querySelector(
-          'span:last-child svg',
-        ),
-      ).not.toBeNull();
+        buttonsNamed(host, 'Ver celdas')[0]?.getAttribute('aria-pressed'),
+      ).toBe('true');
     });
 
     it('Tema y variante ya no están en la barra: se eligen en «Configuración de la presentación», en una hoja', async () => {

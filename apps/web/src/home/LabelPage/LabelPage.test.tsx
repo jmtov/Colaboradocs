@@ -3,7 +3,7 @@
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem } from '@/shared/test/openMenus';
 
 const me = {
   id: 'r1',
@@ -373,9 +373,8 @@ describe('página de una etiqueta', () => {
     openSection('tareas');
     const host = mount();
     await wait(300);
-    openMenus(host);
     // En el menú de la primera: «Prioridad» abre sus opciones.
-    buttons('Prioridad', host)[0]?.click();
+    menuItem('Prioridad', host)?.click();
     await wait(50);
     // Ya está arriba, así que no puede subir; sí bajar.
     expect(buttons('Subir de prioridad', host)[0]?.disabled).toBe(true);
@@ -394,9 +393,8 @@ describe('página de una etiqueta', () => {
     openSection('tareas');
     const host = mount();
     await wait(300);
-    openMenus(host);
-    expect(buttons('Bajar de prioridad', host)).toHaveLength(0);
-    expect(buttons('Prioridad', host)).toHaveLength(0);
+    expect(menuItem('Bajar de prioridad', host)).toBeUndefined();
+    expect(menuItem('Prioridad', host)).toBeUndefined();
   });
 
   it('quien solo asigna no ve el nombre ni la descripción en el drawer', async () => {

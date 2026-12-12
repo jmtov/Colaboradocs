@@ -7,8 +7,8 @@ import {
   type Field,
   SINGLE_BLOCK_KINDS,
 } from '@colaboradocs/deck-core';
-import { ActionMenu, type ActionMenuGroup } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
+import type { MenuGroup } from '@enrique/ui';
+import { Button, Menu } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -128,7 +128,7 @@ export default function BlocksField(props: BlocksFieldProps) {
     else if (at !== null && at > index) setEditing(at - 1);
   };
 
-  const addMenu = (): ActionMenuGroup[] => [
+  const addMenu = (): MenuGroup[] => [
     {
       items: BLOCK_KINDS.map((kind) => ({
         label: BLOCK_DESCRIPTORS[kind].label,
@@ -193,11 +193,9 @@ export default function BlocksField(props: BlocksFieldProps) {
           )}
         </For>
       </ul>
-      <ActionMenu
-        size="sm"
-        label="Agregar bloque"
-        triggerIcon={PlusIcon}
-        triggerLabel="Agregar bloque"
+      <Menu
+        label={'Agregar bloque'}
+        trigger={{ icon: PlusIcon, label: 'Agregar bloque', size: 'sm' }}
         groups={addMenu()}
       />
       <PaneSheet

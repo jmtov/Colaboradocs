@@ -2,6 +2,7 @@
 
 import type { DocumentSection } from '@colaboradocs/review-core';
 import { ReviewProvider, useOverlay } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewNavigation from './ReviewNavigation';
@@ -80,9 +81,11 @@ beforeEach(() => {
   disposers.push(
     render(
       () => (
-        <ReviewProvider documentId="d">
-          <Harness />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider documentId="d">
+            <Harness />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),

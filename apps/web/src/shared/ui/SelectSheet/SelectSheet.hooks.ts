@@ -1,4 +1,4 @@
-import type { ActionMenuItem } from '@colaboradocs/review-ui';
+import type { MenuItem } from '@enrique/ui';
 import EditIcon from 'lucide-solid/icons/pencil-line';
 import DeleteIcon from 'lucide-solid/icons/trash';
 import { createMemo, createSignal } from 'solid-js';
@@ -84,10 +84,10 @@ export function useSelectSheet(props: SelectSheetProps) {
   }
 
   /** El menú de opciones de una fila (sin acciones que ofrecer, no hay menú). */
-  function actions(item: SelectItem): ActionMenuItem[] | undefined {
+  function actions(item: SelectItem): MenuItem[] | undefined {
     const manage = props.manage;
     if (!manage) return undefined;
-    const list: ActionMenuItem[] = [
+    const list: MenuItem[] = [
       ...(manage.edit
         ? [
             {
@@ -102,7 +102,7 @@ export function useSelectSheet(props: SelectSheetProps) {
             {
               label: 'Eliminar',
               icon: DeleteIcon,
-              danger: true,
+              tone: 'danger' as const,
               onSelect: () => void remove(item.id),
             },
           ]
