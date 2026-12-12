@@ -63,18 +63,30 @@ export default function DeckMenu(props: Props) {
                 <MenuItem
                   icon={PencilIcon}
                   label="Editar"
-                  description="Abre el editor de la presentación"
+                  description={
+                    menu.online()
+                      ? 'Abre el editor de la presentación'
+                      : 'Requiere conexión'
+                  }
+                  disabled={!menu.online()}
                   onClick={menu.edit}
                 />
                 <MenuItem
                   icon={TagIcon}
                   label="Etiquetas"
-                  description="Elige de la lista del espacio"
+                  description={
+                    menu.online()
+                      ? 'Elige de la lista del espacio'
+                      : 'Requiere conexión'
+                  }
+                  disabled={!menu.online()}
                   onClick={menu.editLabels}
                 />
                 <MenuItem
                   icon={ArchiveIcon}
                   label="Archivar"
+                  description={menu.online() ? undefined : 'Requiere conexión'}
+                  disabled={!menu.online()}
                   danger
                   onClick={menu.askArchive}
                 />
