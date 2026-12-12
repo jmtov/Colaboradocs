@@ -45,6 +45,7 @@ function mount(isAdmin: boolean, access?: Access) {
         <ReviewProvider documentId="mi-doc">
           <TopBar
             documentId="mi-doc"
+            documentTitle="Documento de prueba"
             documentName="Doc"
             currentLabel="Inicio"
             currentHeading=""
@@ -83,6 +84,25 @@ describe('TopBar', () => {
     await wait();
     expect(host.querySelector('button[aria-label="Llamada"]')).toBeNull();
     expect(host.querySelector('button[aria-label="Imprimir"]')).not.toBeNull();
+  });
+
+  it('el botón de sin conexión descarga el documento y cambia a «Quitar»; otro toque lo quita', async () => {
+    const host = mount(true);
+    await wait();
+    const button = () =>
+      host.querySelector<HTMLButtonElement>(
+        'button[aria-label$="de sin conexión"], button[aria-label="Disponible sin conexión"]',
+      );
+    expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    button()?.click();
+    await wait(300);
+    expect(button()?.getAttribute('aria-label')).toBe('Quitar de sin conexión');
+    expect(button()?.getAttribute('aria-pressed')).toBe('true');
+    button()?.click();
+    await wait(300);
+    expect(button()?.getAttribute('aria-label')).toBe(
+      'Disponible sin conexión',
+    );
   });
 
   it('el menú de la sesión es solo de la cuenta: configuración y salir, sin acciones del documento ni tema', async () => {

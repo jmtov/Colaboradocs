@@ -59,6 +59,24 @@ describe('createReviewStore: copias locales', () => {
     dispose.run();
   });
 
+  it('al volver la red, la siguiente lectura quita el aviso de copia', async () => {
+    const { store, snapshots, dispose } = setup();
+    await snapshots.put('ana:documents', []);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    await store.refresh();
+    expect(store.copySavedAt()).toEqual(expect.any(Number));
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify([]), { status: 200 })),
+    );
+    await store.refresh();
+    expect(store.copySavedAt()).toBeNull();
+    dispose.run();
+  });
+
   it('cerrar sesión borra todas las copias', async () => {
     const { store, snapshots, dispose } = setup();
     await snapshots.put('ana:doc:d1:content', { id: 'd1' });
