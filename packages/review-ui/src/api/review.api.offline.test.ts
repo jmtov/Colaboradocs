@@ -70,6 +70,41 @@ describe('API con copias locales', () => {
     expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
+  it('abrir con red refresca lo descargado (revisión y tareas), y lo no descargado no deja copia', async () => {
+    const { api, store } = setup();
+    const OLD = {
+      me: { id: 'ana' },
+      comments: [],
+      approvals: [],
+      reviewers: {},
+    };
+    const NEW = { ...OLD, comments: [{ id: 'c1' }] };
+    await store.put('ana:doc:d1:review', OLD);
+    await store.put('ana:doc:d1:tasks', []);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).endsWith('/review') ? json(NEW) : json(TASKS),
+      ),
+    );
+    await api.fetchReview();
+    await api.fetchDocumentTasks('d1');
+    expect((await store.get('ana:doc:d1:review'))?.value).toEqual(NEW);
+    expect((await store.get('ana:doc:d1:tasks'))?.value).toEqual(TASKS);
+
+    // Otro documento, no descargado: se lee, pero no se guarda.
+    const other = createReviewApi({
+      documentId: () => 'd2',
+      getToken: () => 'token',
+      onUnauthorized: () => undefined,
+      snapshots: { store, scope: () => 'ana', onFallback: vi.fn() },
+    });
+    await other.fetchReview();
+    await other.fetchDocumentTasks('d2');
+    expect(await store.get('ana:doc:d2:review')).toBeNull();
+    expect(await store.get('ana:doc:d2:tasks')).toBeNull();
+  });
+
   it('sin red y sin copia, el error es de red', async () => {
     const { api } = setup();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
