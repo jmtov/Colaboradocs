@@ -42,6 +42,24 @@ export default function FiltersSheet(props: FiltersSheetProps) {
             }
             sheet={{ noneLabel: 'Todos' }}
           />
+          <Show when={props.downloadedCount > 0 || props.downloaded}>
+            <ItemSelectField
+              label="Sin conexión"
+              kicker="Documentos"
+              placeholder="Todos"
+              selection="single"
+              items={[
+                {
+                  id: 'downloaded',
+                  title: 'Descargados',
+                  tag: String(props.downloadedCount),
+                },
+              ]}
+              value={sheet.downloaded() ? ['downloaded'] : []}
+              onChange={(ids) => sheet.setDownloaded(ids.length > 0)}
+              sheet={{ noneLabel: 'Todos' }}
+            />
+          </Show>
           <Show when={props.labels.length > 0}>
             <ItemSelectField
               label="Etiqueta"

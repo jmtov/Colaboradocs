@@ -8,7 +8,7 @@ import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type HomeTab, navigationKind } from '@/shared/router/router';
 import { openMenus } from '@/shared/test/openMenus';
-import { pickOption } from '@/shared/test/pickOption';
+import { hasRow, pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 
 const item = (
@@ -487,6 +487,55 @@ describe('HomePage', () => {
     (removeItem as HTMLElement).click();
     await wait(100);
     expect(mark()).toBe(0);
+  });
+
+  it('el filtro «Sin conexión» solo se ofrece con algo descargado y deja solo esos documentos', async () => {
+    HTMLElement.prototype.hidePopover = () => undefined;
+    signIn(false);
+    const host = mount([item('a'), item('b')]);
+    await wait();
+    const hrefs = () =>
+      [...host.querySelectorAll('a[href^="/d/"]')].map((link) =>
+        link.getAttribute('href'),
+      );
+    const openFilters = async () => {
+      [...host.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === 'Filtros')
+        ?.click();
+      await wait(80);
+    };
+
+    // Sin nada descargado (un solo tipo, sin etiquetas) no hay nada por lo que filtrar.
+    expect(
+      [...host.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Filtros',
+      ),
+    ).toBe(false);
+
+    // Se descarga el primero.
+    openMenus(host);
+    (
+      [...host.querySelectorAll('li [popover] button')].find((button) =>
+        button.textContent?.startsWith('Disponible sin conexión'),
+      ) as HTMLElement
+    ).click();
+    await wait(100);
+
+    await openFilters();
+    expect(hasRow('Sin conexión')).toBe(true);
+    await pickOption('Sin conexión', 'Descargados');
+    [...document.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Aplicar')
+      ?.click();
+    await wait(80);
+    expect(hrefs()).toEqual(['/d/a']);
+    host
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Quitar el filtro Sin conexión"]',
+      )
+      ?.click();
+    await wait();
+    expect(hrefs()).toEqual(['/d/a', '/d/b']);
   });
 
   it('el admin ve la sección de presentaciones con «Nueva presentación» aunque no haya ninguna; los demás no', async () => {

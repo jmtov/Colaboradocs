@@ -24,6 +24,9 @@ export function useDocumentsTab(
   const [query, setQuery] = createSignal('');
   const [kind, setKind] = createSignal<DocumentKind | null>(null);
   const [labelId, setLabelId] = createSignal<string | null>(null);
+  const [downloaded, setDownloaded] = createSignal(false);
+  const isDownloaded = (item: DocumentListItem) =>
+    review.downloads.has('document', item.id);
   // Las etiquetas se piden al entrar (casi no cambian).
   onMount(() => void review.labels.load());
   const sorted = createMemo(() => sortDocuments(documents()));
@@ -47,13 +50,14 @@ export function useDocumentsTab(
       setLabelId(null);
     }
   });
-  const visible = createMemo(() =>
-    filterDocuments(sorted(), {
+  const visible = createMemo(() => {
+    const found = filterDocuments(sorted(), {
       query: query(),
       kind: kind(),
       labelId: labelId(),
-    }),
-  );
+    });
+    return downloaded() ? found.filter(isDownloaded) : found;
+  });
 
   // Los archivados se piden al entrar y cada vez que cambia la lista (p. ej. tras archivar uno).
   createEffect(() => {
@@ -81,11 +85,18 @@ export function useDocumentsTab(
     kinds,
     visible,
     labels: review.labels.labels,
+    /** Hay algo por lo que filtrar: más de un tipo, etiquetas o documentos descargados. */
+    canFilter: () =>
+      kinds().length > 1 ||
+      review.labels.labels().length > 0 ||
+      downloaded() ||
+      documents().some(isDownloaded),
     /** Lo filtrado ahora, para el botón que lo quita («Acta · Salud»). */
     activeLabel: (): string | null => {
       const parts = [
         kinds().find((entry) => entry.kind === kind())?.title,
         review.labels.labels().find((item) => item.id === labelId())?.name,
+        downloaded() ? 'Sin conexión' : undefined,
       ].filter((part): part is string => part !== undefined);
       return parts.length > 0 ? parts.join(' · ') : null;
     },
@@ -93,22 +104,27 @@ export function useDocumentsTab(
       const chosen = await overlay.sheet(FiltersSheet, {
         kind: kind(),
         labelId: labelId(),
+        downloaded: downloaded(),
+        downloadedCount: documents().filter(isDownloaded).length,
         kinds: kinds(),
         labels: review.labels.labels(),
       });
       if (chosen) {
         setKind(chosen.kind);
         setLabelId(chosen.labelId);
+        setDownloaded(chosen.downloaded);
       }
     },
     clearFilter: () => {
       setQuery('');
       setKind(null);
       setLabelId(null);
+      setDownloaded(false);
     },
     clearFilters: () => {
       setKind(null);
       setLabelId(null);
+      setDownloaded(false);
     },
     archived,
     /** Los admins pueden además subir un archivo; el resto, solo crear desde cero. */
