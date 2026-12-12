@@ -182,7 +182,11 @@ export function createReviewStore(options: ReviewStoreOptions) {
     } catch (error) {
       const unauthorized =
         error instanceof ApiRequestError && error.status === 401;
-      if (!unauthorized) notify(failure, 'error');
+      const offline =
+        error instanceof ApiRequestError && error.code === 'network';
+      // Sin red, decirlo: el motivo importa más que qué acción era, y el cambio no se guardó.
+      if (offline) notify('Sin conexión: el cambio no se guardó.', 'error');
+      else if (!unauthorized) notify(failure, 'error');
       await refresh();
       return false;
     }
