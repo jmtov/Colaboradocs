@@ -10,6 +10,7 @@ import { createSignal } from 'solid-js';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
+import { useOnline } from '@/shared/offline/online';
 import { editPath, navigate } from '@/shared/router/router';
 import { usePin } from '../../pin.hooks';
 
@@ -30,6 +31,7 @@ export function useDocumentMenu(
   const offlineCopy = useOfflineCopy('document', id, () => ({
     title: title(),
   }));
+  const online = useOnline();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -101,6 +103,8 @@ export function useDocumentMenu(
   }
 
   return {
+    /** Editar, etiquetar, reemplazar y archivar necesitan al servidor: sin red se deshabilitan. */
+    online,
     refs,
     open,
     confirming,

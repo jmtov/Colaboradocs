@@ -559,6 +559,42 @@ describe('HomePage', () => {
     expect(host.querySelector('a button')).toBeNull();
   });
 
+  it('sin red, editar, etiquetar, reemplazar y archivar se deshabilitan con su motivo; fijar y descargar no', async () => {
+    signIn(true);
+    const online = vi.spyOn(navigator, 'onLine', 'get');
+    online.mockReturnValue(false);
+    const host = mount([item('a')]);
+    await wait();
+    openMenus(host);
+    const button = (label: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('li [popover] button')].find(
+        (item) => item.textContent?.startsWith(label),
+      );
+    for (const label of [
+      'Editar',
+      'Etiquetas',
+      'Reemplazar documento',
+      'Archivar',
+    ]) {
+      expect(button(label)?.disabled, label).toBe(true);
+      expect(button(label)?.textContent, label).toContain('Requiere conexión');
+    }
+    expect(button('Fijar')?.disabled).toBe(false);
+    expect(button('Disponible sin conexión')?.disabled).toBe(false);
+
+    document.body.innerHTML = '';
+    online.mockReturnValue(true);
+    const connected = mount([item('a')]);
+    await wait();
+    openMenus(connected);
+    expect(
+      [
+        ...connected.querySelectorAll<HTMLButtonElement>('li [popover] button'),
+      ].find((item) => item.textContent?.startsWith('Archivar'))?.disabled,
+    ).toBe(false);
+    online.mockRestore();
+  });
+
   it('el menú ofrece editar (lleva al editor), reemplazar y archivar', async () => {
     signIn(true);
     const host = mount([item('a')]);

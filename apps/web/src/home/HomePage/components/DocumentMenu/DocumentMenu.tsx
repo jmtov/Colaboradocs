@@ -77,24 +77,43 @@ export default function DocumentMenu(props: Props) {
                 <MenuItem
                   icon={PencilIcon}
                   label="Editar"
-                  description="Abre el editor con el borrador"
+                  description={
+                    documentMenu.online()
+                      ? 'Abre el editor con el borrador'
+                      : 'Requiere conexión'
+                  }
+                  disabled={!documentMenu.online()}
                   onClick={documentMenu.edit}
                 />
                 <MenuItem
                   icon={TagIcon}
                   label="Etiquetas"
-                  description="Elige de la lista del espacio"
+                  description={
+                    documentMenu.online()
+                      ? 'Elige de la lista del espacio'
+                      : 'Requiere conexión'
+                  }
+                  disabled={!documentMenu.online()}
                   onClick={documentMenu.editLabels}
                 />
                 <MenuItem
                   icon={UploadIcon}
                   label="Reemplazar documento"
-                  description="Sube otro archivo con el mismo id"
+                  description={
+                    documentMenu.online()
+                      ? 'Sube otro archivo con el mismo id'
+                      : 'Requiere conexión'
+                  }
+                  disabled={!documentMenu.online()}
                   onClick={documentMenu.replace}
                 />
                 <MenuItem
                   icon={ArchiveIcon}
                   label="Archivar"
+                  description={
+                    documentMenu.online() ? undefined : 'Requiere conexión'
+                  }
+                  disabled={!documentMenu.online()}
                   danger
                   onClick={documentMenu.askArchive}
                 />

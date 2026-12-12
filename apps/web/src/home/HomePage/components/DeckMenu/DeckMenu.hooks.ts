@@ -8,6 +8,7 @@ import {
 } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
+import { useOnline } from '@/shared/offline/online';
 import { deckEditPath, navigate } from '@/shared/router/router';
 import { usePin } from '../../pin.hooks';
 
@@ -23,6 +24,7 @@ export function useDeckMenu(
   const overlay = useOverlay();
   const labelPicker = useLabelPicker();
   const pin = usePin('deck', id);
+  const online = useOnline();
   const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
   const [open, setOpen] = createSignal(false);
   const [confirming, setConfirming] = createSignal(false);
@@ -63,6 +65,8 @@ export function useDeckMenu(
   }
 
   return {
+    /** Editar, etiquetar y archivar necesitan al servidor: sin red se deshabilitan. */
+    online,
     refs,
     open,
     confirming,
