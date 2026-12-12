@@ -87,6 +87,10 @@ export default function TaskComments(props: Props) {
                       <span class={styles.date}>
                         {when(comment)}
                         <Show when={comment.editedAt}> · editado</Show>
+                        <Show when={list.isPending(comment)}>
+                          {' '}
+                          · pendiente de enviar
+                        </Show>
                       </span>
                     </span>
                     <Show

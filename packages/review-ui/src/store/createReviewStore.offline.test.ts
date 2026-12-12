@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { createMemorySnapshotStore } from '@enrique/offline-kit/cache';
+import { createMemoryOutboxStore } from '@enrique/offline-kit/outbox';
 import { createRoot } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createReviewStore } from './createReviewStore';
@@ -77,7 +78,7 @@ describe('createReviewStore: copias locales', () => {
     dispose.run();
   });
 
-  it('un comentario sin red avisa que no se guardó; con otro fallo, el aviso de la acción', async () => {
+  it('un comentario sin red queda en la cola, sin aviso de error; con otro fallo, el aviso de la acción', async () => {
     const notify = vi.fn();
     const dispose: { run: () => void } = { run: () => undefined };
     const store = createRoot((run) => {
@@ -86,6 +87,7 @@ describe('createReviewStore: copias locales', () => {
         documentId: () => 'd1',
         storage: memoryStorage({ 'review:session': SESSION }),
         snapshots: createMemorySnapshotStore(),
+        outbox: createMemoryOutboxStore(),
         notify,
       });
     });
@@ -94,11 +96,11 @@ describe('createReviewStore: copias locales', () => {
     >[0];
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
-    await store.addComment(comment);
-    expect(notify).toHaveBeenLastCalledWith(
-      'Sin conexión: el cambio no se guardó.',
-      'error',
-    );
+    expect(await store.addComment(comment)).toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    expect(store.sync.waiting().map((entry) => entry.kind)).toEqual([
+      'block.comment',
+    ]);
 
     vi.stubGlobal(
       'fetch',
@@ -106,7 +108,7 @@ describe('createReviewStore: copias locales', () => {
         .fn()
         .mockResolvedValue(new Response('{"error":"boom"}', { status: 500 })),
     );
-    await store.addComment(comment);
+    expect(await store.addComment(comment)).toBe(false);
     expect(notify).toHaveBeenLastCalledWith(
       'No se pudo guardar el comentario.',
       'error',

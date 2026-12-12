@@ -51,6 +51,10 @@ export function defaultOutboxStore(): OutboxStore {
     : createIndexedDbOutboxStore();
 }
 
+function browserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 type SyncOptions = {
   api: ReviewApi;
   store: OutboxStore;
@@ -69,6 +73,7 @@ type SyncOptions = {
  */
 export function createSyncStore(options: SyncOptions) {
   const { api } = options;
+  const newId = options.newId ?? (() => crypto.randomUUID());
 
   function send(entry: OutboxEntry<SyncOp>): Promise<unknown> {
     const op = entry.payload;
@@ -116,7 +121,9 @@ export function createSyncStore(options: SyncOptions) {
     send,
     judge,
     onSent: (entry) => options.onSent?.(entry as SyncEntry),
-    ...(options.newId ? { newId: options.newId } : {}),
+    newId,
+    // Al guardar una operación se intenta enviar, salvo que el navegador sepa que no hay red (se vacía al volver).
+    autoFlush: false,
   });
 
   const [entries, setEntries] = createSignal<SyncEntry[]>([]);
@@ -152,6 +159,8 @@ export function createSyncStore(options: SyncOptions) {
 
   return {
     entries,
+    /** Una clave nueva para una operación (sirve también para el primer intento directo: el reenvío no se repite). */
+    newId,
     /** Esperando turno o en camino. */
     waiting: () => entries().filter(waiting),
     /** Rechazadas o en conflicto: esperan a la persona. */
@@ -168,12 +177,14 @@ export function createSyncStore(options: SyncOptions) {
         op.kind === 'task.patch' && hasGroup(group)
           ? { ...op, version: null }
           : op;
-      return (await outbox.enqueue({
+      const entry = (await outbox.enqueue({
         kind: next.kind,
         payload: next,
         ...(group === undefined ? {} : { group }),
         ...(id === undefined ? {} : { id }),
       })) as SyncEntry;
+      if (!browserOffline()) void outbox.flush();
+      return entry;
     },
     /** Carga lo guardado y empieza a vaciar; escucha el regreso de la red. Una sola vez por sesión. */
     async connect() {

@@ -11,6 +11,9 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   useReview: () => ({
     peopleAvatars: { urlFor: () => null },
     downloads: { has: () => false, busy: () => false },
+    snapshot: () => null,
+    session: () => null,
+    tasks: { listComments: async () => [], pendingComments: () => [] },
   }),
   useSnackbar: () => ({ success: () => undefined, error: () => undefined }),
 }));
