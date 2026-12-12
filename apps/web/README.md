@@ -89,6 +89,16 @@ Interacción: al pasar el cursor, lo accionable **se despega del papel** (`--lif
 
 Convención: `Componente/Componente.tsx` + `.module.css`; utilidades en `*.utils.ts`, constantes en `*.constants.ts`, con su `*.test.ts` al lado. Alias `@/` → `src/` (solo en la app; los paquetes usan imports relativos).
 
+## Sin conexión
+
+Lo del navegador y la interfaz de las copias que guarda `review-ui` (ver su README, «Copias sin conexión»):
+
+- `shared/offline/offline.ts`: el kit (`offline-kit`): shell, versión nueva (`app/UpdateNotice`). `online.ts`: `useOnline()`, solo una pista (`true` no asegura nada).
+- `shared/offline/offlineCopy.hooks.ts`: `useOfflineCopy(tipo, id, info)`, lo que comparten la tarjeta, la página del documento y el detalle de tarea para «Disponible sin conexión» / «Quitar de sin conexión» (sin red no descarga; sí deja quitar).
+- `shared/offline/OfflineNotice/`: la franja «Sin conexión, mostrando la copia del …». Se calla mientras haya una pantalla que no cargó (`useHideOfflineNotice`, lo usa `DocumentBar`).
+- `document/DocumentPage/DocumentBar`: barra mínima (volver y menú) cuando el documento no carga, para no dejar la pantalla sin salida.
+- Home: la tarjeta lleva una nube si está descargada y el filtro **Filtros → Sin conexión → Descargados** deja solo esos. Sin red, editar, etiquetar, reemplazar y archivar se deshabilitan («Requiere conexión»).
+
 ## Botones
 
 Todo lo que se toca para hacer algo es un `Button` (`packages/review-ui/src/Button/`, lo usan las dos apps): un solo aspecto, siempre con ícono (sin texto, es solo de ícono), `variant` (`default`, `primary` —la acción principal de la pantalla—, `danger`, `dangerSolid`, `ok`), `size` (`md` en formularios y hojas; `sm`, el compacto de las barras y los menús; `xs`, insignias y acciones dentro de un texto) y `pressed` para los que se encienden. Con `href` es un enlace. `IconButton` es un `Button` solo de ícono más un tooltip. Un `class` en un `Button` es solo para ubicarlo; nunca para su aspecto. No son `Button`: ítems de menú, tarjetas, pestañas y navegación.
