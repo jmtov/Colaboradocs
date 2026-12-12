@@ -98,6 +98,10 @@ async function readError(response: Response): Promise<ApiRequestError> {
   }
 }
 
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(`${BASE}${path}`, init);
@@ -164,7 +168,12 @@ export function createReviewApi(options: ApiOptions) {
       store: snapshots.store,
       key: scopedKey(scope, key),
       keep,
-      load,
+      // Si el navegador ya sabe que no hay red, ni se intenta: esperar a que el `fetch` falle tarda.
+      // (`onLine === true` no asegura nada, por eso solo se actúa con `false`.)
+      load: () =>
+        isBrowserOffline()
+          ? Promise.reject(new ApiRequestError('network', 0))
+          : load(),
       isOffline: (error) =>
         error instanceof ApiRequestError && error.code === 'network',
       isGone: (error) =>

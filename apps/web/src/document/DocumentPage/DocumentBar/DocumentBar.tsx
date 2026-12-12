@@ -1,0 +1,29 @@
+import { Button } from '@colaboradocs/review-ui';
+import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import { navigate } from '@/shared/router/router';
+import UserMenu from '@/shared/ui/UserMenu/UserMenu';
+import styles from './DocumentBar.module.css';
+
+/**
+ * La barra de un documento que no se pudo mostrar (sin red, error): solo volver y el menú de la cuenta.
+ * Así quien llega a un hueco no se queda sin salida; el resto de la barra necesita el documento.
+ */
+export default function DocumentBar() {
+  return (
+    <header class={styles.top}>
+      <div class={styles.inner}>
+        <Button
+          icon={ArrowLeftIcon}
+          size="sm"
+          href="/"
+          aria-label="Volver a los documentos"
+          title="Volver a los documentos"
+          onClick={() => navigate('/')}
+        />
+        <div class={styles.account}>
+          <UserMenu />
+        </div>
+      </div>
+    </header>
+  );
+}

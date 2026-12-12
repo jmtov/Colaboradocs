@@ -156,6 +156,21 @@ describe('App', () => {
     expect(host.textContent).toContain('No encontramos ese documento');
   });
 
+  it('un documento que no carga por falta de red deja la barra con el regreso y el menú', async () => {
+    fakeApi(['uno', 'dos']);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    go('/d/uno');
+    const host = mount();
+    await wait(120);
+    expect(host.textContent).toContain('No pudimos traer el documento');
+    expect(
+      host.querySelector('a[title="Volver a los documentos"]'),
+    ).not.toBeNull();
+    expect(
+      host.querySelector('button[aria-label="Menú de la sesión"]'),
+    ).not.toBeNull();
+  });
+
   it('una ruta desconocida también', async () => {
     fakeApi(['uno', 'dos']);
     go('/cualquier/cosa');
