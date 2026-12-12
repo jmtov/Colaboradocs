@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import type { Task } from '@colaboradocs/review-core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { findTask, updateTask } from '@/task/task.queries';
 import {
   api,
   authed,
@@ -605,5 +606,170 @@ describe('sin fecha, tomarla, reasignar e historial', () => {
       'created',
       'deleted',
     ]);
+  });
+});
+
+describe('versión de la tarea y cambios con expectedVersion', () => {
+  async function made(token: string, body: Record<string, unknown> = {}) {
+    return (await (await createTask(token, body)).json()) as Task;
+  }
+  const patch = (token: string, id: string, body: Record<string, unknown>) =>
+    authed(token, `/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+
+  it('una tarea nueva empieza en la versión 1 y cada cambio la sube', async () => {
+    const task = await made(anaToken);
+    expect(task.version).toBe(1);
+    const first = (await (
+      await patch(anaToken, task.id, { done: true })
+    ).json()) as Task;
+    expect(first.version).toBe(2);
+    const second = (await (
+      await patch(anaToken, task.id, { done: false })
+    ).json()) as Task;
+    expect(second.version).toBe(3);
+  });
+
+  it('un cambio que solo toca las etiquetas también sube la versión', async () => {
+    const response = await authed(adminToken, '/admin/labels', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Salud' }),
+    });
+    const label = (await response.json()) as { id: string };
+    const task = await made(adminToken);
+    const changed = (await (
+      await patch(adminToken, task.id, { labelIds: [label.id] })
+    ).json()) as Task;
+    expect(changed.version).toBe(2);
+  });
+
+  it('sin expectedVersion el último gana, como siempre', async () => {
+    const task = await made(adminToken);
+    await patch(adminToken, task.id, { title: 'Uno' });
+    const last = (await (
+      await patch(adminToken, task.id, { title: 'Dos' })
+    ).json()) as Task;
+    expect(last.title).toBe('Dos');
+    expect(last.version).toBe(3);
+  });
+
+  it('con la versión vigente se aplica y devuelve la siguiente', async () => {
+    const task = await made(adminToken);
+    const response = await patch(adminToken, task.id, {
+      title: 'Nuevo',
+      expectedVersion: 1,
+    });
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as Task).version).toBe(2);
+  });
+
+  it('con una versión vieja responde 409 con la tarea vigente y no cambia nada', async () => {
+    const task = await made(adminToken);
+    await patch(adminToken, task.id, { title: 'De otra persona' });
+    const response = await patch(adminToken, task.id, {
+      title: 'Mío, sin red',
+      expectedVersion: 1,
+    });
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as {
+      error: string;
+      current: Task;
+    };
+    expect(body.error).toBe('conflict');
+    expect(body.current).toMatchObject({
+      title: 'De otra persona',
+      version: 2,
+    });
+    const after = await list(adminToken, '?scope=team');
+    const stored = after.tasks.find((item) => item.id === task.id);
+    expect(stored).toMatchObject({ title: 'De otra persona', version: 2 });
+    // Un rechazo no deja rastro en el historial.
+    const written = await env.DB.prepare(
+      "SELECT to_value FROM audit_events WHERE entity_kind = 'task' AND entity_id = ? AND field = 'title'",
+    )
+      .bind(task.id)
+      .all<{ to_value: string | null }>();
+    expect(written.results.map((row) => row.to_value)).toEqual([
+      'De otra persona',
+    ]);
+  });
+
+  it('una versión vieja con solo etiquetas tampoco se aplica', async () => {
+    const response = await authed(adminToken, '/admin/labels', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Salud' }),
+    });
+    const label = (await response.json()) as { id: string };
+    const task = await made(adminToken);
+    await patch(adminToken, task.id, { title: 'Otro cambio' });
+    const stale = await patch(adminToken, task.id, {
+      labelIds: [label.id],
+      expectedVersion: 1,
+    });
+    expect(stale.status).toBe(409);
+    const stored = (await list(adminToken, '?scope=team')).tasks.find(
+      (item) => item.id === task.id,
+    );
+    expect(stored?.labels).toEqual([]);
+  });
+
+  it('los permisos van antes que el conflicto: quien no puede cambiarla no ve cómo está', async () => {
+    const task = await made(anaToken);
+    await patch(anaToken, task.id, { done: true });
+    const response = await patch(luisToken, task.id, {
+      done: false,
+      expectedVersion: 1,
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'forbidden' });
+  });
+
+  it('expectedVersion tiene que ser un entero desde 1', async () => {
+    const task = await made(adminToken);
+    for (const expectedVersion of [0, -1, 1.5, '1', null]) {
+      const response = await patch(adminToken, task.id, {
+        title: 'X',
+        expectedVersion,
+      });
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it('la comprobación y el cambio son una sola sentencia: con la versión ya vieja, no se aplica ni queda en el historial', async () => {
+    const task = await made(adminToken);
+    const before = (await findTask(env.DB, task.id)) as Task;
+    const now = '2026-12-12T00:00:00.000Z';
+    // Otra persona cambia la tarea entre que se comprobó la versión y se escribe.
+    expect(
+      await updateTask(env.DB, task.id, { title: 'A' }, now, admin.id, before),
+    ).toBe(true);
+    const applied = await updateTask(
+      env.DB,
+      task.id,
+      { title: 'B' },
+      now,
+      admin.id,
+      before,
+      1,
+    );
+    expect(applied).toBe(false);
+    expect(((await findTask(env.DB, task.id)) as Task).title).toBe('A');
+    const written = await env.DB.prepare(
+      "SELECT to_value FROM audit_events WHERE entity_kind = 'task' AND entity_id = ? AND field = 'title'",
+    )
+      .bind(task.id)
+      .all<{ to_value: string | null }>();
+    expect(written.results.map((row) => row.to_value)).toEqual(['A']);
+  });
+
+  it('dos cambios con la misma versión: uno entra y el otro recibe 409', async () => {
+    const task = await made(adminToken);
+    const [first, second] = await Promise.all([
+      patch(adminToken, task.id, { title: 'A', expectedVersion: 1 }),
+      patch(adminToken, task.id, { title: 'B', expectedVersion: 1 }),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([200, 409]);
   });
 });

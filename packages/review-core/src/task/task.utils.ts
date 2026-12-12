@@ -219,6 +219,27 @@ export function validateNewTasks(input: unknown): TaskValidation<NewTask[]> {
 }
 
 /** Valida y limpia los cambios a una tarea; al menos uno. */
+/**
+ * La versión de la tarea que vio quien manda el cambio (`expectedVersion`), si la manda. Sin ella el
+ * cambio se aplica como siempre (el último gana). Con ella, el servidor responde 409 si ya no es esa.
+ */
+export function readExpectedVersion(
+  input: unknown,
+): TaskValidation<number | undefined> {
+  const raw =
+    typeof input === 'object' && input !== null
+      ? (input as Record<string, unknown>).expectedVersion
+      : undefined;
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 1) {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    errors: ['«expectedVersion» tiene que ser un entero desde 1.'],
+  };
+}
+
 export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return { ok: false, errors: ['Los cambios tienen que ser un objeto.'] };

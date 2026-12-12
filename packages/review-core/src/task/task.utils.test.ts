@@ -36,6 +36,7 @@ function task(overrides: Partial<Task> = {}): Task {
     createdById: 'r1',
     createdByName: 'Ana',
     createdAt: '2026-11-19T10:00:00.000Z',
+    version: 1,
     ...overrides,
   };
 }

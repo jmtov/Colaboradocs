@@ -5,6 +5,7 @@ import {
   canOnLabel,
   canSeeTask,
   type Reviewer,
+  readExpectedVersion,
   type TaskViewer,
   validateNewTask,
   validateNewTasks,
@@ -173,8 +174,12 @@ export const tasksRoute = new Hono<AppEnv>()
     const reviewer = c.get('reviewer');
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task) return errorResponse(c, 'not_found');
-    const checked = validateTaskPatch(await readJsonObject(c));
+    const body = await readJsonObject(c);
+    const checked = validateTaskPatch(body);
     if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const expected = readExpectedVersion(body);
+    if (!expected.ok)
+      return errorResponse(c, 'invalid_request', expected.errors);
     const patch = checked.value;
     if (!canManageTask(await viewerOf(c.env.DB, reviewer), task, patch)) {
       return errorResponse(c, 'forbidden');
@@ -208,14 +213,28 @@ export const tasksRoute = new Hono<AppEnv>()
         'Alguna etiqueta no existe.',
       ]);
     }
-    await updateTask(
-      c.env.DB,
-      task.id,
-      patch,
-      new Date().toISOString(),
-      reviewer.id,
-      task,
-    );
+    // Con `expectedVersion`, si otra persona cambió la tarea mientras tanto: 409 con cómo está ahora.
+    // Va después de los permisos: quien no puede cambiarla no se entera de su estado.
+    const applied =
+      expected.value === undefined || task.version === expected.value
+        ? await updateTask(
+            c.env.DB,
+            task.id,
+            patch,
+            new Date().toISOString(),
+            reviewer.id,
+            task,
+            expected.value,
+          )
+        : false;
+    if (!applied) {
+      return errorResponse(
+        c,
+        'conflict',
+        undefined,
+        await findTask(c.env.DB, task.id),
+      );
+    }
     return c.json(await findTask(c.env.DB, task.id));
   })
 
