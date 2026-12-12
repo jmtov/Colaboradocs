@@ -4,7 +4,8 @@ import styles from './CardStat.module.css';
 
 type Props = {
   icon: Component<{ class?: string }>;
-  count: number;
+  /** Sin número, solo se muestra el ícono (una marca, no una cuenta). */
+  count?: number;
   /** Lo que significa el número, para quien no ve el ícono: «2 hilos abiertos». */
   label: string;
   /** Resalta el número (hay algo pendiente). */

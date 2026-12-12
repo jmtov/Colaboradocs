@@ -32,6 +32,7 @@ import {
 } from '../session/session.utils';
 import { createAccessStore } from './createAccessStore';
 import { createAvatarStore } from './createAvatarStore';
+import { createDownloadsStore } from './createDownloadsStore';
 import { createImagesStore } from './createImagesStore';
 import { createLabelsStore } from './createLabelsStore';
 import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
@@ -99,6 +100,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     // Nada de lo descargado queda en el dispositivo de quien ya no tiene sesión.
     void snapshots.clear().catch(() => undefined);
     setCopySavedAt(null);
+    downloads.reset();
     avatar.clear();
     peopleAvatars.clear();
     images.clear();
@@ -126,6 +128,12 @@ export function createReviewStore(options: ReviewStoreOptions) {
   const images = createImagesStore(api);
   const access = createAccessStore(api);
   const tasks = createTasksStore(api);
+  const downloads = createDownloadsStore({
+    api,
+    store: snapshots,
+    scope: () => session()?.reviewer.id ?? null,
+  });
+  if (session()) void downloads.load();
   const pins = createPinsStore(api);
   // Un renombre o un borrado toca lo que ya se mostró: tareas y lista de documentos (la de presentaciones la observa `labels.revision`).
   const labels = createLabelsStore(api, () => {
@@ -184,6 +192,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
       const stored = { token: response.token, reviewer: response.reviewer };
       sessions.saveSession(stored);
       setSession(stored);
+      void downloads.load();
       return { ok: true };
     } catch (error) {
       return { ok: false, message: describeLoginError(error) };
@@ -360,6 +369,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     toggleApproval,
     access,
     tasks,
+    /** Lo que la persona descargó para usar sin conexión. */
+    downloads,
     pins,
     labels,
     avatar,

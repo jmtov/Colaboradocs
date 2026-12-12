@@ -42,6 +42,7 @@ import type {
   TaskPatch,
   TaskPerson,
 } from '@colaboradocs/review-core';
+import { documentImageSrcs } from '@colaboradocs/review-core';
 import {
   readThrough,
   type SnapshotStore,
@@ -175,13 +176,80 @@ export function createReviewApi(options: ApiOptions) {
     });
   }
 
+  // Lo que se lee de un documento, una tarea o una imagen: lo usan la lectura normal (con copia
+  // solo si ya se descargó) y la descarga (que la crea).
+  async function loadReview(id: string) {
+    const response = await request('/review', {}, `/documents/${id}`);
+    return (await response.json()) as ReviewSnapshot;
+  }
+  async function loadContent(id: string) {
+    const response = await request(`/${id}/content`, {}, '/documents');
+    return (await response.json()) as DocumentContent;
+  }
+  async function loadDocumentTasks(documentId: string) {
+    const response = await request(
+      `?document=${encodeURIComponent(documentId)}`,
+      {},
+      '/tasks',
+    );
+    return (await response.json()) as Task[];
+  }
+  async function loadTaskComments(taskId: string) {
+    const response = await request(`/${taskId}/comments`, {}, '/tasks');
+    return (await response.json()) as TaskComment[];
+  }
+  async function loadImage(src: string) {
+    const response = await request('', {}, src.replace(/^\/api/, ''));
+    return await response.blob();
+  }
+
+  /** Que la copia recién guardada esté de verdad: un almacén lleno falla en silencio al guardar. */
+  async function assertSaved(keys: string[]) {
+    const snapshots = options.snapshots;
+    const scope = snapshots?.scope() ?? null;
+    if (!snapshots || scope === null) throw new ApiRequestError('network', 0);
+    for (const key of keys) {
+      const found = await snapshots.store
+        .get(scopedKey(scope, key))
+        .catch(() => null);
+      if (!found) throw new ApiRequestError('network', 0);
+    }
+  }
+
   return {
     async fetchReview(): Promise<ReviewSnapshot> {
       const id = options.documentId();
-      return cached(`doc:${id}:review`, 'if-downloaded', async () => {
-        const response = await request('/review');
-        return (await response.json()) as ReviewSnapshot;
-      });
+      if (!id) throw new ApiRequestError('invalid_request', 0);
+      return cached(`doc:${id}:review`, 'if-downloaded', () => loadReview(id));
+    },
+    /**
+     * Guarda para leer sin red un documento: contenido, revisión, tareas e imágenes. Devuelve las
+     * direcciones de las imágenes (para poder quitarlas luego). Lanza si algo no se pudo guardar.
+     */
+    async downloadDocument(id: string): Promise<{ images: string[] }> {
+      const content = await cached(`doc:${id}:content`, 'always', () =>
+        loadContent(id),
+      );
+      const images = documentImageSrcs(content);
+      await Promise.all([
+        cached(`doc:${id}:review`, 'always', () => loadReview(id)),
+        cached(`doc:${id}:tasks`, 'always', () => loadDocumentTasks(id)),
+        ...images.map((src) =>
+          cached(`image:${src}`, 'always', () => loadImage(src)),
+        ),
+      ]);
+      await assertSaved([
+        `doc:${id}:content`,
+        `doc:${id}:review`,
+        `doc:${id}:tasks`,
+        ...images.map((src) => `image:${src}`),
+      ]);
+      return { images };
+    },
+    /** Guarda para leer sin red los comentarios de una tarea. */
+    async downloadTask(id: string): Promise<void> {
+      await cached(`task:${id}:comments`, 'always', () => loadTaskComments(id));
+      await assertSaved([`task:${id}:comments`]);
     },
     async fetchDocuments(): Promise<DocumentListItem[]> {
       return cached('documents', 'always', async () => {
@@ -200,10 +268,9 @@ export function createReviewApi(options: ApiOptions) {
       return (await response.json()) as DraftListItem[];
     },
     async fetchContent(id: string): Promise<DocumentContent> {
-      return cached(`doc:${id}:content`, 'if-downloaded', async () => {
-        const response = await request(`/${id}/content`, {}, '/documents');
-        return (await response.json()) as DocumentContent;
-      });
+      return cached(`doc:${id}:content`, 'if-downloaded', () =>
+        loadContent(id),
+      );
     },
     async fetchDecks(): Promise<DeckListItem[]> {
       const response = await request('', {}, '/decks');
@@ -391,10 +458,9 @@ export function createReviewApi(options: ApiOptions) {
     },
     /** Los comentarios de una tarea, del más antiguo al más reciente. */
     async fetchTaskComments(taskId: string): Promise<TaskComment[]> {
-      return cached(`task:${taskId}:comments`, 'if-downloaded', async () => {
-        const response = await request(`/${taskId}/comments`, {}, '/tasks');
-        return (await response.json()) as TaskComment[];
-      });
+      return cached(`task:${taskId}:comments`, 'if-downloaded', () =>
+        loadTaskComments(taskId),
+      );
     },
     async postTaskComment(taskId: string, text: string): Promise<TaskComment> {
       const response = await request(
@@ -621,10 +687,7 @@ export function createReviewApi(options: ApiOptions) {
     },
     /** Una imagen adjunta de un documento, por su `src` (`/api/images/<id>`). */
     async fetchImage(src: string): Promise<Blob> {
-      return cached(`image:${src}`, 'if-downloaded', async () => {
-        const response = await request('', {}, src.replace(/^\/api/, ''));
-        return await response.blob();
-      });
+      return cached(`image:${src}`, 'if-downloaded', () => loadImage(src));
     },
     /** Sube una imagen para un documento (ya reducida); devuelve su `src`. */
     async uploadImage(image: Blob): Promise<{ id: string; src: string }> {
@@ -676,14 +739,9 @@ export function createReviewApi(options: ApiOptions) {
       return (await response.json()) as Label[];
     },
     async fetchDocumentTasks(documentId: string): Promise<Task[]> {
-      return cached(`doc:${documentId}:tasks`, 'if-downloaded', async () => {
-        const response = await request(
-          `?document=${encodeURIComponent(documentId)}`,
-          {},
-          '/tasks',
-        );
-        return (await response.json()) as Task[];
-      });
+      return cached(`doc:${documentId}:tasks`, 'if-downloaded', () =>
+        loadDocumentTasks(documentId),
+      );
     },
     async fetchTaskPeople(): Promise<TaskPerson[]> {
       const response = await request('/people', {}, '/tasks');

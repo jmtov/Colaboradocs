@@ -17,6 +17,14 @@ export function imageIdFromSrc(src: string): string | null {
   return isDocumentImageSrc(src) ? (src.split('/').pop() ?? null) : null;
 }
 
+/** Las direcciones de imagen que aparecen en `value` (el JSON de un documento), sin repetir y en orden de aparición. */
+export function documentImageSrcs(value: unknown): string[] {
+  const found = JSON.stringify(value).matchAll(
+    /\/api\/images\/[a-z0-9-]{8,64}(?![a-z0-9-])/g,
+  );
+  return [...new Set([...found].map((match) => match[0]))];
+}
+
 /** Cuánto puede pesar un SVG: es texto y se sube tal cual (sin reducirlo), así que el tope es menor. */
 export const MAX_SVG_BYTES = 200_000;
 

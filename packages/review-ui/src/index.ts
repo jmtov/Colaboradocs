@@ -41,4 +41,5 @@ export type {
   SnackbarTone,
 } from './snackbar/snackbar.types';
 export { useSnackbar } from './snackbar/useSnackbar';
+export type { DownloadKind } from './store/createDownloadsStore';
 export type { RoleField } from './store/role.utils';

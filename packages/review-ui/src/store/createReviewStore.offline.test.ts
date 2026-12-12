@@ -83,4 +83,29 @@ describe('createReviewStore: copias locales', () => {
     await vi.waitFor(async () => expect(await snapshots.keys()).toEqual([]));
     dispose.run();
   });
+
+  it('al abrir con sesión recupera lo descargado, y al cerrarla lo olvida', async () => {
+    const snapshots = createMemorySnapshotStore();
+    await snapshots.put('ana:download:document:d1', {
+      kind: 'document',
+      id: 'd1',
+      title: 'Acta',
+      images: [],
+    });
+    const dispose: { run: () => void } = { run: () => undefined };
+    const store = createRoot((run) => {
+      dispose.run = run;
+      return createReviewStore({
+        documentId: () => null,
+        storage: memoryStorage({ 'review:session': SESSION }),
+        snapshots,
+      });
+    });
+    await vi.waitFor(() =>
+      expect(store.downloads.has('document', 'd1')).toBe(true),
+    );
+    store.logout();
+    expect(store.downloads.has('document', 'd1')).toBe(false);
+    dispose.run();
+  });
 });

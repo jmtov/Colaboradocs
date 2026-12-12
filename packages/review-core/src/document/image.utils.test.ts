@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectImageType,
+  documentImageSrcs,
   imageIdFromSrc,
   isDocumentImageSrc,
   isSafeSvg,
@@ -97,5 +98,37 @@ describe('SVG adjunto', () => {
   it('el tope de un SVG es menor que el de una imagen', () => {
     expect(maxBytesFor('image/svg+xml')).toBe(MAX_SVG_BYTES);
     expect(maxBytesFor('image/png')).toBe(MAX_IMAGE_BYTES);
+  });
+});
+
+describe('documentImageSrcs', () => {
+  const A = '/api/images/0a1b2c3d-4e5f';
+  const B = '/api/images/ffeeddcc9988';
+
+  it('las saca de donde estén, sin repetir y en orden', () => {
+    const content = {
+      sections: [
+        { html: `<img src="${A}" alt="a"><p>x</p><img src="${B}" alt="b">` },
+        { html: `<img src="${A}" alt="otra vez">` },
+      ],
+    };
+    expect(documentImageSrcs(content)).toEqual([A, B]);
+  });
+
+  it('no toma direcciones externas ni ids demasiado cortos', () => {
+    expect(
+      documentImageSrcs({
+        html: '<img src="https://a.co/x.png"><img src="/api/images/x">',
+      }),
+    ).toEqual([]);
+  });
+
+  it('no corta un id más largo de lo permitido', () => {
+    const long = `/api/images/${'a'.repeat(70)}`;
+    expect(documentImageSrcs({ html: long })).toEqual([]);
+  });
+
+  it('sin imágenes devuelve una lista vacía', () => {
+    expect(documentImageSrcs({ title: 'Hola' })).toEqual([]);
   });
 });
