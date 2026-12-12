@@ -1,5 +1,6 @@
 import { Button } from '@colaboradocs/review-ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import { useHideOfflineNotice } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks';
 import { navigate } from '@/shared/router/router';
 import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import styles from './DocumentBar.module.css';
@@ -9,6 +10,8 @@ import styles from './DocumentBar.module.css';
  * Así quien llega a un hueco no se queda sin salida; el resto de la barra necesita el documento.
  */
 export default function DocumentBar() {
+  // Aquí el documento no cargó: «mostrando la copia» sería contradictorio.
+  useHideOfflineNotice();
   return (
     <header class={styles.top}>
       <div class={styles.inner}>

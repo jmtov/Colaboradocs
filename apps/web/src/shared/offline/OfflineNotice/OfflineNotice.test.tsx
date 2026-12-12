@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OfflineNotice from './OfflineNotice';
+import { useHideOfflineNotice } from './OfflineNotice.hooks';
 
 vi.mock('@colaboradocs/review-ui', () => ({
   useReview: () => ({ copySavedAt: () => null }),
@@ -41,5 +42,31 @@ describe('OfflineNotice', () => {
     expect(notice()).not.toBeNull();
     setSavedAt(null);
     expect(notice()).toBeNull();
+  });
+
+  it('se calla mientras una pantalla que no cargó lo pide, y vuelve al salir', () => {
+    const [failed, setFailed] = createSignal(true);
+    function Failure() {
+      useHideOfflineNotice();
+      return null;
+    }
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    disposers.push(
+      render(
+        () => (
+          <>
+            <OfflineNotice savedAt={() => Date.now()} />
+            <Show when={failed()}>
+              <Failure />
+            </Show>
+          </>
+        ),
+        host,
+      ),
+    );
+    expect(notice()).toBeNull();
+    setFailed(false);
+    expect(notice()).not.toBeNull();
   });
 });
