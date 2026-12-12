@@ -1,6 +1,7 @@
 import { useReview } from '@colaboradocs/review-ui';
 import CloudOffIcon from 'lucide-solid/icons/cloud-off';
 import { Show } from 'solid-js';
+import { noticeHidden } from './OfflineNotice.hooks';
 import styles from './OfflineNotice.module.css';
 
 type Props = {
@@ -19,7 +20,7 @@ export default function OfflineNotice(props: Props) {
   const savedAt = () => (props.savedAt ?? review.copySavedAt)();
 
   return (
-    <Show when={savedAt()}>
+    <Show when={noticeHidden() ? null : savedAt()}>
       {(at) => (
         <div class={styles.notice} role="status">
           <CloudOffIcon class={styles.icon} aria-hidden="true" />
