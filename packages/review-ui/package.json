@@ -13,6 +13,7 @@
   "dependencies": {
     "@colaboradocs/deck-core": "*",
     "@colaboradocs/review-core": "*",
+    "@enrique/offline-kit": "github:jmtov/offline-kit#v0.2.0",
     "lucide-solid": "^1.80.0"
   },
   "peerDependencies": {

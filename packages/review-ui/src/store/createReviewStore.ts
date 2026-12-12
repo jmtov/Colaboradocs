@@ -9,6 +9,11 @@ import type {
   SpaceInfo,
 } from '@colaboradocs/review-core';
 import {
+  createIndexedDbSnapshotStore,
+  createMemorySnapshotStore,
+  type SnapshotStore,
+} from '@enrique/offline-kit/cache';
+import {
   createEffect,
   createSignal,
   type JSX,
@@ -62,7 +67,16 @@ export type ReviewStoreOptions = {
   legacyPrefixes?: string[];
   /** Da un aviso breve (la capa de avisos); el store solo avisa de lo suyo: sesión vencida, acciones que fallan. */
   notify?: (message: string, tone: 'info' | 'error') => void;
+  /** Dónde se guardan las copias para leer sin red. Por omisión, IndexedDB (o memoria si no hay). */
+  snapshots?: SnapshotStore;
 };
+
+/** IndexedDB si el navegador la tiene y deja abrirla; si no, memoria (se pierde al recargar). */
+function defaultSnapshotStore(): SnapshotStore {
+  return typeof indexedDB === 'undefined'
+    ? createMemorySnapshotStore()
+    : createIndexedDbSnapshotStore();
+}
 
 export function createReviewStore(options: ReviewStoreOptions) {
   const { documentId, storage, legacyPrefixes } = options;
@@ -76,9 +90,15 @@ export function createReviewStore(options: ReviewStoreOptions) {
     null,
   );
   const [status, setStatus] = createSignal<ReviewStatus>('idle');
+  // Cuándo se guardó la copia con la que se respondió sin red; null si todo salió del servidor.
+  const [copySavedAt, setCopySavedAt] = createSignal<number | null>(null);
+  const snapshots = options.snapshots ?? defaultSnapshotStore();
   const notify = options.notify ?? (() => {});
 
   function logout(message?: string) {
+    // Nada de lo descargado queda en el dispositivo de quien ya no tiene sesión.
+    void snapshots.clear().catch(() => undefined);
+    setCopySavedAt(null);
     avatar.clear();
     peopleAvatars.clear();
     images.clear();
@@ -94,6 +114,11 @@ export function createReviewStore(options: ReviewStoreOptions) {
     getToken: () => session()?.token ?? null,
     onUnauthorized: () =>
       logout('Tu acceso ya no es válido. Ingresa tu PIN de nuevo.'),
+    snapshots: {
+      store: snapshots,
+      scope: () => session()?.reviewer.id ?? null,
+      onFallback: setCopySavedAt,
+    },
   });
 
   const avatar = createAvatarStore(api);
@@ -323,6 +348,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     snapshot,
     documents,
     status,
+    /** Momento de la copia local con la que se respondió sin red; null si todo vino del servidor. */
+    copySavedAt,
     start,
     login,
     logout: () => logout(),
