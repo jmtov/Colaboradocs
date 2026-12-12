@@ -18,6 +18,7 @@ import {
 } from '@/review/review.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import { idempotent } from '@/shared/idempotency.middleware';
 
 const BLOCK_ID_PATTERN = /^[a-z0-9-]{1,100}$/;
 
@@ -34,7 +35,7 @@ export const reviewRoute = new Hono<AppEnv>()
     return c.json(snapshot);
   })
 
-  .post('/documents/:documentId/comments', async (c) => {
+  .post('/documents/:documentId/comments', idempotent, async (c) => {
     const documentId = c.req.param('documentId');
     const body = await readJsonObject(c);
     const text = typeof body?.text === 'string' ? body.text.trim() : '';

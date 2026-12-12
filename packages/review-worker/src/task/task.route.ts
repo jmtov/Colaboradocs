@@ -17,6 +17,7 @@ import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import { idempotent } from '@/shared/idempotency.middleware';
 import { findLabel, missingLabelIds } from '@/shared/label.queries';
 import {
   labelPermissionsFor,
@@ -170,7 +171,7 @@ export const tasksRoute = new Hono<AppEnv>()
 
   // Quién cambia qué lo decide `canManageTask` (review-core): el estado, quien la tiene; título,
   // fecha, documento y etiqueta, quien la creó; pasarla a otra persona, solo admins. Un admin, todo.
-  .patch('/tasks/:id', async (c) => {
+  .patch('/tasks/:id', idempotent, async (c) => {
     const reviewer = c.get('reviewer');
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task) return errorResponse(c, 'not_found');
@@ -248,7 +249,7 @@ export const tasksRoute = new Hono<AppEnv>()
     return c.json(await listTaskComments(c.env.DB, task.id));
   })
 
-  .post('/tasks/:id/comments', async (c) => {
+  .post('/tasks/:id/comments', idempotent, async (c) => {
     const reviewer = c.get('reviewer');
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task || !canSeeTask(reviewer, task)) {
