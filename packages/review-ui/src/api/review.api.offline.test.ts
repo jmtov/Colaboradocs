@@ -54,6 +54,22 @@ describe('API con copias locales', () => {
     expect(await api.fetchContent('d1')).toEqual(CONTENT);
   });
 
+  it('si el navegador sabe que no hay red, lee la copia sin intentar el fetch', async () => {
+    const { api, store } = setup();
+    await store.put('ana:doc:d1:content', CONTENT);
+    const fetchSpy = vi
+      .fn()
+      .mockResolvedValue(json({ ...CONTENT, title: 'Nuevo' }));
+    vi.stubGlobal('fetch', fetchSpy);
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(await api.fetchContent('d1')).toEqual(CONTENT);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    vi.stubGlobal('navigator', { onLine: true });
+    expect((await api.fetchContent('d1')).title).toBe('Nuevo');
+    expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+
   it('sin red y sin copia, el error es de red', async () => {
     const { api } = setup();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));

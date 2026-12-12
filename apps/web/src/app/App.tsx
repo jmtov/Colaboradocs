@@ -4,6 +4,7 @@ import FileXIcon from 'lucide-solid/icons/file-x';
 import { lazy, Match, Suspense, Switch } from 'solid-js';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
+import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
@@ -36,12 +37,15 @@ function DocumentRoute(props: { id: string }) {
         <NotFound />
       </Match>
       <Match when={route.content.error}>
-        <StatePage>
-          <LoadFailure
-            subject="el documento"
-            onRetry={() => void route.refetch()}
-          />
-        </StatePage>
+        <>
+          <DocumentBar />
+          <StatePage>
+            <LoadFailure
+              subject="el documento"
+              onRetry={() => void route.refetch()}
+            />
+          </StatePage>
+        </>
       </Match>
       <Match when={route.content()} keyed>
         {(document) => (
