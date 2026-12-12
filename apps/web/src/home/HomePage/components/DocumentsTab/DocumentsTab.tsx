@@ -40,7 +40,7 @@ export default function DocumentsTab(props: Props) {
           placeholder="Buscar documentos"
           query={tab.query()}
           onQuery={tab.setQuery}
-          canFilter={tab.kinds().length > 1 || tab.labels().length > 0}
+          canFilter={tab.canFilter()}
           onOpenFilters={() => void tab.openFilters()}
           activeLabel={tab.activeLabel()}
           onClear={tab.clearFilters}

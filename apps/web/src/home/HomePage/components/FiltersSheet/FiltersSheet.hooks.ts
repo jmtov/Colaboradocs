@@ -5,6 +5,7 @@ import type { DocumentFilters, FiltersSheetProps } from './FiltersSheet.types';
 export function useFiltersSheet(props: FiltersSheetProps) {
   const [kind, setKind] = createSignal(props.kind);
   const [labelId, setLabelId] = createSignal(props.labelId);
+  const [downloaded, setDownloaded] = createSignal(props.downloaded);
   const done = (filters: DocumentFilters) => props.close(filters);
 
   return {
@@ -12,7 +13,10 @@ export function useFiltersSheet(props: FiltersSheetProps) {
     setKind,
     labelId,
     setLabelId,
-    apply: () => done({ kind: kind(), labelId: labelId() }),
-    clear: () => done({ kind: null, labelId: null }),
+    downloaded,
+    setDownloaded,
+    apply: () =>
+      done({ kind: kind(), labelId: labelId(), downloaded: downloaded() }),
+    clear: () => done({ kind: null, labelId: null, downloaded: false }),
   };
 }
