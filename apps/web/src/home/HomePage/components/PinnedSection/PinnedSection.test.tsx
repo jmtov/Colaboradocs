@@ -116,7 +116,7 @@ afterEach(() => {
 
 /** La sección «Fijados» de la home (bajo el título); null si no se ve. */
 const pinned = (host: HTMLElement) =>
-  host.querySelector<HTMLElement>('section[aria-labelledby="home-pinned"]');
+  host.querySelector<HTMLElement>('section[data-part="collapsible"]');
 
 describe('Fijados', () => {
   it('muestra bajo el título lo fijado en su orden, con las tarjetas de siempre, y se salta lo que ya no existe', async () => {

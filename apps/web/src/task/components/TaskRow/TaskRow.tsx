@@ -3,14 +3,13 @@ import {
   type Task,
   type TaskStatus,
 } from '@colaboradocs/review-core';
+import { Avatar } from '@enrique/ui';
 import BanIcon from 'lucide-solid/icons/ban';
 import CheckIcon from 'lucide-solid/icons/check';
 import { Show } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import TaskMenu from '@/task/components/TaskMenu/TaskMenu';
 import { canSetStatusFrom } from '@/task/components/TaskMenu/TaskMenu.utils';
-import { TASK_STATUS_ICONS, TASK_STATUS_LABELS } from '@/task/task.constants';
 import type { PriorityMove } from '@/task/task.order.utils';
 import styles from './TaskRow.module.css';
 import { dueLabel, formatDueDate } from './task.utils';

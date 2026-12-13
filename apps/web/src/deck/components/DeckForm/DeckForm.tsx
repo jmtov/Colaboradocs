@@ -1,11 +1,10 @@
-import { Button, FieldInput, FieldRow, Group } from '@enrique/ui';
+import { Button, FieldInput, FieldRow, Group, SectionTitle } from '@enrique/ui';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import { useDeckForm } from './DeckForm.hooks';
 import styles from './DeckForm.module.css';
 

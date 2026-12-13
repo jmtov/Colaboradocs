@@ -1,6 +1,6 @@
+import { Collapsible } from '@enrique/ui';
 import TagIcon from 'lucide-solid/icons/tag';
 import { For, Show } from 'solid-js';
-import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import StateCard from '@/shared/ui/StateCard/StateCard';
 import CardGrid from '../CardGrid/CardGrid';
 import LabelCard from '../LabelCard/LabelCard';
@@ -37,18 +37,13 @@ export default function LabelsTab() {
         >
           <For each={tab.sections()}>
             {(section) => (
-              <CollapsibleSection
-                id={`labels-${section.id}`}
-                title={section.title}
-                inset
-                class={styles.group}
-              >
+              <Collapsible title={section.title} inset class={styles.group}>
                 <CardGrid>
                   <For each={section.labels}>
                     {(label) => <LabelCard label={label} />}
                   </For>
                 </CardGrid>
-              </CollapsibleSection>
+              </Collapsible>
             )}
           </For>
         </Show>

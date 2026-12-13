@@ -1,11 +1,9 @@
 import type { PersonRef, Task } from '@colaboradocs/review-core';
 import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
-import { Sheet } from '@enrique/ui';
+import { Avatar, SectionTitle, Sheet } from '@enrique/ui';
 import { createResource, For, Show } from 'solid-js';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import { labelPath, navigate } from '@/shared/router/router';
-import Avatar from '@/shared/ui/Avatar/Avatar';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import styles from './PersonSheet.module.css';
 
 /** Lo que la hoja muestra de una persona (lo que ya se sabe; el resto lo pide la hoja). */

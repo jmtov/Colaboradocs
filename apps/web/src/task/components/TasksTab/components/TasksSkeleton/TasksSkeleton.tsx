@@ -1,5 +1,5 @@
+import { Skeleton } from '@enrique/ui';
 import { For } from 'solid-js';
-import Skeleton from '@/shared/ui/Skeleton/Skeleton';
 import styles from './TasksSkeleton.module.css';
 
 const ROWS = [0, 1, 2, 3, 4];

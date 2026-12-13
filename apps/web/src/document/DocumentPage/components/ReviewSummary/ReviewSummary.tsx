@@ -1,14 +1,13 @@
+import { Collapsible } from '@enrique/ui';
 import ClipboardCheckIcon from 'lucide-solid/icons/clipboard-check';
 import { For } from 'solid-js';
-import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './ReviewSummary.module.css';
 
 type Tile = { label: string; value: string; onClick: () => void };
 
 export default function ReviewSummary(props: { tiles: Tile[] }) {
   return (
-    <CollapsibleSection
-      id="summary-title"
+    <Collapsible
       title="Estado de la revisión"
       defaultOpen={false}
       inset
@@ -25,6 +24,6 @@ export default function ReviewSummary(props: { tiles: Tile[] }) {
           )}
         </For>
       </div>
-    </CollapsibleSection>
+    </Collapsible>
   );
 }

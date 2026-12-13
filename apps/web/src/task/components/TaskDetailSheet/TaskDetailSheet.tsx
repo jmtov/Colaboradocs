@@ -9,14 +9,12 @@ import {
   useOverlay,
   useReview,
 } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Avatar, Button, SectionTitle, Sheet } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import { For, Show } from 'solid-js';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
 import { documentPath, labelPath, navigate } from '@/shared/router/router';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 import RichTextView from '@/shared/ui/RichText/RichTextView';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import PersonSheet, { assigneeOf } from '../PersonSheet/PersonSheet';

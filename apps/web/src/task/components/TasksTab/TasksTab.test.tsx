@@ -381,11 +381,14 @@ describe('Tareas', () => {
   });
 
   it('en «Equipo» la persona lleva su imagen (se pide una vez); sin imagen, sus iniciales', async () => {
-    vi.stubGlobal('URL', {
-      ...URL,
-      createObjectURL: () => 'blob:foto',
-      revokeObjectURL: () => {},
-    });
+    // una subclase y no un objeto suelto: la imagen necesita `new URL()` para no dar error
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = () => 'blob:foto';
+        static revokeObjectURL = () => {};
+      },
+    );
     fakeApi(
       [],
       [

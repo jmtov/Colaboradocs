@@ -1,8 +1,8 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
+import { Collapsible } from '@enrique/ui';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import ListIcon from 'lucide-solid/icons/list';
 import { For, Show } from 'solid-js';
-import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './SectionCards.module.css';
 
 type Props = {
@@ -17,8 +17,7 @@ function pendingLabel(count: number): string {
 
 export default function SectionCards(props: Props) {
   return (
-    <CollapsibleSection
-      id="contents-title"
+    <Collapsible
       title="Contenido del documento"
       defaultOpen={false}
       inset
@@ -55,6 +54,6 @@ export default function SectionCards(props: Props) {
           )}
         </For>
       </div>
-    </CollapsibleSection>
+    </Collapsible>
   );
 }

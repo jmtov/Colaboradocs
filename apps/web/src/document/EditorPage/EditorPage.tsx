@@ -1,4 +1,4 @@
-import { Button, Menu } from '@enrique/ui';
+import { Button, Menu, SectionTitle } from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import LockIcon from 'lucide-solid/icons/lock';
@@ -9,7 +9,6 @@ import UploadIcon from 'lucide-solid/icons/upload';
 import { For, Match, Show, Switch } from 'solid-js';
 import DocumentEditor from '@/document/editor/DocumentEditor/DocumentEditor';
 import PageBar from '@/shared/ui/PageBar/PageBar';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import StateCard from '@/shared/ui/StateCard/StateCard';
 import ChangeWarnings from './components/ChangeWarnings/ChangeWarnings';
@@ -131,7 +130,7 @@ export default function EditorPage(props: Props) {
 
                     <div class={styles.top}>
                       <section class={styles.section}>
-                        <SectionTitle inset>Datos</SectionTitle>
+                        <SectionTitle class={styles.inset}>Datos</SectionTitle>
                         <EditorDetails
                           details={page.details()}
                           errors={page.detailsErrors()}
@@ -141,7 +140,9 @@ export default function EditorPage(props: Props) {
                       </section>
 
                       <section class={styles.section}>
-                        <SectionTitle inset>Configuración</SectionTitle>
+                        <SectionTitle class={styles.inset}>
+                          Configuración
+                        </SectionTitle>
                         <EditorSettings
                           access={page.access()}
                           onChooseEditors={() => void page.chooseEditors()}

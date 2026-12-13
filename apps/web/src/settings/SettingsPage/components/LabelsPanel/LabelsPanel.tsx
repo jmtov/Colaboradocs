@@ -1,4 +1,4 @@
-import { Button, Menu } from '@enrique/ui';
+import { Button, Menu, SectionTitle } from '@enrique/ui';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -12,7 +12,6 @@ import { describePermissions } from '@/label/label.utils';
 import Link from '@/shared/router/Link';
 import { labelPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import StateCard from '@/shared/ui/StateCard/StateCard';
 import { useLabelsPanel } from './LabelsPanel.hooks';
 import styles from './LabelsPanel.module.css';

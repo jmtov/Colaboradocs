@@ -1,10 +1,9 @@
-import { Menu, type MenuGroup } from '@enrique/ui';
+import { Avatar, Menu, type MenuGroup } from '@enrique/ui';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import SettingsIcon from 'lucide-solid/icons/settings';
 import { Show } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 import { howToAvailable } from '@/shared/ui/HowToReview/howto.state';
 import { useUserMenu } from './UserMenu.hooks';
 import styles from './UserMenu.module.css';

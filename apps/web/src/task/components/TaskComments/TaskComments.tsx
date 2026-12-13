@@ -3,7 +3,7 @@ import {
   type TaskComment,
 } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
-import { Button, Menu } from '@enrique/ui';
+import { Avatar, Button, Menu, SectionTitle } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -11,9 +11,7 @@ import SendIcon from 'lucide-solid/icons/send';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useTaskComments } from './TaskComments.hooks';

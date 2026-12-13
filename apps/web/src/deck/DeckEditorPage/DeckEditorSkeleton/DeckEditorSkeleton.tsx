@@ -1,5 +1,5 @@
+import { Skeleton } from '@enrique/ui';
 import { For } from 'solid-js';
-import Skeleton from '@/shared/ui/Skeleton/Skeleton';
 import styles from './DeckEditorSkeleton.module.css';
 
 const SLIDES = [0, 1, 2, 3, 4, 5];

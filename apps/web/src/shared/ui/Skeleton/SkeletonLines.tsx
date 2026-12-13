@@ -1,5 +1,5 @@
+import { Skeleton } from '@enrique/ui';
 import { For } from 'solid-js';
-import Skeleton from './Skeleton';
 import styles from './SkeletonLines.module.css';
 
 type Props = {

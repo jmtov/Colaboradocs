@@ -1,9 +1,15 @@
-import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  Group,
+  SectionTitle,
+  Sheet,
+} from '@enrique/ui';
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import DocumentForm from '../DocumentForm/DocumentForm';
 import FormatDownloads from './components/FormatDownloads/FormatDownloads';
 import { useUploadSheet } from './UploadSheet.hooks';

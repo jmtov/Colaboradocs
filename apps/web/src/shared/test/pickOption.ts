@@ -3,7 +3,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** El texto de un elemento sin lo decorativo (`aria-hidden`: las iniciales de una imagen de persona). */
 export function visibleText(element: Element): string {
   const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+  for (const hidden of copy.querySelectorAll(
+    '[aria-hidden="true"], [role="img"]',
+  ))
     hidden.remove();
   return copy.textContent?.trim() ?? '';
 }

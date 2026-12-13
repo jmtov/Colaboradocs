@@ -450,7 +450,14 @@
 }
 
 :where(
-  button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+  button:not(:disabled):not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 ) {
   --lift: 3px;
@@ -480,7 +487,14 @@
 
 /* Levantado: la sombra larga, entre la cara y el marco. */
 :where(
-  button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+  button:not(:disabled):not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 )::after {
   content: "";
@@ -500,7 +514,14 @@
 
 /* Hundido: lo que la cara deja al descubierto del marco, arriba y a la derecha. */
 :where(
-  button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+  button:not(:disabled):not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 )::before {
   content: "";
@@ -521,7 +542,14 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :where(
-    button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+    button:not(:disabled):not(
+      [data-flat],
+      [data-part="menu-item"],
+      [data-part="collapsible-toggle"],
+      [data-part="select-item"],
+      [data-part="page-tab"],
+      [data-part="search-clear"]
+    ),
     :is(a[data-lift], a[data-part="button"])
   ) {
     transition: --t 120ms ease-out;
@@ -530,7 +558,14 @@
 
 @media (hover: hover) {
   :where(
-    button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+    button:not(:disabled):not(
+      [data-flat],
+      [data-part="menu-item"],
+      [data-part="collapsible-toggle"],
+      [data-part="select-item"],
+      [data-part="page-tab"],
+      [data-part="search-clear"]
+    ),
     :is(a[data-lift], a[data-part="button"])
   ):hover {
     --t: var(--lift);
@@ -538,7 +573,14 @@
 
   /* Con el cursor encima, la sombra es parte del elemento (clicable). */
   :where(
-    button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+    button:not(:disabled):not(
+      [data-flat],
+      [data-part="menu-item"],
+      [data-part="collapsible-toggle"],
+      [data-part="select-item"],
+      [data-part="page-tab"],
+      [data-part="search-clear"]
+    ),
     :is(a[data-lift], a[data-part="button"])
   ):hover::after {
     pointer-events: auto;
@@ -548,7 +590,14 @@
 /* Al presionar se hunde lo mismo que se despega (y el marco recorta la cara), con cursor o con
    el dedo. Baja de golpe, para que un toque corto se alcance a ver; al soltar sube animado. */
 :where(
-  button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+  button:not(:disabled):not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 ):active {
   --t: calc(var(--lift) * -1);
@@ -556,7 +605,14 @@
 }
 
 :where(
-  button:not([data-flat], [data-part="menu-item"]),
+  button:not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 ) {
   -webkit-tap-highlight-color: transparent;
@@ -565,7 +621,14 @@
 /* Encendido: la cara baja --lift y solo se ve lo que queda dentro del marco (el recorte de
    arriba). Va después del hover: al empatar en especificidad, gana. */
 :where(
-  button:not(:disabled):not([data-flat], [data-part="menu-item"]),
+  button:not(:disabled):not(
+    [data-flat],
+    [data-part="menu-item"],
+    [data-part="collapsible-toggle"],
+    [data-part="select-item"],
+    [data-part="page-tab"],
+    [data-part="search-clear"]
+  ),
   :is(a[data-lift], a[data-part="button"])
 )[aria-pressed="true"] {
   --t: calc(var(--lift) * -1);

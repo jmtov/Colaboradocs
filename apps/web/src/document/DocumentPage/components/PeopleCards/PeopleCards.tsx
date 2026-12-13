@@ -1,9 +1,8 @@
+import { Avatar, Collapsible } from '@enrique/ui';
 import type { LucideIcon } from 'lucide-solid';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import { For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import Avatar from '@/shared/ui/Avatar/Avatar';
-import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import styles from './PeopleCards.module.css';
 
 export type PersonCard = {
@@ -33,8 +32,7 @@ type Props = {
 /** Las personas de un documento (quién responde, quién estuvo) como bloques; tocar uno abre su tarjeta. */
 export default function PeopleCards(props: Props) {
   return (
-    <CollapsibleSection
-      id={`people-${props.title}`}
+    <Collapsible
       title={props.title}
       note={`(${props.people.length})`}
       defaultOpen={props.defaultOpen ?? false}
@@ -65,6 +63,6 @@ export default function PeopleCards(props: Props) {
           )}
         </For>
       </div>
-    </CollapsibleSection>
+    </Collapsible>
   );
 }

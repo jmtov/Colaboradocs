@@ -250,3 +250,109 @@
 :where([data-part="menu-item-label"], [data-part="menu-item-description"]) {
   white-space: normal;
 }
+
+/* SectionTitle: mono y peso medio. */
+:where([data-part="section-title"]) {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-label);
+}
+
+/* Avatar: cuadrado, fondo de tinte, letra en mono. */
+:where([data-part="avatar"]) {
+  color: var(--fg);
+  background: var(--tint);
+  font-family: var(--font-mono);
+}
+
+/* Skeleton: barra cuadrada con un brillo que pasa. */
+:where([data-part="skeleton"]) {
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    var(--tint-strong) 30%,
+    var(--fill) 50%,
+    var(--tint-strong) 70%
+  );
+  background-size: 300% 100%;
+  animation: ui-shimmer var(--duration-shimmer) var(--ease-linear) infinite;
+}
+
+@keyframes ui-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-part="skeleton"]) {
+    animation: none;
+  }
+}
+
+@media print {
+  :where([data-part="skeleton"]) {
+    display: none;
+  }
+}
+
+/* Collapsible: el título con el tamaño de las pestañas. */
+:where([data-part="collapsible"]) {
+  --collapsible-weight: var(--font-weight-medium);
+  --collapsible-inset: var(--tab-inset);
+}
+
+:where([data-part="collapsible-toggle"]) {
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tighter);
+}
+
+:where([data-part="collapsible-note"]) {
+  font: var(--font-size-xs) var(--font-mono);
+  letter-spacing: 0;
+}
+
+/* PageTabs: la línea va de lado a lado y las pestañas alinean con el contenido de la página. */
+:where([data-part="page-tabs"]) {
+  --page-tab-inset: var(--tab-inset);
+  --page-tab-min-width: var(--tab-min-width);
+  margin-bottom: var(--list-gap);
+}
+
+:where([data-part="page-tabs-list"]) {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+:where([data-part="page-tab"]) {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tighter);
+}
+
+:where([data-part="page-tab-count"]) {
+  font: var(--font-size-xs) var(--font-mono);
+  letter-spacing: 0;
+}
+
+:where([data-part="page-tabs-indicator"]) {
+  border-radius: 0;
+}
+
+/* En el celular, menos aire para que quepan sin desplazar. */
+@media (width <= 480px) {
+  :where([data-part="page-tabs-list"]) {
+    gap: 0;
+  }
+
+  :where([data-part="page-tab"]) {
+    gap: var(--space-1);
+  }
+}
