@@ -1,10 +1,13 @@
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import {
+  OverlayProvider as LayersProvider,
+  type SelectItem,
+  type SelectSheetProps,
+} from '@enrique/ui';
 // @vitest-environment happy-dom
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { menuItem } from '@/shared/test/openMenus';
 import SelectSheet from './SelectSheet';
-import type { SelectItem, SelectSheetProps } from './SelectSheet.types';
 
 Object.assign(HTMLElement.prototype, {
   togglePopover() {},
@@ -45,7 +48,9 @@ function mount(extra: Partial<SelectSheetProps> = {}) {
 }
 
 const buttons = (host: HTMLElement) => [
-  ...host.querySelectorAll<HTMLButtonElement>('[data-select-list] button'),
+  ...host.querySelectorAll<HTMLButtonElement>(
+    '[data-part="select-list"] button',
+  ),
 ];
 const boxes = (host: HTMLElement) => [
   ...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),

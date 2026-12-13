@@ -1,8 +1,8 @@
 import type { CatalogLabel, LabelRole } from '@colaboradocs/review-core';
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SelectItem } from '@enrique/ui';
 import type { SaveOutcome } from '@/shared/form/form.types';
 import FormSheet from '@/shared/ui/FormSheet/FormSheet';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import type {
   AssignmentsFormValue,
   LabelFormFields,

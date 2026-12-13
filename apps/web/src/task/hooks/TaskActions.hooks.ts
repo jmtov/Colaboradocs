@@ -114,7 +114,7 @@ export function useTaskActions() {
     if (!reviewer) return;
     if (review.tasks.people().length === 0) await review.tasks.loadPeople();
     const result = await overlay.sheet(SelectSheet, {
-      kicker: 'Tareas',
+      subtitle: 'Tareas',
       title: 'Responsable',
       selection: 'single' as const,
       searchLabel: 'Buscar personas',

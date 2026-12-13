@@ -3,8 +3,8 @@ import {
   type DocumentKind,
   KIND_GROUPS,
 } from '@colaboradocs/review-core';
+import type { SelectItem } from '@enrique/ui';
 import type { FieldErrors } from '@/shared/form/form.types';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { idProblem } from '@/shared/utils/id.utils';
 
 /** El documento más chico que la página acepta: una sección con un párrafo para empezar a escribir. */

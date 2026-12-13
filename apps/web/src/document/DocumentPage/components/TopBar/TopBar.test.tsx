@@ -97,11 +97,9 @@ describe('TopBar', () => {
       host.querySelector<HTMLButtonElement>(
         'button[aria-label$="de sin conexión"], button[aria-label="Disponible sin conexión"]',
       );
-    expect(button()?.getAttribute('aria-pressed')).toBe('false');
     button()?.click();
     await wait(300);
     expect(button()?.getAttribute('aria-label')).toBe('Quitar de sin conexión');
-    expect(button()?.getAttribute('aria-pressed')).toBe('true');
     button()?.click();
     await wait(300);
     expect(button()?.getAttribute('aria-label')).toBe(

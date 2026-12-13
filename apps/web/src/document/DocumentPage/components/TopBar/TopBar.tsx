@@ -2,7 +2,7 @@ import { useReview } from '@colaboradocs/review-ui';
 import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
-import CloudDownloadIcon from 'lucide-solid/icons/cloud-download';
+import CloudCheckIcon from 'lucide-solid/icons/cloud-check';
 import DownloadIcon from 'lucide-solid/icons/download';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PrinterIcon from 'lucide-solid/icons/printer';
@@ -107,11 +107,11 @@ export default function TopBar(props: Props) {
               Editar
             </Button>
           </Show>
+          {/* Guardado o no lo dicen el icono y el nombre del botón: sin estado hundido, que se leía como trabado. */}
           <Button
-            icon={offlineCopy.downloaded() ? CloudDownloadIcon : DownloadIcon}
+            icon={offlineCopy.downloaded() ? CloudCheckIcon : DownloadIcon}
             size="sm"
             label={offlineCopy.label()}
-            pressed={offlineCopy.downloaded()}
             disabled={offlineCopy.busy()}
             onClick={() => void offlineCopy.toggle()}
           />

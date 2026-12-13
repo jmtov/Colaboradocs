@@ -74,9 +74,9 @@ describe('DeckFormSheet', () => {
       'Crear presentación',
       'Subir presentación',
     ]);
-    const labels = [...document.querySelectorAll('label > span')].map(
-      (item) => item.textContent,
-    );
+    const labels = [
+      ...document.querySelectorAll('[data-part="field-row-label"]'),
+    ].map((item) => item.textContent);
     expect(labels).toEqual(['Título', 'Id (va en la URL: /p/…)', 'Tema']);
     // El archivo se elige en la zona de arrastre, no en una fila del formulario.
     expect(document.body.textContent).toContain('Arrastra tu archivo aquí');

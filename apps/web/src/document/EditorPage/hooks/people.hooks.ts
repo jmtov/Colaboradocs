@@ -1,10 +1,10 @@
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import type { SelectSelection } from '@enrique/ui';
 import { createEffect } from 'solid-js';
 import { selectedText } from '@/document/editor/selection.utils';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { namedPersonItems } from '@/person/person.utils';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
-import type { SelectSelection } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import MentionFormSheet from '../components/MentionFormSheet/MentionFormSheet';
 import { MAX_PERSON_TEXT } from '../people.constants';
 import { addPerson, withoutPerson } from '../people.utils';
@@ -52,7 +52,7 @@ export function usePeopleActions({ draft, instance }: Deps) {
         ? already
         : mentioned.filter((name) => items.some((item) => item.id === name));
     const ids = await overlay.sheet(SelectSheet, {
-      kicker: single ? 'Iniciativa' : 'Acta',
+      subtitle: single ? 'Iniciativa' : 'Acta',
       title: single ? 'Responsable' : 'Participantes',
       description: single
         ? 'Elige a quien responde por esta iniciativa.'

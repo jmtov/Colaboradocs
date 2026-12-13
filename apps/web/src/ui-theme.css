@@ -346,13 +346,39 @@
   border-radius: 0;
 }
 
-/* En el celular, menos aire para que quepan sin desplazar. */
+/* En el celular, menos aire entre pestañas. El de icono y texto no se toca: es el de los plegables. */
 @media (width <= 480px) {
   :where([data-part="page-tabs-list"]) {
     gap: 0;
   }
+}
 
-  :where([data-part="page-tab"]) {
-    gap: var(--space-1);
-  }
+/* SelectSheet: rótulos en mono, «Aplicar» en el color del texto y sin redondeo. */
+:where([data-part="select-heading"]) {
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-label);
+}
+
+:where([data-part="select-tag"]) {
+  font-family: var(--font-mono);
+}
+
+:where([data-part="select-list"]) {
+  border-radius: 0;
+}
+
+/* El margen lateral ya lo pone el cuerpo de la hoja. */
+:where([data-part="select-content"]) {
+  padding-inline: 0;
+}
+
+/* «Aplicar» es la acción principal: en el color del texto, no en el de los OK. */
+[data-part="select-footer"] [data-part="button"][data-tone="accent"] {
+  --edge: var(--fg-soft);
+  color: var(--bg);
+  background: var(--fg);
+}
+
+:where([data-part="select-row-value"][data-empty]) {
+  color: var(--faint);
 }

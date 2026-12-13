@@ -668,7 +668,9 @@ describe('Tareas', () => {
         ),
       ]
         .find((item) =>
-          item.closest('label')?.textContent?.startsWith('Documentos'),
+          item
+            .querySelector('[data-part="field-row-label"]')
+            ?.textContent?.startsWith('Documentos'),
         )
         ?.click();
       await wait(80);

@@ -6,6 +6,7 @@ import {
   MAX_LABEL_DESCRIPTION_LENGTH,
   MAX_LABEL_LENGTH,
 } from '@colaboradocs/review-core';
+import type { SelectItem } from '@enrique/ui';
 import { FieldInput, FieldRow, Group, TextAreaRow } from '@enrique/ui';
 import { createSignal, For, Show } from 'solid-js';
 import type { SaveOutcome } from '@/shared/form/form.types';
@@ -13,7 +14,6 @@ import { useForm } from '@/shared/form/useForm.hooks';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { useLabelGroups } from '../../hooks/useLabelGroups.hooks';
 import { LABEL_ICONS } from '../../label.constants';
 import {

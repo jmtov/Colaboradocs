@@ -1,6 +1,6 @@
 import { useOverlay } from '@colaboradocs/review-ui';
+import type { SelectItem } from '@enrique/ui';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 import styles from './FieldInput.module.css';
 
 type Props = {
@@ -21,7 +21,7 @@ export default function OptionButton(props: Props) {
 
   async function pick() {
     const ids = await overlay.sheet(SelectSheet, {
-      kicker: 'Slide',
+      subtitle: 'Slide',
       title: props.title,
       items: props.items,
       selection: 'single' as const,

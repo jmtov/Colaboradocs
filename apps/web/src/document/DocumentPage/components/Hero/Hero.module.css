@@ -4,8 +4,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-7);
   align-items: end;
-  /* Sin relleno abajo: el aire hasta lo que sigue lo pone el `gap` de quien lo contiene. */
-  padding: 4rem 0 0;
+  /* El aire hasta lo que sigue lo pone el `gap` de quien lo contiene. El relleno de abajo solo
+     compensa que su última línea es más baja que el título de un plegable: a la vista, igual aire. */
+  padding: 4rem 0 var(--space-2);
 }
 
 .main {
@@ -67,7 +68,7 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
-    padding: 2.75rem 0 0;
+    padding: 2.75rem 0 var(--space-2);
   }
 }
 

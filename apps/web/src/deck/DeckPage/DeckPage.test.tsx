@@ -267,9 +267,9 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
       await wait(120);
       // Nada de <select> nativo: cada uno es una fila que abre una hoja.
       expect(document.querySelectorAll('dialog select')).toHaveLength(0);
-      const labels = [...document.querySelectorAll('dialog label > span')].map(
-        (item) => item.textContent,
-      );
+      const labels = [
+        ...document.querySelectorAll('dialog [data-part="field-row-label"]'),
+      ].map((item) => item.textContent);
       expect(labels).toEqual(['Tema', 'Variante']);
     });
   });

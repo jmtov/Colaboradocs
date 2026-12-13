@@ -77,7 +77,7 @@ export default function PersonSheet(props: Props) {
             </span>
           </div>
         </div>
-        <Show when={profile()?.labels.length}>
+        <Show when={profile()?.labels?.length}>
           <section class={styles.labels}>
             <SectionTitle as="h3">Etiquetas</SectionTitle>
             <ul class={styles.list}>

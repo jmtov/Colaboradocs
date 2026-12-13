@@ -116,9 +116,12 @@ async function open(editing: boolean) {
 
 const dialogs = () => [...document.body.querySelectorAll('dialog[open]')];
 const topDialog = () => dialogs().at(-1) as HTMLElement;
+// en una fila de elegir, el botón se busca por su valor: el rótulo va delante
 const button = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll('button')].find((b) =>
-    b.textContent?.trim().startsWith(text),
+    (b.querySelector('[data-part="select-row-value"]') ?? b).textContent
+      ?.trim()
+      .startsWith(text),
   ) as HTMLButtonElement;
 
 afterEach(() => {
@@ -132,7 +135,7 @@ describe('TaskFormSheet: elegir en hojas', () => {
   it('el campo se llama «Título» y «Documento» va al final del grupo', async () => {
     await open(false);
     const labels = [
-      ...topDialog().querySelectorAll('label > span:first-child'),
+      ...topDialog().querySelectorAll('[data-part="field-row-label"]'),
     ].map((item) => item.textContent?.trim());
     expect(labels[0]).toBe('Título');
     expect(labels.at(-1)).toBe('Documento');
@@ -177,18 +180,16 @@ describe('TaskFormSheet: elegir en hojas', () => {
         'button[aria-haspopup="dialog"]',
       ),
     ];
-    expect(picks().map((b) => b.hasAttribute('data-empty'))).toEqual([
-      false,
-      true,
-    ]);
+    expect(
+      picks().map((b) => b.querySelector('[data-empty]') !== null),
+    ).toEqual([false, true]);
     button(topDialog(), 'Ninguno').click();
     await wait();
     button(topDialog(), 'Acta').click();
     await wait(300);
-    expect(picks().map((b) => b.hasAttribute('data-empty'))).toEqual([
-      false,
-      false,
-    ]);
+    expect(
+      picks().map((b) => b.querySelector('[data-empty]') !== null),
+    ).toEqual([false, false]);
   });
 });
 

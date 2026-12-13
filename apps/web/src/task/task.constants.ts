@@ -22,5 +22,7 @@ export const TASK_STATUS_ICONS: Record<
 };
 
 /** El tono de cada estado (un color del tema, nunca un valor suelto): por hacer apagado, en curso azul, hecha verde. */
-export const TASK_STATUS_TONES: Record<TaskStatus, 'muted' | 'ok' | 'success'> =
-  { todo: 'muted', doing: 'ok', done: 'success' };
+export const TASK_STATUS_TONES: Record<
+  TaskStatus,
+  'muted' | 'accent' | 'success'
+> = { todo: 'muted', doing: 'accent', done: 'success' };

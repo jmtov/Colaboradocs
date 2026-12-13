@@ -505,7 +505,7 @@ describe('EditorPage', () => {
     await wait(300);
     [
       ...document.body.querySelectorAll<HTMLButtonElement>(
-        '[data-select-list] button',
+        '[data-part="select-list"] button',
       ),
     ]
       .find((item) => visibleText(item).startsWith('Ana'))
@@ -652,7 +652,7 @@ describe('EditorPage', () => {
     await wait(80);
     const options = [
       ...document.querySelectorAll<HTMLButtonElement>(
-        'dialog[open] [data-select-list] button',
+        'dialog[open] [data-part="select-list"] button',
       ),
     ];
     expect(options.map((item) => item.textContent?.trim())).toEqual([
