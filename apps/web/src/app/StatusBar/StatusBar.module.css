@@ -1,8 +1,5 @@
-/* Fija arriba y sobre los encabezados pegajosos (`--z-sticky`). El borde inferior la separa del contenido. */
+/* Va dentro de `HeaderSection`, sobre el encabezado de la página: sube y baja con él. */
 .bar {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: var(--z-fixed);
   box-sizing: border-box;
   display: flex;
   gap: var(--space-3);
@@ -13,6 +10,13 @@
   color: var(--fg);
   background: var(--bg);
   border-bottom: var(--border-w) solid var(--fg-soft);
+}
+
+/* Sin ningún encabezado en pantalla, queda fija arriba por su cuenta. */
+.fixed {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-fixed);
 }
 
 .offline {

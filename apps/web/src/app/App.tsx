@@ -1,7 +1,7 @@
 import { PinGate, ReviewProvider } from '@colaboradocs/review-ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
-import { lazy, Match, Suspense, Switch } from 'solid-js';
+import { lazy, Match, Show, Suspense, Switch } from 'solid-js';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
 import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
@@ -12,6 +12,10 @@ import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import { type HomeTab, navigate } from '@/shared/router/router';
+import {
+  hasHeaderSection,
+  registerNotices,
+} from '@/shared/ui/HeaderSection/notices';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import StateCard from '@/shared/ui/StateCard/StateCard';
 import StatePage from '@/shared/ui/StatePage/StatePage';
@@ -94,6 +98,9 @@ function HomeRoute(props: { name: string; tab: HomeTab }) {
   );
 }
 
+// Las barras de aviso van dentro de cada encabezado (`HeaderSection`, de `shared/`): se le entrega el componente.
+registerNotices(StatusBar);
+
 export default function App() {
   const app = useApp();
 
@@ -145,7 +152,9 @@ export default function App() {
               </Match>
             </Switch>
           </div>
-          <StatusBar />
+          <Show when={!hasHeaderSection()}>
+            <StatusBar fixed />
+          </Show>
         </PinGate>
       </ReviewProvider>
       <UpdateNotice />

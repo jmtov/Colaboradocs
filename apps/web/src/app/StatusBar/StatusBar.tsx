@@ -7,6 +7,8 @@ import { useStatusBar } from './StatusBar.hooks';
 import styles from './StatusBar.module.css';
 
 type Props = {
+  /** Sin encabezado donde ir (`HeaderSection`), se fija arriba por su cuenta. */
+  fixed?: boolean;
   /** Cuándo se guardó la copia que se está mostrando; null si todo viene del servidor. Por omisión, la del store. */
   savedAt?: () => number | null;
 };
@@ -17,7 +19,7 @@ const formatter = new Intl.DateTimeFormat('es', {
 });
 
 /**
- * La barra de estado, fija arriba y por encima de los encabezados. Dice, según haga falta:
+ * La barra de estado, sobre el encabezado de la página (dentro de `HeaderSection`). Dice, según haga falta:
  * «Sin conexión» con la fecha de la copia que se muestra, y los cambios hechos sin conexión que no están en
  * el servidor («3 cambios sin guardar», o «1 no se pudo sincronizar» si alguno se rechazó). Tocar el texto abre
  * la hoja con cada cambio; el botón de la derecha intenta sincronizar ahora, con un punto mientras haya algo.
@@ -30,6 +32,7 @@ export default function StatusBar(props: Props) {
     <Show when={bar.copySavedAt() !== null || changes() > 0}>
       <div
         class={styles.bar}
+        classList={{ [styles.fixed]: props.fixed }}
         data-stuck={bar.stuck() > 0 ? '' : undefined}
         role="status"
       >

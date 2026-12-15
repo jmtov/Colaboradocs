@@ -58,10 +58,12 @@ function entry(id: string, status: SyncEntry['status']): SyncEntry {
   } as SyncEntry;
 }
 
-function mount(savedAt: () => number | null = () => null) {
+function mount(savedAt: () => number | null = () => null, fixed = false) {
   const host = document.createElement('div');
   document.body.append(host);
-  disposers.push(render(() => <StatusBar savedAt={savedAt} />, host));
+  disposers.push(
+    render(() => <StatusBar savedAt={savedAt} fixed={fixed} />, host),
+  );
   return host;
 }
 const bar = () => document.querySelector('[role="status"]');
@@ -82,6 +84,14 @@ describe('StatusBar: sin conexión', () => {
     expect(bar()?.textContent).toContain('Sin conexión · copia del');
     expect(bar()?.textContent).toContain('2026');
     expect(syncButton()).toBeNull();
+  });
+
+  it('dentro de un encabezado va en el flujo; sin encabezado, fija arriba', () => {
+    mount(() => COPY);
+    expect(bar()?.className).not.toContain('fixed');
+    document.body.innerHTML = '';
+    mount(() => COPY, true);
+    expect(bar()?.className).toContain('fixed');
   });
 
   it('desaparece al volver a leer del servidor', () => {

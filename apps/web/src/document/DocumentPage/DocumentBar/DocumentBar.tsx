@@ -2,6 +2,7 @@ import { Button } from '@colaboradocs/review-ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { useHideOfflineNotice } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks';
 import { navigate } from '@/shared/router/router';
+import HeaderSection from '@/shared/ui/HeaderSection/HeaderSection';
 import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import styles from './DocumentBar.module.css';
 
@@ -13,20 +14,22 @@ export default function DocumentBar() {
   // Aquí el documento no cargó: «mostrando la copia» sería contradictorio.
   useHideOfflineNotice();
   return (
-    <header class={styles.top}>
-      <div class={styles.inner}>
-        <Button
-          icon={ArrowLeftIcon}
-          size="sm"
-          href="/"
-          aria-label="Volver a los documentos"
-          title="Volver a los documentos"
-          onClick={() => navigate('/')}
-        />
-        <div class={styles.account}>
-          <UserMenu />
+    <HeaderSection>
+      <header class={styles.top}>
+        <div class={styles.inner}>
+          <Button
+            icon={ArrowLeftIcon}
+            size="sm"
+            href="/"
+            aria-label="Volver a los documentos"
+            title="Volver a los documentos"
+            onClick={() => navigate('/')}
+          />
+          <div class={styles.account}>
+            <UserMenu />
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </HeaderSection>
   );
 }
