@@ -259,6 +259,17 @@ function write(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** La fila de un grupo que abre una hoja: es un botón entero, con su etiqueta y su valor. */
+const pickRow = (root: ParentNode, label: string): HTMLButtonElement => {
+  const found = [
+    ...root.querySelectorAll<HTMLButtonElement>(
+      'button[aria-haspopup="dialog"]',
+    ),
+  ].find((item) => item.textContent?.trim().startsWith(label));
+  if (found) return found;
+  throw new Error(`falta la fila «${label}»`);
+};
+
 /** El último botón con ese texto (o nombre, si es solo ícono) exacto: las hojas se montan después de la página. */
 const button = (root: ParentNode, text: string): HTMLButtonElement => {
   const found = [...root.querySelectorAll('button')]
@@ -501,7 +512,7 @@ describe('EditorPage', () => {
     await pickOption('Tipo', 'Iniciativa', host);
     await wait(100);
     // El responsable es una sola persona, elegida en una hoja: tocarla la elige y cierra.
-    button(host, 'Elegir…').click();
+    pickRow(host, 'Responsable').click();
     await wait(300);
     [
       ...document.body.querySelectorAll<HTMLButtonElement>(
@@ -565,7 +576,7 @@ describe('EditorPage', () => {
     await editorOf(host);
     await pickOption('Tipo', 'Acta', host);
     await wait(100);
-    button(host, 'Elegir…').click();
+    pickRow(host, 'Participantes').click();
     await wait(300);
     const luis = [...document.body.querySelectorAll('dialog[open] label')].find(
       (item) => visibleText(item).startsWith('Luis'),
@@ -593,7 +604,7 @@ describe('EditorPage', () => {
     await editorOf(host);
     await pickOption('Tipo', 'Acta', host);
     await wait(100);
-    button(host, 'Elegir…').click();
+    pickRow(host, 'Participantes').click();
     await wait(300);
     const checked = [
       ...document.body.querySelectorAll<HTMLElement>('dialog[open] label'),
@@ -1064,11 +1075,11 @@ describe('EditorPage', () => {
       'Estilo del renglón: Sección',
       'Insertar',
     ]);
-    // Los demás son solo íconos: sin texto visible y con el nombre en un tooltip.
+    // Los demás son solo íconos: sin texto visible y con su nombre para el lector (el tooltip lo pone la lib).
     for (const item of [...bar.querySelectorAll('button')].slice(0, -2)) {
       expect(item.textContent).toBe('');
       expect(item.querySelector('svg')).not.toBeNull();
-      expect(item.nextElementSibling?.textContent).toBeTruthy();
+      expect(item.getAttribute('aria-label')).toBeTruthy();
     }
     expect(labels.slice(0, -2)).toEqual([
       'Deshacer',
@@ -1770,7 +1781,7 @@ describe('EditorPage', () => {
     // Quién creó y editó va en la página del documento, no aquí.
     expect(text).not.toContain('Creado');
     expect(text).toContain('Solo admins y quien lo creó');
-    button(host, 'Solo admins y quien lo creó').click();
+    pickRow(host, 'Quién puede editar').click();
     await wait(400);
     button(document.body, 'Guardar').click();
     await wait(300);

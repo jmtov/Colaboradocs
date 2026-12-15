@@ -1,9 +1,9 @@
+import { EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { Match, Switch } from 'solid-js';
 import { DECKS_PATH, navigate } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import './editor.css';
 import { useDeckEditorPage } from './DeckEditorPage.hooks';
@@ -26,7 +26,7 @@ export default function DeckEditorPage(props: { id: string }) {
     <Switch>
       <Match when={page.opened.error && page.notFound()}>
         <StatePage>
-          <StateCard
+          <EmptyState
             icon={FileXIcon}
             title="No encontramos esa presentación"
             action={{

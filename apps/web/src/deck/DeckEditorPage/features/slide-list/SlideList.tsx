@@ -1,6 +1,6 @@
 import { SLIDE_TEMPLATES } from '@colaboradocs/deck-core';
 import type { MenuGroup } from '@enrique/ui';
-import { Menu } from '@enrique/ui';
+import { Menu, useOverlay } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
 import CopyIcon from 'lucide-solid/icons/copy';
@@ -24,7 +24,10 @@ const addItems = (after: number) => [
 ];
 
 /** Las acciones de una slide de la lista: moverla, duplicarla, agregar otra después y eliminarla. */
-function rowMenu(index: number): MenuGroup[] {
+function rowMenu(
+  index: number,
+  confirm: ReturnType<typeof useOverlay>['confirm'],
+): MenuGroup[] {
   const last = deckStore.deck.slides.length - 1;
   return [
     {
@@ -57,12 +60,13 @@ function rowMenu(index: number): MenuGroup[] {
           tone: 'danger' as const,
           disabled: last === 0,
           onSelect: () => {
-            if (
-              window.confirm(
-                '¿Eliminar esta slide? Se puede recuperar con Deshacer.',
-              )
-            )
-              deckStore.removeSlide(index);
+            void confirm({
+              title: '¿Eliminar esta slide?',
+              message: 'Se puede recuperar con Deshacer.',
+              tone: 'danger',
+            }).then((ok) => {
+              if (ok) deckStore.removeSlide(index);
+            });
           },
         },
       ],
@@ -71,6 +75,7 @@ function rowMenu(index: number): MenuGroup[] {
 }
 
 export default function SlideList() {
+  const overlay = useOverlay();
   return (
     <div class={styles.wrapper}>
       <ol class={styles.list}>
@@ -106,7 +111,7 @@ export default function SlideList() {
                 <Menu
                   label={'Acciones de la slide'}
                   trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
-                  groups={rowMenu(i())}
+                  groups={rowMenu(i(), overlay.confirm)}
                 />
               </span>
             </li>

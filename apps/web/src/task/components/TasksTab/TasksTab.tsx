@@ -1,4 +1,4 @@
-import { Button } from '@enrique/ui';
+import { Button, EmptyState } from '@enrique/ui';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PlusIcon from 'lucide-solid/icons/plus';
 import SearchXIcon from 'lucide-solid/icons/search-x';
@@ -13,7 +13,6 @@ import {
 } from 'solid-js';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
@@ -111,10 +110,10 @@ export default function TasksTab(props: Props) {
                 <Show
                   when={page.hasAny()}
                   fallback={
-                    <StateCard icon={ListChecksIcon} {...emptyState(page)} />
+                    <EmptyState icon={ListChecksIcon} {...emptyState(page)} />
                   }
                 >
-                  <StateCard
+                  <EmptyState
                     compact
                     icon={SearchXIcon}
                     title="Ninguna tarea coincide"

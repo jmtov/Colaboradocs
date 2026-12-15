@@ -1,5 +1,6 @@
 import type { Deck } from '@colaboradocs/deck-core';
 import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import {
   createEffect,
   createMemo,
@@ -65,6 +66,7 @@ const explain = (error: unknown): string => {
 export function useDeckEditorPage(id: () => string) {
   useShortcuts();
   const review = useReview();
+  const overlay = useOverlay();
   const [saveState, setSaveState] = createSignal<SaveState>('idle');
   const [error, setError] = createSignal<string>();
   const [publishing, setPublishing] = createSignal(false);
@@ -148,12 +150,20 @@ export function useDeckEditorPage(id: () => string) {
       })();
     },
     discard: () => {
-      if (!window.confirm('¿Descartar los cambios sin publicar?')) return;
-      void review
-        .discardDeckDraft(id())
-        .then(() => refetch())
-        .then(() => setError(undefined))
-        .catch((failure: unknown) => setError(explain(failure)));
+      void overlay
+        .confirm({
+          title: '¿Descartar los cambios sin publicar?',
+          confirmLabel: 'Descartar',
+          tone: 'danger',
+        })
+        .then((ok) => {
+          if (!ok) return;
+          return review
+            .discardDeckDraft(id())
+            .then(() => refetch())
+            .then(() => setError(undefined))
+            .catch((failure: unknown) => setError(explain(failure)));
+        });
     },
   };
 

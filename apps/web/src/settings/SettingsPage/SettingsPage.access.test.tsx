@@ -115,7 +115,7 @@ describe('Configuración: accesos', () => {
     await wait(50);
     expect(names(host)).toEqual(['Carla Díaz']);
     host
-      .querySelector<HTMLButtonElement>('[aria-label="Borrar búsqueda"]')
+      .querySelector<HTMLButtonElement>('[data-part="search-clear"]')
       ?.click();
     await wait(50);
     expect(names(host)).toHaveLength(3);

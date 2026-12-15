@@ -1,5 +1,5 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
+import { Button, EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
@@ -15,7 +15,6 @@ import {
 } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PageBar from '@/shared/ui/PageBar/PageBar';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import { useBarHidden, useDeckPage } from './DeckPage.hooks';
 import styles from './DeckPage.module.css';
@@ -34,7 +33,7 @@ export default function DeckPage(props: Props) {
     <Switch>
       <Match when={page.deck.error && page.notFound()}>
         <StatePage>
-          <StateCard
+          <EmptyState
             icon={FileXIcon}
             title="No encontramos esa presentación"
             action={{

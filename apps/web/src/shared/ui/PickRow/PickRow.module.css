@@ -1,26 +1,11 @@
 /* El valor, a la derecha de la etiqueta. */
 .value {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--fg);
-  text-align: right;
-  background: transparent;
-  border: 0;
-}
-
-.value[aria-invalid="true"] {
-  color: var(--danger);
-}
-
-/* El valor es un botón que abre la hoja: se ve como los demás campos. */
-.pick {
   display: flex;
+  flex: 1;
   gap: var(--space-2);
   align-items: center;
   justify-content: flex-end;
-  cursor: pointer;
+  min-width: 0;
 }
 
 .chevron {
@@ -28,9 +13,4 @@
   width: 1rem;
   height: 1rem;
   color: var(--muted);
-}
-
-/* Sin nada elegido, el texto luce como el placeholder de los demás campos. */
-.pick[data-empty] {
-  color: var(--faint);
 }

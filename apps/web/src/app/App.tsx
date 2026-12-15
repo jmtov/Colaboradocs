@@ -1,5 +1,5 @@
 import { PinGate, ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider, TooltipHost } from '@enrique/ui';
+import { EmptyState, OverlayProvider, TooltipHost } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { lazy, Match, Suspense, Switch } from 'solid-js';
@@ -15,7 +15,6 @@ import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import OfflineNotice from '@/shared/offline/OfflineNotice/OfflineNotice';
 import { type HomeTab, navigate } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
@@ -63,7 +62,7 @@ function DocumentRoute(props: { id: string }) {
 function NotFound() {
   return (
     <StatePage>
-      <StateCard
+      <EmptyState
         icon={FileXIcon}
         title="No encontramos ese documento"
         action={{

@@ -1,22 +1,20 @@
-import { ConfirmSheet, useOverlay } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 
-/** Pregunta en una hoja de confirmación; devuelve si se aceptó. */
+/** Pregunta en un diálogo de confirmación; devuelve si se aceptó. */
 export function useConfirm() {
   const overlay = useOverlay();
-  return async function confirm(
+  return function confirm(
     title: string,
     message: string,
     confirmLabel: string,
     danger = false,
   ): Promise<boolean> {
-    return (
-      (await overlay.sheet(ConfirmSheet, {
-        title,
-        message,
-        confirmLabel,
-        danger,
-      })) === true
-    );
+    return overlay.confirm({
+      title,
+      message,
+      confirmLabel,
+      tone: danger ? 'danger' : 'default',
+    });
   };
 }
 

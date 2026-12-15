@@ -131,9 +131,7 @@ describe('Configuración: perfil', () => {
     expect(host.textContent).toContain('Luis');
     expect(host.textContent).toContain('Persona');
     expect(host.textContent).toContain('Un municipio');
-    expect(
-      host.querySelector('[role="group"][aria-label="Tema"]'),
-    ).not.toBeNull();
+    expect(host.querySelector('[aria-label="Tema"]')).not.toBeNull();
     expect(host.textContent).toContain('2 de 3 dispositivos');
     expect(host.textContent).toContain('Este dispositivo');
     expect(host.textContent).toContain('Dispositivo celula');

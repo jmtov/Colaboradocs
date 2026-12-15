@@ -735,9 +735,7 @@ describe('Tareas: estado, etiqueta y equipo', () => {
         'dialog[open] button[aria-haspopup="dialog"]',
       ),
     ]
-      .find((item) =>
-        item.closest('label')?.textContent?.startsWith('Orden de las columnas'),
-      )
+      .find((item) => item.textContent?.startsWith('Orden de las columnas'))
       ?.click();
     await wait(80);
     document

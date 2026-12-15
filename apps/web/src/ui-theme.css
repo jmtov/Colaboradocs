@@ -382,3 +382,15 @@
 :where([data-part="select-row-value"][data-empty]) {
   color: var(--faint);
 }
+
+/* EmptyState: un cuadro de borde punteado, con el texto a la izquierda. */
+:where([data-part="empty-state"]) {
+  --empty-icon-size: 1.5rem;
+  justify-items: start;
+  text-align: left;
+  border: var(--border-w) dashed var(--line);
+}
+
+:where([data-part="empty-state"][data-compact]) {
+  --empty-icon-size: 1.25rem;
+}

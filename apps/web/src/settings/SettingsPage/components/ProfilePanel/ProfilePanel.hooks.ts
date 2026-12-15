@@ -1,10 +1,6 @@
 import type { MyDevice, MyDevices } from '@colaboradocs/review-core';
-import {
-  ConfirmSheet,
-  useOverlay,
-  useReview,
-  useSnackbar,
-} from '@colaboradocs/review-ui';
+import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useOverlay as useDialogs } from '@enrique/ui';
 import { createResource, onMount } from 'solid-js';
 import { resizeToAvatar } from '@/shared/ui/Avatar/avatar.utils';
 
@@ -19,7 +15,7 @@ function roleOf(me: { isAdmin: boolean; isAgent: boolean }): string {
 export function useProfilePanel() {
   const review = useReview();
   const snackbar = useSnackbar();
-  const overlay = useOverlay();
+  const dialogs = useDialogs();
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
@@ -52,7 +48,7 @@ export function useProfilePanel() {
   });
 
   async function closeDevice(device: MyDevice) {
-    const confirmed = await overlay.sheet(ConfirmSheet, {
+    const confirmed = await dialogs.confirm({
       title: device.current
         ? 'Cerrar la sesión de este dispositivo'
         : 'Cerrar la sesión de ese dispositivo',
@@ -60,9 +56,9 @@ export function useProfilePanel() {
         ? 'Tendrás que volver a entrar con tu PIN.'
         : 'Quien lo use tendrá que volver a entrar con el PIN.',
       confirmLabel: 'Cerrar sesión',
-      danger: true,
+      tone: 'danger',
     });
-    if (confirmed !== true) return;
+    if (!confirmed) return;
     try {
       await review.deleteMyDevice(device.id);
     } catch {

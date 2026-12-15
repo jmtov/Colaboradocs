@@ -1,4 +1,4 @@
-import { Button } from '@enrique/ui';
+import { Button, EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
@@ -20,7 +20,6 @@ import {
 } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PageBar from '@/shared/ui/PageBar/PageBar';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
@@ -71,7 +70,7 @@ export default function LabelPage(props: Props) {
         <Switch>
           <Match when={page.notFound()}>
             <div class={styles.inner}>
-              <StateCard
+              <EmptyState
                 icon={TagIcon}
                 title="Esta etiqueta ya no existe"
                 action={{
@@ -203,7 +202,7 @@ export default function LabelPage(props: Props) {
                               fallback={
                                 <Show when={page.decks().length === 0}>
                                   <GridMessage>
-                                    <StateCard
+                                    <EmptyState
                                       icon={PresentationIcon}
                                       title="Todavía no hay presentaciones con esta etiqueta"
                                     />

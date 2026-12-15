@@ -1,7 +1,6 @@
-import { Collapsible } from '@enrique/ui';
+import { Collapsible, EmptyState } from '@enrique/ui';
 import TagIcon from 'lucide-solid/icons/tag';
 import { For, Show } from 'solid-js';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import CardGrid from '../CardGrid/CardGrid';
 import LabelCard from '../LabelCard/LabelCard';
 import ListPlaceholder from '../ListPlaceholder/ListPlaceholder';
@@ -28,7 +27,7 @@ export default function LabelsTab() {
         <Show
           when={tab.sections().length > 0}
           fallback={
-            <StateCard
+            <EmptyState
               icon={TagIcon}
               title="Todavía no hay etiquetas"
               description="Se crean en Configuración."

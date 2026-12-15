@@ -1,9 +1,9 @@
+import { EmptyState } from '@enrique/ui';
 import FailedIcon from 'lucide-solid/icons/circle-x';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import WifiOffIcon from 'lucide-solid/icons/wifi-off';
 import { createEffect, on } from 'solid-js';
 import { useOnline } from '@/shared/offline/online';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 
 type Props = {
   /** Lo que no cargó, con su artículo: «los documentos», «las tareas». */
@@ -22,7 +22,7 @@ export default function LoadFailure(props: Props) {
   createEffect(on(online, (now) => now && props.onRetry(), { defer: true }));
 
   return (
-    <StateCard
+    <EmptyState
       compact={props.compact}
       icon={online() ? FailedIcon : WifiOffIcon}
       title={online() ? 'No se pudo cargar' : 'Sin conexión'}

@@ -24,13 +24,6 @@ describe('grillas de celdas con bordes colapsados', () => {
       box: '.card',
     },
     {
-      name: 'selector de tema',
-      css: read('./shared/ui/ThemeSwitch/ThemeSwitch.module.css'),
-      grid: '.group',
-      cell: '.option',
-      box: '.option',
-    },
-    {
       name: 'resumen de la revisión',
       css: read(
         './document/DocumentPage/components/ReviewSummary/ReviewSummary.module.css',

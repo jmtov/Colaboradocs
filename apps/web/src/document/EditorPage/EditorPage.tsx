@@ -1,4 +1,4 @@
-import { Button, Menu, SectionTitle } from '@enrique/ui';
+import { Button, EmptyState, Menu, SectionTitle } from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
 import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import LockIcon from 'lucide-solid/icons/lock';
@@ -10,7 +10,6 @@ import { For, Match, Show, Switch } from 'solid-js';
 import DocumentEditor from '@/document/editor/DocumentEditor/DocumentEditor';
 import PageBar from '@/shared/ui/PageBar/PageBar';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import ChangeWarnings from './components/ChangeWarnings/ChangeWarnings';
 import EditorDetails from './components/EditorDetails/EditorDetails';
 import EditorOutline from './components/EditorOutline/EditorOutline';
@@ -54,7 +53,7 @@ export default function EditorPage(props: Props) {
           when={!page.denied()}
           fallback={
             <section class={styles.intro}>
-              <StateCard
+              <EmptyState
                 icon={LockIcon}
                 title="No puedes editar este documento"
               />
@@ -64,7 +63,7 @@ export default function EditorPage(props: Props) {
           <Switch>
             <Match when={page.status() === 'error'}>
               <section class={styles.intro}>
-                <StateCard
+                <EmptyState
                   icon={CircleXIcon}
                   title="No se pudo abrir el editor"
                   description={page.loadError()}

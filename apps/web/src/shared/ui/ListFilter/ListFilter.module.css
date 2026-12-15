@@ -35,77 +35,11 @@
   align-items: stretch;
 }
 
-/* Una celda con tres capas: el campo, la lupa y el botón de borrar. */
+/* El buscador crece con el espacio y se frena en 24rem. */
 .search {
-  display: grid;
   flex: 1 1 16rem;
   min-width: 0;
   max-width: 24rem;
-  color: var(--muted);
-}
-
-.search > * {
-  grid-area: 1 / 1;
-}
-
-/* Igual que los demás campos: borde --line y el foco con el aro de la app. */
-.input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- deja sitio a la lupa y al botón de borrar */
-  padding: var(--space-2) 2.5rem;
-  font: inherit;
-  /* Menos de 16px y iOS hace zoom al enfocar el campo. */
-  font-size: var(--font-size-md);
-  color: var(--fg);
-  background: var(--bg);
-  border: var(--border-w) solid var(--line);
-  appearance: none;
-}
-
-.input::placeholder {
-  color: var(--faint);
-}
-
-.input:focus-visible {
-  outline: var(--border-w-strong) solid var(--fg);
-  outline-offset: 2px;
-}
-
-.input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.searchIcon {
-  align-self: center;
-  justify-self: start;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-left: var(--space-3);
-  pointer-events: none;
-}
-
-.clear {
-  display: inline-flex;
-  align-self: center;
-  justify-self: end;
-  padding: var(--space-2);
-  margin-right: var(--space-1);
-  color: var(--muted);
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-
-.clear:hover {
-  color: var(--fg);
-}
-
-.clearIcon {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* En el celular los botones quedan en ícono para que quepan junto al buscador. */

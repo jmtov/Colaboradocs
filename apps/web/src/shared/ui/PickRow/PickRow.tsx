@@ -17,23 +17,25 @@ type Props = {
   onPick: () => void;
 };
 
-/** Una fila de un grupo cuyo valor se elige en una hoja inferior (con un botón plano: sin la sombra larga). */
+/** Una fila de un grupo cuyo valor se elige en una hoja: la fila entera es el botón, como `SelectRow`, pero con la hoja que abre quien la usa. */
 export default function PickRow(props: Props) {
   return (
-    <FieldRow label={props.label} error={props.error}>
-      <button
-        type="button"
-        data-flat
+    <FieldRow
+      as="button"
+      popup="dialog"
+      label={props.label}
+      error={props.error}
+      onClick={() => props.onPick()}
+    >
+      <span
+        data-part="select-row-value"
         data-empty={props.empty ? '' : undefined}
-        class={`${styles.value} ${styles.pick}`}
-        aria-haspopup="dialog"
-        aria-invalid={props.error ? 'true' : undefined}
-        onClick={() => props.onPick()}
+        class={styles.value}
       >
         {props.leading}
         {props.value}
-        <ChevronRightIcon class={styles.chevron} aria-hidden="true" />
-      </button>
+      </span>
+      <ChevronRightIcon class={styles.chevron} aria-hidden="true" />
     </FieldRow>
   );
 }

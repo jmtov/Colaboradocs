@@ -1,5 +1,4 @@
-import { Button } from '@enrique/ui';
-import SearchIcon from 'lucide-solid/icons/search';
+import { Button, SearchInput } from '@enrique/ui';
 import SlidersIcon from 'lucide-solid/icons/sliders-horizontal';
 import CloseIcon from 'lucide-solid/icons/x';
 import { type JSX, Show } from 'solid-js';
@@ -27,29 +26,14 @@ export default function ListFilter(props: Props) {
     <div class={styles.root}>
       <div class={styles.toolbar}>
         <div class={styles.filter}>
-          <label class={styles.search}>
-            <input
-              class={styles.input}
-              type="search"
-              placeholder={props.placeholder}
-              aria-label={props.placeholder}
-              autocomplete="off"
+          <div class={styles.search}>
+            <SearchInput
               value={props.query}
-              onInput={(event) => props.onQuery(event.currentTarget.value)}
+              onInput={props.onQuery}
+              placeholder={props.placeholder}
+              label={props.placeholder}
             />
-            <SearchIcon class={styles.searchIcon} />
-            <Show when={props.query}>
-              <button
-                type="button"
-                data-flat
-                class={styles.clear}
-                aria-label="Borrar búsqueda"
-                onClick={() => props.onQuery('')}
-              >
-                <CloseIcon class={styles.clearIcon} />
-              </button>
-            </Show>
-          </label>
+          </div>
           <Show when={props.canFilter}>
             <Button
               icon={SlidersIcon}

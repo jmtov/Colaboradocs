@@ -1,10 +1,10 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
+import { EmptyState } from '@enrique/ui';
 import PresentationIcon from 'lucide-solid/icons/presentation';
 import SearchXIcon from 'lucide-solid/icons/search-x';
 import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import AddCard from '../AddCard/AddCard';
 import CardGrid from '../CardGrid/CardGrid';
 import DeckCard from '../DeckCard/DeckCard';
@@ -54,7 +54,7 @@ export default function DecksTab(props: Props) {
         </For>
         <Show when={props.decks.length === 0 && !props.isAdmin}>
           <GridMessage>
-            <StateCard
+            <EmptyState
               icon={PresentationIcon}
               title="Todavía no hay presentaciones"
               description="Aparecerán aquí cuando se publiquen."
@@ -63,7 +63,7 @@ export default function DecksTab(props: Props) {
         </Show>
         <Show when={noMatches()}>
           <GridMessage>
-            <StateCard
+            <EmptyState
               compact
               icon={SearchXIcon}
               title="Ninguna presentación coincide"

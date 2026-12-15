@@ -12,6 +12,12 @@
   gap: var(--space-1);
 }
 
+/* Los botones de la barra: con marco, como los demás botones de la app. */
+.bar [data-part="icon-button"] {
+  background: var(--bg);
+  border: var(--border-w) solid var(--edge, var(--line));
+}
+
 /* Encendido: relleno, como la opción elegida en el resto de la app. */
 .bar .group [aria-pressed="true"] {
   color: var(--bg);

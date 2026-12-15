@@ -1,10 +1,10 @@
 import type { DocumentListItem } from '@colaboradocs/review-core';
+import { EmptyState } from '@enrique/ui';
 import SearchXIcon from 'lucide-solid/icons/search-x';
 import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
 import { editPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import StateCard from '@/shared/ui/StateCard/StateCard';
 import AddCard from '../AddCard/AddCard';
 import CardGrid from '../CardGrid/CardGrid';
 import DocumentCard from '../DocumentCard/DocumentCard';
@@ -54,7 +54,7 @@ export default function DocumentsTab(props: Props) {
 
           <Show when={noMatches()}>
             <GridMessage>
-              <StateCard
+              <EmptyState
                 compact
                 icon={SearchXIcon}
                 title="Ningún documento coincide"
