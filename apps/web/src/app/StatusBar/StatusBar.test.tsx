@@ -10,14 +10,11 @@ const [entries, setEntries] = createSignal<SyncEntry[]>([]);
 const sheet = vi.fn(async () => undefined);
 const isOpen = vi.fn(() => false);
 const error = vi.fn();
-const syncNow = vi.fn(async () => undefined);
-const show = vi.fn();
-const success = vi.fn();
 
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
   useOverlay: () => ({ sheet, isOpen }),
-  useSnackbar: () => ({ error, success, show }),
+  useSnackbar: () => ({ error, success: vi.fn(), show: vi.fn() }),
   useReview: () => ({
     copySavedAt: () => null,
     sync: {
@@ -29,7 +26,6 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
         entries().filter(
           (e) => e.status === 'pending' || e.status === 'sending',
         ),
-      syncNow,
     },
   }),
 }));
@@ -42,11 +38,6 @@ afterEach(() => {
   document.body.innerHTML = '';
   setEntries([]);
   sheet.mockClear();
-  syncNow.mockReset();
-  syncNow.mockResolvedValue(undefined);
-  show.mockClear();
-  success.mockClear();
-  vi.unstubAllGlobals();
   error.mockClear();
   isOpen.mockReturnValue(false);
 });
@@ -75,8 +66,6 @@ function mount(savedAt: () => number | null = () => null, fixed = false) {
 const bar = () => document.querySelector('[role="status"]');
 const text = () =>
   document.querySelector<HTMLButtonElement>('button[class*="text"]');
-const syncButton = () =>
-  document.querySelector<HTMLButtonElement>('[aria-label="Sincronizar ahora"]');
 const COPY = new Date(2026, 11, 10, 15, 30).getTime();
 
 describe('StatusBar: sin conexión', () => {
@@ -85,11 +74,10 @@ describe('StatusBar: sin conexión', () => {
     expect(bar()).toBeNull();
   });
 
-  it('con una copia dice «Sin conexión» y de cuándo es, sin botón de sincronizar', () => {
+  it('con una copia dice «Sin conexión» y de cuándo es', () => {
     mount(() => COPY);
     expect(bar()?.textContent).toContain('Sin conexión · copia del');
     expect(bar()?.textContent).toContain('2026');
-    expect(syncButton()).toBeNull();
   });
 
   it('dentro de un encabezado va en el flujo; sin encabezado, fija arriba', () => {
@@ -136,13 +124,11 @@ describe('StatusBar: sin conexión', () => {
 });
 
 describe('StatusBar: cambios sin guardar', () => {
-  it('lo que espera se cuenta en singular y plural, con el botón de sincronizar y su punto', async () => {
+  it('lo que espera se cuenta en singular y plural, ', async () => {
     mount();
     setEntries([entry('a', 'pending')]);
     await wait();
     expect(bar()?.textContent).toContain('1 cambio sin guardar');
-    expect(syncButton()).not.toBeNull();
-    expect(document.querySelector('[class*="dot"]')).not.toBeNull();
     setEntries([entry('a', 'pending'), entry('b', 'sending')]);
     await wait();
     expect(bar()?.textContent).toContain('2 cambios sin guardar');
@@ -194,57 +180,6 @@ describe('StatusBar: cambios sin guardar', () => {
     isOpen.mockReturnValue(true);
     text()?.click();
     expect(sheet).toHaveBeenCalledTimes(1);
-  });
-
-  it('el botón sincroniza ahora y no abre la hoja', async () => {
-    mount();
-    setEntries([entry('a', 'pending')]);
-    await wait();
-    syncNow.mockImplementation(async () => {
-      setEntries([]);
-    });
-    syncButton()?.click();
-    await wait();
-    expect(syncNow).toHaveBeenCalledTimes(1);
-    expect(sheet).not.toHaveBeenCalled();
-    expect(success).toHaveBeenCalledWith('Todo sincronizado');
-  });
-
-  it('si tras sincronizar algo sigue trabado, abre la hoja para decidir', async () => {
-    mount();
-    setEntries([entry('a', 'rejected')]);
-    await wait();
-    sheet.mockClear();
-    syncButton()?.click();
-    await wait();
-    expect(syncNow).toHaveBeenCalledTimes(1);
-    expect(sheet).toHaveBeenCalledTimes(1);
-    expect(success).not.toHaveBeenCalled();
-  });
-
-  it('si no hubo conexión con el servidor, lo dice y no abre nada', async () => {
-    mount();
-    setEntries([entry('a', 'pending')]);
-    await wait();
-    syncButton()?.click();
-    await wait();
-    expect(show).toHaveBeenCalledWith(
-      'No se pudo conectar con el servidor. Se reintenta solo.',
-    );
-    expect(sheet).not.toHaveBeenCalled();
-  });
-
-  it('sin red del navegador, no intenta: avisa', async () => {
-    vi.stubGlobal('navigator', { ...navigator, onLine: false });
-    mount();
-    setEntries([entry('a', 'pending')]);
-    await wait();
-    syncButton()?.click();
-    await wait();
-    expect(syncNow).not.toHaveBeenCalled();
-    expect(show).toHaveBeenCalledWith(
-      'Sin conexión: se envía al volver la red.',
-    );
   });
 });
 

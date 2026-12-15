@@ -27,6 +27,7 @@ import {
   deleteTask,
   deleteTaskComment,
   documentExists,
+  findLastTaskChange,
   findTask,
   findTaskComment,
   findTasks,
@@ -233,7 +234,11 @@ export const tasksRoute = new Hono<AppEnv>()
         c,
         'conflict',
         undefined,
-        await findTask(c.env.DB, task.id),
+        // La tarea como está ahora, y quién la tocó por última vez: la persona decide con eso.
+        {
+          ...(await findTask(c.env.DB, task.id)),
+          lastChange: await findLastTaskChange(c.env.DB, task.id),
+        },
       );
     }
     return c.json(await findTask(c.env.DB, task.id));

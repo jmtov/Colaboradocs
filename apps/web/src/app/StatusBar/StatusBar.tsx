@@ -1,7 +1,5 @@
-import { Button } from '@colaboradocs/review-ui';
 import ChevronIcon from 'lucide-solid/icons/chevron-right';
 import CloudOffIcon from 'lucide-solid/icons/cloud-off';
-import RefreshIcon from 'lucide-solid/icons/refresh-cw';
 import { Show } from 'solid-js';
 import { countChanges } from '@/app/SyncSheet/SyncSheet.utils';
 import { useStatusBar } from './StatusBar.hooks';
@@ -42,26 +40,18 @@ export default function StatusBar(props: Props) {
           fallback={<OfflineLine at={bar.copySavedAt()} />}
         >
           <button type="button" class={styles.text} onClick={bar.openChanges}>
-            <Show when={bar.copySavedAt()}>
-              {(at) => <OfflineLine at={at()} />}
-            </Show>
-            <span class={styles.changes}>
-              {bar.stuck() > 0
-                ? `${countChanges(bar.stuck())} no se pudo sincronizar`
-                : `${countChanges(bar.waiting())} sin guardar`}
-              <ChevronIcon class={styles.chevron} aria-hidden="true" />
+            <span class={styles.lines}>
+              <Show when={bar.copySavedAt()}>
+                {(at) => <OfflineLine at={at()} />}
+              </Show>
+              <span class={styles.changes}>
+                {bar.stuck() > 0
+                  ? `${countChanges(bar.stuck())} no se pudo sincronizar`
+                  : `${countChanges(bar.waiting())} sin guardar`}
+              </span>
             </span>
+            <ChevronIcon class={styles.chevron} aria-hidden="true" />
           </button>
-          <span class={styles.sync}>
-            <Button
-              icon={RefreshIcon}
-              size="sm"
-              aria-label="Sincronizar ahora"
-              title="Sincronizar ahora"
-              onClick={() => void bar.syncNow()}
-            />
-            <span class={styles.dot} aria-hidden="true" />
-          </span>
         </Show>
       </div>
     </Show>

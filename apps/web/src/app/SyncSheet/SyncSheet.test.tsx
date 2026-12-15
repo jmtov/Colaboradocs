@@ -11,10 +11,12 @@ const keepMine = vi.fn();
 const discard = vi.fn();
 const success = vi.fn();
 const error = vi.fn();
+const sheet = vi.fn(async (..._args: unknown[]) => true as unknown);
 
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
   useSnackbar: () => ({ success, error, show: vi.fn() }),
+  useOverlay: () => ({ sheet, isOpen: () => false }),
   useReview: () => ({
     sync: {
       entries,
@@ -41,6 +43,8 @@ afterEach(() => {
   document.body.innerHTML = '';
   setEntries([]);
   for (const fn of [retry, keepMine, discard, success, error]) fn.mockReset();
+  sheet.mockReset();
+  sheet.mockResolvedValue(true);
 });
 
 function entry(
@@ -56,7 +60,7 @@ function entry(
     kind: payload.kind,
     payload,
     status,
-    createdAt: 0,
+    createdAt: Date.now(),
     updatedAt: 0,
     ...extra,
   } as SyncEntry;
@@ -74,7 +78,11 @@ const conflict = entry(
   },
   {
     reason: 'Otra persona cambió la tarea mientras no tenías conexión.',
-    detail: { title: 'Hacer algo', status: 'doing' },
+    detail: {
+      title: 'Hacer algo',
+      status: 'doing',
+      lastChange: { by: 'Ana', at: new Date().toISOString() },
+    },
   },
 );
 const rejected = entry(
@@ -120,14 +128,16 @@ describe('SyncSheet', () => {
     const { host } = mount();
     await wait();
     const text = host.textContent ?? '';
-    expect(text.indexOf('No se pudo sincronizar')).toBeLessThan(
+    expect(text.indexOf('Necesitan tu decisión')).toBeLessThan(
       text.indexOf('Esperando conexión'),
     );
     expect(text).toContain('Ya no existe esa tarea');
     expect(text).toContain('Mi comentario largo');
-    expect(text).toContain('Otra persona cambió la tarea');
-    // El conflicto dice cómo está ahora la tarea.
-    expect(text).toContain('Ahora: «Hacer algo» · En curso');
+    // El conflicto dice quién cambió la tarea y cómo está ahora, en una caja aparte de lo propio.
+    expect(text).toContain('Ana cambió la tarea mientras no tenías conexión.');
+    expect(text).toContain('Tu cambio · hace un momento');
+    expect(text).toContain('Ana · hace un momento');
+    expect(text).toContain('Estado: En curso');
     expect(text).toContain('Se envía al volver la conexión.');
   });
 
@@ -139,7 +149,19 @@ describe('SyncSheet', () => {
     button(host, 'Quedarme con el mío')?.click();
     expect(keepMine).toHaveBeenCalledWith('c1');
     button(host, 'Descartar')?.click();
+    await wait();
     expect(discard).toHaveBeenCalledWith('c1');
+  });
+
+  it('descartar lo trabado pide confirmación: si se cancela, no se borra', async () => {
+    setEntries([conflict]);
+    const { host } = mount();
+    await wait();
+    sheet.mockResolvedValue(false);
+    button(host, 'Descartar')?.click();
+    await wait();
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(discard).not.toHaveBeenCalled();
   });
 
   it('un rechazo se reintenta o se descarta; no ofrece quedarse con el propio', async () => {
@@ -150,6 +172,7 @@ describe('SyncSheet', () => {
     button(host, 'Reintentar')?.click();
     expect(retry).toHaveBeenCalledWith('r1');
     button(host, 'Descartar')?.click();
+    await wait();
     expect(discard).toHaveBeenCalledWith('r1');
   });
 
@@ -195,6 +218,9 @@ describe('SyncSheet', () => {
     expect(button(host, 'Copiar el texto')).toBeUndefined();
     expect(host.textContent).toContain('Se envía al volver la conexión.');
     button(host, 'Descartar')?.click();
+    await wait();
+    // Lo que solo espera red se descarta sin preguntar.
+    expect(sheet).not.toHaveBeenCalled();
     expect(discard).toHaveBeenCalledWith('p1');
   });
 

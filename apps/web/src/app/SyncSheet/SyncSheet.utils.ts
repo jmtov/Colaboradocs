@@ -3,16 +3,18 @@ import type { SyncEntry } from '@colaboradocs/review-ui';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 
 export type EntryDescription = {
-  /** Qué se hizo («Marcar como hecha», «Comentario en la tarea»). */
-  what: string;
+  /** De qué se trata («Tarea», «Comentario en una tarea»). */
+  kind: string;
   /** Sobre qué (el título de la tarea o del documento); vacío si no se supo. */
   subject: string | null;
+  /** Lo que cambia la persona, línea por línea (cambios de tarea). */
+  lines: string[];
   /** El texto que escribió la persona, para que no se pierda aunque se descarte. */
   text: string | null;
 };
 
-/** En palabras, lo que cambia un cambio de tarea; varios se unen con «·». */
-export function describePatch(patch: TaskPatch): string {
+/** En palabras, lo que cambia un cambio de tarea, una línea por cambio. */
+export function describePatchLines(patch: TaskPatch): string[] {
   const parts: string[] = [];
   if (patch.status !== undefined) {
     parts.push(
@@ -43,7 +45,12 @@ export function describePatch(patch: TaskPatch): string {
         : `Bloqueada: «${patch.blockedReason}»`,
     );
   }
-  return parts.join(' · ');
+  return parts;
+}
+
+/** Lo mismo en una sola línea; varios se unen con «·». */
+export function describePatch(patch: TaskPatch): string {
+  return describePatchLines(patch).join(' · ');
 }
 
 export function describeEntry(entry: SyncEntry): EntryDescription {
@@ -51,33 +58,61 @@ export function describeEntry(entry: SyncEntry): EntryDescription {
   const subject = op.label ?? null;
   switch (op.kind) {
     case 'task.patch':
-      return { what: describePatch(op.patch), subject, text: null };
+      return {
+        kind: 'Tarea',
+        subject,
+        lines: describePatchLines(op.patch),
+        text: null,
+      };
     case 'task.comment':
-      return { what: 'Comentario en la tarea', subject, text: op.text };
+      return {
+        kind: 'Comentario en una tarea',
+        subject,
+        lines: [],
+        text: op.text,
+      };
     case 'block.comment':
       return {
-        what: 'Comentario en el documento',
+        kind: 'Comentario en un párrafo',
         subject,
+        lines: [],
         text: op.comment.text,
       };
     case 'block.approval':
       return {
-        what: op.approved ? 'OK en un bloque' : 'Quitar el OK de un bloque',
+        kind: 'OK en un bloque',
         subject,
+        lines: [op.approved ? 'Dar el OK' : 'Quitar el OK'],
         text: null,
       };
   }
 }
 
-/** Cómo está ahora lo que se quiso cambiar, cuando el servidor lo dijo (un conflicto de tarea); null si no. */
-export function describeCurrent(detail: unknown): string | null {
+/** Lo que el servidor dijo de la tarea en un conflicto: cómo está ahora y quién la tocó por última vez. */
+export type ServerTask = {
+  title: string | null;
+  lines: string[];
+  by: string | null;
+  at: string | null;
+};
+
+export function describeServerTask(detail: unknown): ServerTask | null {
   if (typeof detail !== 'object' || detail === null) return null;
-  const task = detail as Partial<Task>;
-  const parts: string[] = [];
-  if (typeof task.title === 'string') parts.push(`«${task.title}»`);
-  if (task.status) parts.push(TASK_STATUS_LABELS[task.status]);
-  if (task.blockedReason) parts.push(`bloqueada: ${task.blockedReason}`);
-  return parts.length > 0 ? parts.join(' · ') : null;
+  const task = detail as Partial<Task> & {
+    lastChange?: { by?: string | null; at?: string } | null;
+  };
+  const title = typeof task.title === 'string' ? task.title : null;
+  const lines: string[] = [];
+  if (title) lines.push(`Título: «${title}»`);
+  if (task.status) lines.push(`Estado: ${TASK_STATUS_LABELS[task.status]}`);
+  if (task.blockedReason) lines.push(`Bloqueada: «${task.blockedReason}»`);
+  if (lines.length === 0) return null;
+  return {
+    title,
+    lines,
+    by: task.lastChange?.by ?? null,
+    at: task.lastChange?.at ?? null,
+  };
 }
 
 /** «1 cambio» / «3 cambios». */

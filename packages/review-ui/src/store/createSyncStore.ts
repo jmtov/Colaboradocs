@@ -205,16 +205,6 @@ export function createSyncStore(options: SyncOptions) {
       void outbox.flush();
     },
     flush: () => outbox.flush(),
-    /**
-     * «Sincronizar ahora»: reintenta también lo que el servidor rechazó (puede haber cambiado desde entonces:
-     * volvió el permiso, apareció el hilo) y envía lo que espera. Un conflicto no se reintenta solo: lo decide la persona.
-     */
-    async syncNow() {
-      for (const entry of entries()) {
-        if (entry.status === 'rejected') await outbox.retry(entry.id);
-      }
-      await outbox.flush();
-    },
     retry: (id: string) => outbox.retry(id),
     /**
      * Un conflicto: la persona decide quedarse con su cambio. Se reenvía sobre la versión que trajo el

@@ -696,6 +696,29 @@ describe('versión de la tarea y cambios con expectedVersion', () => {
     ]);
   });
 
+  it('el 409 dice quién tocó la tarea por última vez y cuándo', async () => {
+    const task = await made(adminToken);
+    await patch(adminToken, task.id, { title: 'De otra persona' });
+    const response = await patch(adminToken, task.id, {
+      title: 'Mío, sin red',
+      expectedVersion: 1,
+    });
+    const body = (await response.json()) as {
+      current: { lastChange: { by: string | null; at: string } | null };
+    };
+    const written = await env.DB.prepare(
+      `SELECT a.at, r.name FROM audit_events a JOIN reviewers r ON r.id = a.actor_id
+       WHERE a.entity_kind = 'task' AND a.entity_id = ? AND a.field = 'title'`,
+    )
+      .bind(task.id)
+      .first<{ at: string; name: string }>();
+    expect(written?.name).toBeTruthy();
+    expect(body.current.lastChange).toEqual({
+      by: written?.name,
+      at: written?.at,
+    });
+  });
+
   it('una versión vieja con solo etiquetas tampoco se aplica', async () => {
     const response = await authed(adminToken, '/admin/labels', {
       method: 'POST',

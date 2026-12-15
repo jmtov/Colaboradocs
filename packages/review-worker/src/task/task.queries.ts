@@ -235,6 +235,23 @@ export async function documentExists(
   return row !== null;
 }
 
+/** Quién tocó la tarea por última vez y cuándo (del historial); null si no hay registro o esa persona ya no existe. */
+export async function findLastTaskChange(
+  db: D1Database,
+  taskId: string,
+): Promise<{ by: string | null; at: string } | null> {
+  const row = await db
+    .prepare(
+      `SELECT a.at, r.name
+       FROM audit_events a LEFT JOIN reviewers r ON r.id = a.actor_id
+       WHERE a.entity_kind = 'task' AND a.entity_id = ?
+       ORDER BY a.at DESC, a.rowid DESC LIMIT 1`,
+    )
+    .bind(taskId)
+    .first<{ at: string; name: string | null }>();
+  return row ? { by: row.name, at: row.at } : null;
+}
+
 /** El historial de una tarea, en el mismo lote que el cambio. */
 function eventStatements(
   db: D1Database,

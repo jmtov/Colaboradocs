@@ -173,27 +173,6 @@ describe('createSyncStore', () => {
     expect(sync.waiting()).toEqual([]);
   });
 
-  it('sincronizar ahora reintenta lo rechazado (y envía lo que espera); un conflicto sigue esperando a la persona', async () => {
-    const { sync, api } = setup();
-    await sync.connect();
-    api.patchTask
-      .mockRejectedValueOnce(new ApiRequestError('forbidden', 403))
-      .mockRejectedValueOnce(new ApiRequestError('conflict', 409, [], {}));
-    await sync.queue(patch('t1'));
-    await sync.queue(patch('t2'));
-    await sync.flush();
-    expect(sync.stuck().map((entry) => entry.status)).toEqual([
-      'rejected',
-      'conflict',
-    ]);
-    api.patchTask.mockClear();
-    await sync.syncNow();
-    // El rechazo se reintentó (ahora el servidor sí lo acepta); el conflicto no se tocó.
-    expect(api.patchTask).toHaveBeenCalledTimes(1);
-    expect(api.patchTask.mock.calls[0]?.[0]).toBe('t1');
-    expect(sync.stuck().map((entry) => entry.status)).toEqual(['conflict']);
-  });
-
   it('un 401 no rechaza: la sesión se cierra aparte y la cola se reintenta', async () => {
     const { sync, api } = setup();
     await sync.connect();

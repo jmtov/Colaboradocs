@@ -2,9 +2,9 @@ import type { SyncEntry, SyncOp } from '@colaboradocs/review-ui';
 import { describe, expect, it } from 'vitest';
 import {
   countChanges,
-  describeCurrent,
   describeEntry,
   describePatch,
+  describeServerTask,
 } from './SyncSheet.utils';
 
 const entry = (payload: SyncOp): SyncEntry =>
@@ -49,18 +49,23 @@ describe('describePatch', () => {
 });
 
 describe('describeEntry', () => {
-  it('un cambio de tarea lleva el título como sujeto y no tiene texto', () => {
+  it('un cambio de tarea lleva el título como sujeto, una línea por cambio y sin texto', () => {
     expect(
       describeEntry(
         entry({
           kind: 'task.patch',
           taskId: 't',
-          patch: { done: true },
+          patch: { done: true, title: 'Nuevo' },
           version: 1,
           label: 'Hacer algo',
         }),
       ),
-    ).toEqual({ what: 'Marcar como hecha', subject: 'Hacer algo', text: null });
+    ).toEqual({
+      kind: 'Tarea',
+      subject: 'Hacer algo',
+      lines: ['Marcar como hecha', 'Título: «Nuevo»'],
+      text: null,
+    });
   });
 
   it('un comentario conserva el texto que escribió la persona', () => {
@@ -69,8 +74,9 @@ describe('describeEntry', () => {
         entry({ kind: 'task.comment', taskId: 't', text: 'Mi texto' }),
       ),
     ).toEqual({
-      what: 'Comentario en la tarea',
+      kind: 'Comentario en una tarea',
       subject: null,
+      lines: [],
       text: 'Mi texto',
     });
     expect(
@@ -88,8 +94,9 @@ describe('describeEntry', () => {
         }),
       ),
     ).toEqual({
-      what: 'Comentario en el documento',
+      kind: 'Comentario en un párrafo',
       subject: 'Plan',
+      lines: [],
       text: 'Ojo',
     });
   });
@@ -100,32 +107,49 @@ describe('describeEntry', () => {
       documentId: 'd',
       blockId: 'b',
     } as const;
-    expect(describeEntry(entry({ ...base, approved: true })).what).toBe(
-      'OK en un bloque',
-    );
-    expect(describeEntry(entry({ ...base, approved: false })).what).toBe(
-      'Quitar el OK de un bloque',
-    );
+    const put = describeEntry(entry({ ...base, approved: true }));
+    expect(put.kind).toBe('OK en un bloque');
+    expect(put.lines).toEqual(['Dar el OK']);
+    expect(describeEntry(entry({ ...base, approved: false })).lines).toEqual([
+      'Quitar el OK',
+    ]);
   });
 });
 
-describe('describeCurrent', () => {
-  it('resume cómo está ahora la tarea', () => {
+describe('describeServerTask', () => {
+  it('resume cómo está ahora la tarea y quién la tocó por última vez', () => {
     expect(
-      describeCurrent({
+      describeServerTask({
         title: 'Nuevo',
         status: 'doing',
         blockedReason: 'Falta',
+        lastChange: { by: 'Ana', at: '2026-12-15T10:00:00.000Z' },
       }),
-    ).toBe('«Nuevo» · En curso · bloqueada: Falta');
-    expect(describeCurrent({ status: 'done' })).toBe('Hecha');
+    ).toEqual({
+      title: 'Nuevo',
+      lines: ['Título: «Nuevo»', 'Estado: En curso', 'Bloqueada: «Falta»'],
+      by: 'Ana',
+      at: '2026-12-15T10:00:00.000Z',
+    });
+  });
+
+  it('sin registro de quién cambió, queda sin nombre ni hora', () => {
+    expect(describeServerTask({ status: 'done' })).toEqual({
+      title: null,
+      lines: ['Estado: Hecha'],
+      by: null,
+      at: null,
+    });
+    expect(
+      describeServerTask({ status: 'done', lastChange: null })?.by,
+    ).toBeNull();
   });
 
   it('sin nada que decir, null', () => {
-    expect(describeCurrent(undefined)).toBeNull();
-    expect(describeCurrent(null)).toBeNull();
-    expect(describeCurrent('x')).toBeNull();
-    expect(describeCurrent({})).toBeNull();
+    expect(describeServerTask(undefined)).toBeNull();
+    expect(describeServerTask(null)).toBeNull();
+    expect(describeServerTask('x')).toBeNull();
+    expect(describeServerTask({})).toBeNull();
   });
 });
 

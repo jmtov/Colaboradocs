@@ -1,6 +1,7 @@
 import {
   BottomSheet,
   Button,
+  formatRelativeTime,
   type SheetLayerProps,
   type SyncEntry,
 } from '@colaboradocs/review-ui';
@@ -12,7 +13,7 @@ import { For, type JSX, Show } from 'solid-js';
 import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import { useSyncSheet } from './SyncSheet.hooks';
 import styles from './SyncSheet.module.css';
-import { describeCurrent, describeEntry } from './SyncSheet.utils';
+import { describeEntry, describeServerTask } from './SyncSheet.utils';
 
 /**
  * Lo que se hizo sin conexión y todavía no está en el servidor. Lo que no se pudo enviar (otra persona
@@ -24,24 +25,52 @@ export default function SyncSheet(props: SheetLayerProps) {
 
   function item(entry: SyncEntry, stuck: boolean): JSX.Element {
     const description = describeEntry(entry);
-    const current = describeCurrent(entry.detail);
+    const server = describeServerTask(entry.detail);
+    const now = Date.now();
+    const mine = formatRelativeTime(
+      new Date(entry.createdAt).toISOString(),
+      now,
+    );
+    const title = server?.title ?? description.subject;
+    const reason =
+      entry.status === 'conflict' && server?.by
+        ? `${server.by} cambió la tarea mientras no tenías conexión.`
+        : entry.reason;
     return (
       <li class={styles.item} data-stuck={stuck ? '' : undefined}>
-        <p class={styles.what}>{description.what}</p>
-        <Show when={description.subject}>
-          {(subject) => <p class={styles.subject}>{subject()}</p>}
+        <p class={styles.kind}>{description.kind}</p>
+        <Show when={title}>
+          {(value) => <p class={styles.title}>{value()}</p>}
         </Show>
-        <Show when={description.text}>
-          {(text) => <p class={styles.text}>{text()}</p>}
+        <Show when={reason}>
+          {(value) => <p class={styles.reason}>{value()}</p>}
         </Show>
-        <Show when={entry.reason}>
-          {(reason) => <p class={styles.reason}>{reason()}</p>}
-        </Show>
-        <Show when={current}>
-          {(value) => <p class={styles.current}>Ahora: {value()}</p>}
+        <div class={styles.block}>
+          <p class={styles.blockLabel}>Tu cambio · {mine}</p>
+          <For each={description.lines}>
+            {(line) => <p class={styles.line}>{line}</p>}
+          </For>
+          <Show when={description.text}>
+            {(text) => <p class={styles.text}>{text()}</p>}
+          </Show>
+        </div>
+        <Show when={server}>
+          {(value) => (
+            <div class={styles.block} data-server>
+              <p class={styles.blockLabel}>
+                {value().by ?? 'En el servidor ahora'}
+                <Show when={value().at}>
+                  {(at) => <> · {formatRelativeTime(at(), now)}</>}
+                </Show>
+              </p>
+              <For each={value().lines}>
+                {(line) => <p class={styles.line}>{line}</p>}
+              </For>
+            </div>
+          )}
         </Show>
         <Show when={!stuck}>
-          <p class={styles.subject}>Se envía al volver la conexión.</p>
+          <p class={styles.hint}>Se envía al volver la conexión.</p>
         </Show>
         <div class={styles.actions}>
           <Show when={entry.status === 'conflict'}>
@@ -76,11 +105,17 @@ export default function SyncSheet(props: SheetLayerProps) {
           <Button
             icon={TrashIcon}
             size="sm"
-            onClick={() => sync.discard(entry.id)}
+            onClick={() => void sync.discard(entry.id, stuck)}
           >
             Descartar
           </Button>
         </div>
+        <Show when={entry.status === 'conflict'}>
+          <p class={styles.hint}>
+            «Quedarme con el mío» reemplaza lo del servidor. «Descartar» borra
+            tu cambio.
+          </p>
+        </Show>
       </li>
     );
   }
@@ -88,13 +123,13 @@ export default function SyncSheet(props: SheetLayerProps) {
   return (
     <BottomSheet
       open={props.open}
-      kicker="Sin conexión"
-      title="Cambios sin enviar"
+      kicker="Sincronización"
+      title="Cambios pendientes"
       compact
       onClose={props.onClose}
     >
       <Show when={sync.stuck().length > 0}>
-        <SectionTitle as="h3">No se pudo sincronizar</SectionTitle>
+        <SectionTitle as="h3">Necesitan tu decisión</SectionTitle>
         <ul class={styles.list}>
           <For each={sync.stuck()}>{(entry) => item(entry, true)}</For>
         </ul>

@@ -44,3 +44,4 @@ export { useSnackbar } from './snackbar/useSnackbar';
 export type { DownloadKind } from './store/createDownloadsStore';
 export type { SyncEntry, SyncOp } from './store/createSyncStore';
 export type { RoleField } from './store/role.utils';
+export { formatRelativeTime } from './time/time.utils';

@@ -29,18 +29,5 @@ export function useStatusBar(savedAt?: () => number | null) {
     if (!overlay.isOpen()) void overlay.sheet(SyncSheet, {});
   }
 
-  /** Intenta enviar ya, y dice qué pasó: no se queda callado. Lo que sigue trabado pide a la persona (hoja). */
-  async function syncNow() {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      snackbar.show('Sin conexión: se envía al volver la red.');
-      return;
-    }
-    await review.sync.syncNow();
-    if (stuck() > 0) openChanges();
-    else if (waiting() > 0) {
-      snackbar.show('No se pudo conectar con el servidor. Se reintenta solo.');
-    } else snackbar.success('Todo sincronizado');
-  }
-
-  return { copySavedAt, stuck, waiting, openChanges, syncNow };
+  return { copySavedAt, stuck, waiting, openChanges };
 }

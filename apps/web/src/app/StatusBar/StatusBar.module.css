@@ -5,7 +5,7 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-sm);
   color: var(--fg);
   background: var(--bg);
@@ -32,10 +32,13 @@
 }
 
 .text {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
   min-width: 0;
-  padding: 0;
+  padding: var(--space-1) 0;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -44,10 +47,12 @@
   border: 0;
 }
 
+.lines {
+  display: grid;
+  min-width: 0;
+}
+
 .changes {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
   color: var(--muted);
 }
 
@@ -61,21 +66,4 @@
 .bar[data-stuck] .changes {
   font-weight: var(--font-weight-semibold);
   color: var(--fg);
-}
-
-/* El botón de sincronizar lleva un punto mientras haya cambios sin guardar. */
-.sync {
-  position: relative;
-  flex: none;
-}
-
-.dot {
-  position: absolute;
-  top: -0.25rem;
-  right: -0.25rem;
-  width: 0.625rem;
-  height: 0.625rem;
-  pointer-events: none;
-  background: var(--fg);
-  border: var(--border-w) solid var(--bg);
 }

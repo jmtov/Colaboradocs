@@ -17,16 +17,28 @@
   border-color: var(--fg-soft);
 }
 
-.what {
+.kind {
   margin: 0;
-  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
 }
 
-.subject,
+.title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+}
+
 .reason,
-.current {
+.hint {
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
@@ -34,7 +46,39 @@
   color: var(--fg);
 }
 
+/* Lo tuyo y lo del servidor, cada uno en su caja. */
+.block {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  margin-top: var(--space-1);
+  background: var(--tint);
+  border-inline-start: var(--space-1) solid var(--fg);
+}
+
+.block[data-server] {
+  border-inline-start-color: var(--line);
+}
+
+.blockLabel {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
 .text {
+  font-size: var(--font-size-sm);
   padding-inline-start: var(--space-3);
   margin: var(--space-1) 0;
   overflow-wrap: anywhere;
