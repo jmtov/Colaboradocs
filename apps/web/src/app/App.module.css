@@ -38,13 +38,3 @@
     transition-duration: 0s;
   }
 }
-
-/* Los avisos de arriba (sin conexión, cambios sin enviar), uno bajo otro. No tapan nada: el contenedor deja pasar el puntero y solo lo recupera lo que se toca. */
-.notices {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  pointer-events: none;
-}

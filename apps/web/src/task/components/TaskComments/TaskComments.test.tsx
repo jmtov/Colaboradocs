@@ -141,6 +141,21 @@ describe('TaskComments: lo que espera en la cola', () => {
     expect(host.textContent).not.toContain('pendiente');
   });
 
+  it('si la lista no cargó (sin conexión), lo escrito sin red se ve igual, debajo del aviso', async () => {
+    listComments.mockRejectedValue(new Error('offline'));
+    setPending([
+      { id: 'k1', text: 'Sin red', createdAt: '2026-12-12T11:00:00.000Z' },
+    ]);
+    const host = await mount();
+    expect(host.textContent).toContain('Reintentar');
+    const rows = [...host.querySelectorAll('li')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain('Sin red');
+    expect(rows[0]?.textContent).toContain('pendiente de enviar');
+    // El contador no se muestra: la lista completa no llegó.
+    expect(host.textContent).not.toContain('Comentarios (');
+  });
+
   it('los pendientes de otra tarea no se mezclan', async () => {
     setPending([
       { id: 'k1', text: 'De t1', createdAt: '2026-12-12T11:00:00.000Z' },

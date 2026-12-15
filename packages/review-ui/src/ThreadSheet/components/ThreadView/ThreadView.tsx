@@ -26,6 +26,9 @@ export default function ThreadView(props: Props) {
   const canModerate = (comment: ReviewComment) =>
     isMine(comment) || me()?.isAdmin === true;
   const root = () => props.thread.root;
+  /** Escrito sin conexión y todavía en la cola: el servidor aún no lo conoce (su id es el de la entrada). */
+  const isPending = (comment: ReviewComment) =>
+    review.sync.waiting().some((entry) => entry.id === comment.id);
 
   async function sendReply(text: string) {
     const saved = await review.addComment({
@@ -49,9 +52,20 @@ export default function ThreadView(props: Props) {
             </span>
           </Show>
           <span class={styles.time}>
-            {formatRelativeTime(comment.createdAt, Date.now())}
+            <Show
+              when={isPending(comment)}
+              fallback={formatRelativeTime(comment.createdAt, Date.now())}
+            >
+              pendiente de enviar
+            </Show>
           </span>
-          <Show when={comment.text !== null && canModerate(comment)}>
+          <Show
+            when={
+              comment.text !== null &&
+              canModerate(comment) &&
+              !isPending(comment)
+            }
+          >
             <Button
               icon={TrashIcon}
               variant="danger"
@@ -88,35 +102,39 @@ export default function ThreadView(props: Props) {
       <For each={props.thread.replies}>
         {(reply) => renderComment(reply, true)}
       </For>
-      <Show
-        when={replying()}
-        fallback={
-          <div class={styles.actions}>
-            <Button
-              icon={ReplyIcon}
-              size="sm"
-              onClick={() => setReplying(true)}
-            >
-              Responder
-            </Button>
-            <Show when={canModerate(root())}>
+      <Show when={!isPending(root())}>
+        <Show
+          when={replying()}
+          fallback={
+            <div class={styles.actions}>
               <Button
-                icon={root().resolved ? RotateCcwIcon : CircleCheckIcon}
+                icon={ReplyIcon}
                 size="sm"
-                onClick={() => review.setResolved(root().id, !root().resolved)}
+                onClick={() => setReplying(true)}
               >
-                {root().resolved ? 'Reabrir' : 'Marcar resuelto'}
+                Responder
               </Button>
-            </Show>
-          </div>
-        }
-      >
-        <CommentComposer
-          placeholder="Escribe tu respuesta"
-          submitLabel="Responder"
-          onSubmit={sendReply}
-          onCancel={() => setReplying(false)}
-        />
+              <Show when={canModerate(root())}>
+                <Button
+                  icon={root().resolved ? RotateCcwIcon : CircleCheckIcon}
+                  size="sm"
+                  onClick={() =>
+                    review.setResolved(root().id, !root().resolved)
+                  }
+                >
+                  {root().resolved ? 'Reabrir' : 'Marcar resuelto'}
+                </Button>
+              </Show>
+            </div>
+          }
+        >
+          <CommentComposer
+            placeholder="Escribe tu respuesta"
+            submitLabel="Responder"
+            onSubmit={sendReply}
+            onCancel={() => setReplying(false)}
+          />
+        </Show>
       </Show>
     </section>
   );

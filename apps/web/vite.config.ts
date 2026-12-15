@@ -34,5 +34,13 @@ export default defineConfig({
     // En dev el API corre en `wrangler dev` (puerto 4216, fijado en su package.json).
     proxy: { '/api': process.env.API_ORIGIN ?? 'http://localhost:4216' },
   },
+  // `vite preview` (la versión con service worker, para probar sin red) por el mismo proxy https que el dev.
+  preview: {
+    host: '127.0.0.1',
+    port: 4215,
+    strictPort: true,
+    allowedHosts: ['docs.telar.test'],
+    proxy: { '/api': process.env.API_ORIGIN ?? 'http://localhost:4216' },
+  },
   test: { environment: 'node' },
 });

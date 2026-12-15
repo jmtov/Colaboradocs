@@ -1,0 +1,67 @@
+/* Fija arriba y sobre los encabezados pegajosos (`--z-sticky`). El borde inferior la separa del contenido. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-fixed);
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--fg);
+  background: var(--bg);
+  border-bottom: var(--border-w) solid var(--fg-soft);
+}
+
+.offline {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.changes {
+  color: var(--muted);
+}
+
+.bar[data-stuck] .changes {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fg);
+}
+
+/* El botón de sincronizar lleva un punto mientras haya cambios sin guardar. */
+.sync {
+  position: relative;
+  flex: none;
+}
+
+.dot {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  pointer-events: none;
+  background: var(--fg);
+  border: var(--border-w) solid var(--bg);
+}

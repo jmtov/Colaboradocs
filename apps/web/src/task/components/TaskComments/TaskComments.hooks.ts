@@ -44,9 +44,11 @@ export function useTaskComments(taskId: () => string) {
       editedAt: null,
     }));
   };
+  // Sin la lista (no cargó, sin red) los pendientes igual se ven: son lo que la persona acaba de escribir.
   const comments = () => {
     const current = loaded();
-    return current === null ? null : [...current, ...pending()];
+    if (current === null && pending().length === 0) return null;
+    return [...(current ?? []), ...pending()];
   };
   const isPending = (comment: TaskComment) =>
     review.tasks

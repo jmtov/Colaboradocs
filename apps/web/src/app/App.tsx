@@ -11,7 +11,6 @@ import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton'
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
-import OfflineNotice from '@/shared/offline/OfflineNotice/OfflineNotice';
 import { type HomeTab, navigate } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import StateCard from '@/shared/ui/StateCard/StateCard';
@@ -19,7 +18,7 @@ import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
-import SyncNotice from './SyncNotice/SyncNotice';
+import StatusBar from './StatusBar/StatusBar';
 import UpdateNotice from './UpdateNotice/UpdateNotice';
 
 // Tiptap/ProseMirror (~350 kB) solo se descarga al abrir el editor.
@@ -146,10 +145,7 @@ export default function App() {
               </Match>
             </Switch>
           </div>
-          <div class={styles.notices}>
-            <OfflineNotice />
-            <SyncNotice />
-          </div>
+          <StatusBar />
         </PinGate>
       </ReviewProvider>
       <UpdateNotice />

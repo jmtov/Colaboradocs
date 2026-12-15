@@ -49,15 +49,16 @@
   grid-column: 3;
 }
 
-/* Angosto: el botón baja a su propia fila, bajo el texto. */
+/* Angosto: el botón baja a su propia fila, bajo el texto y alineado con él (no con el ícono). */
 @media (width <= 640px) {
   .card[data-compact] {
     grid-template-columns: auto minmax(0, 1fr);
-    row-gap: var(--space-2);
   }
 
   .card[data-compact] .action {
     grid-row: auto;
-    grid-column: 1 / -1;
+    grid-column: 2;
+    justify-self: start;
+    margin-top: var(--space-2);
   }
 }
