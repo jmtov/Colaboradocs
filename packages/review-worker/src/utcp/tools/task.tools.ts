@@ -191,6 +191,11 @@ export function taskTools(api: string): ToolEntry[] {
                   description:
                     'Marcarla bloqueada con el motivo (qué la frena, máx. 200 caracteres), o null para quitar el bloqueo; solo si la tarea es del agente.',
                 },
+                expectedVersion: {
+                  type: 'integer',
+                  description:
+                    'Opcional, entero desde 1: la `version` de la tarea que se vio al leerla. Si alguien la cambió desde entonces, no se aplica nada y responde 409 `conflict` con la tarea vigente en `current`. Sin esto, el último cambio gana.',
+                },
               },
             },
           },

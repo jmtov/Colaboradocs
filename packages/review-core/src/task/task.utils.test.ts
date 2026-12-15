@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { MAX_TASK_BATCH } from './task.constants';
 import type { Task } from './task.types';
 import {
+  applyTaskPatch,
   compareTasks,
   dueState,
   groupTasks,
   groupTasksByLabel,
   groupTasksByStatus,
+  isQueueableTaskPatch,
   statusOfPatch,
   validateNewTask,
   validateNewTasks,
@@ -36,6 +38,7 @@ function task(overrides: Partial<Task> = {}): Task {
     createdById: 'r1',
     createdByName: 'Ana',
     createdAt: '2026-11-19T10:00:00.000Z',
+    version: 1,
     ...overrides,
   };
 }
@@ -533,5 +536,111 @@ describe('validateTaskComment', () => {
     expect(validateTaskComment({}).ok).toBe(false);
     expect(validateTaskComment(null).ok).toBe(false);
     expect(validateTaskComment({ text: 'x'.repeat(1001) }).ok).toBe(false);
+  });
+});
+
+describe('isQueueableTaskPatch', () => {
+  it('acepta estado, título, descripción, fecha y bloqueo, juntos o por separado', () => {
+    for (const patch of [
+      { done: true },
+      { status: 'doing' as const },
+      { title: 'Otro' },
+      { description: null },
+      { dueDate: null },
+      { blockedReason: 'Falta el acta' },
+      { status: 'done' as const, title: 'Otro' },
+    ]) {
+      expect(isQueueableTaskPatch(patch), JSON.stringify(patch)).toBe(true);
+    }
+  });
+
+  it('rechaza lo que toca a otra persona, otro documento o las etiquetas, y lo vacío', () => {
+    for (const patch of [
+      {},
+      { assigneeId: 'r2' },
+      { documentId: 'doc' },
+      { blockId: 'b-1' },
+      { labelIds: ['l1'] },
+      { title: 'Otro', labelIds: [] },
+    ]) {
+      expect(isQueueableTaskPatch(patch), JSON.stringify(patch)).toBe(false);
+    }
+  });
+
+  it('un campo en undefined no cuenta', () => {
+    expect(isQueueableTaskPatch({ title: 'Otro', assigneeId: undefined })).toBe(
+      true,
+    );
+  });
+});
+
+describe('applyTaskPatch', () => {
+  const NOW = '2026-12-12T10:00:00.000Z';
+
+  it('marcar hecha pone el estado y la fecha de cierre; reabrirla la quita', () => {
+    const done = applyTaskPatch(task(), { done: true }, NOW);
+    expect(done).toMatchObject({ status: 'done', doneAt: NOW });
+    const reopened = applyTaskPatch(done, { done: false }, NOW);
+    expect(reopened).toMatchObject({ status: 'todo', doneAt: null });
+  });
+
+  it('volver a marcarla hecha conserva su fecha de cierre', () => {
+    const closed = task({ status: 'done', doneAt: '2026-11-30T09:00:00.000Z' });
+    expect(applyTaskPatch(closed, { status: 'done' }, NOW).doneAt).toBe(
+      '2026-11-30T09:00:00.000Z',
+    );
+  });
+
+  it('cambia título, fecha, bloqueo y descripción (con su texto plano)', () => {
+    const description = {
+      type: 'doc' as const,
+      content: [
+        {
+          type: 'paragraph' as const,
+          content: [{ type: 'text' as const, text: 'Hola' }],
+        },
+      ],
+    };
+    const changed = applyTaskPatch(
+      task(),
+      {
+        title: 'Nuevo',
+        dueDate: null,
+        blockedReason: 'Falta algo',
+        description,
+      },
+      NOW,
+    );
+    expect(changed).toMatchObject({
+      title: 'Nuevo',
+      dueDate: null,
+      blockedReason: 'Falta algo',
+      description,
+      descriptionText: 'Hola',
+    });
+    expect(applyTaskPatch(changed, { description: null }, NOW)).toMatchObject({
+      description: null,
+      descriptionText: '',
+    });
+  });
+
+  it('no toca la original ni lo que el cambio no menciona, ni sube la versión', () => {
+    const original = task({ version: 4 });
+    const next = applyTaskPatch(original, { title: 'Nuevo' }, NOW);
+    expect(original.title).toBe('Hacer algo');
+    expect(next).toMatchObject({
+      assigneeId: 'r1',
+      version: 4,
+      status: 'todo',
+    });
+  });
+
+  it('ignora lo que no es de la cola (asignar, etiquetas)', () => {
+    const next = applyTaskPatch(
+      task(),
+      { assigneeId: 'r9', labelIds: ['l1'] },
+      NOW,
+    );
+    expect(next).toEqual(task());
   });
 });

@@ -51,102 +51,102 @@ export default function TaskComments(props: Props) {
     <section class={styles.section} aria-label="Comentarios de la tarea">
       <SectionTitle as="h3">
         Comentarios
-        <Show when={list.comments()}>
+        <Show when={!list.failed() && list.comments()}>
           {(items) => <> ({items().length})</>}
         </Show>
       </SectionTitle>
-      <Show
-        when={!list.failed()}
-        fallback={
-          <LoadFailure compact subject="los comentarios" onRetry={list.retry} />
-        }
-      >
-        <Show when={(list.comments() ?? []).length > 0}>
-          <ul class={styles.list}>
-            <For each={list.comments()}>
-              {(comment) => (
-                <li class={styles.comment}>
-                  <div class={styles.head}>
-                    <span class={styles.author}>
-                      <Avatar
-                        name={comment.authorName}
-                        src={review.peopleAvatars.urlFor(
-                          comment.authorId,
-                          comment.authorAvatarAt,
-                        )}
-                        size="xs"
-                      />
-                      <TextButton resting onClick={() => openAuthor(comment)}>
-                        {comment.authorName}
-                      </TextButton>
-                      <span class={styles.date}>
-                        {when(comment)}
-                        <Show when={comment.editedAt}> · editado</Show>
-                      </span>
+      {/* Sin la lista se avisa, y lo que se escribió sin conexión se ve igual debajo. */}
+      <Show when={list.failed()}>
+        <LoadFailure compact subject="los comentarios" onRetry={list.retry} />
+      </Show>
+
+      <Show when={(list.comments() ?? []).length > 0}>
+        <ul class={styles.list}>
+          <For each={list.comments()}>
+            {(comment) => (
+              <li class={styles.comment}>
+                <div class={styles.head}>
+                  <span class={styles.author}>
+                    <Avatar
+                      name={comment.authorName}
+                      src={review.peopleAvatars.urlFor(
+                        comment.authorId,
+                        comment.authorAvatarAt,
+                      )}
+                      size="xs"
+                    />
+                    <TextButton resting onClick={() => openAuthor(comment)}>
+                      {comment.authorName}
+                    </TextButton>
+                    <span class={styles.date}>
+                      {when(comment)}
+                      <Show when={comment.editedAt}> · editado</Show>
+                      <Show when={list.isPending(comment)}>
+                        {' '}
+                        · pendiente de enviar
+                      </Show>
                     </span>
-                    <Show
-                      when={list.canEdit(comment) || list.canRemove(comment)}
-                    >
-                      <Menu
-                        label={'Opciones del comentario'}
-                        trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
-                        items={[
-                          ...(list.canEdit(comment)
-                            ? [
-                                {
-                                  label: 'Editar',
-                                  icon: PencilIcon,
-                                  onSelect: () => list.startEdit(comment),
-                                },
-                              ]
-                            : []),
-                          ...(list.canRemove(comment)
-                            ? [
-                                {
-                                  label: 'Eliminar',
-                                  icon: TrashIcon,
-                                  tone: 'danger' as const,
-                                  onSelect: () => void list.remove(comment),
-                                },
-                              ]
-                            : []),
-                        ]}
-                      />
-                    </Show>
-                  </div>
-                  <Show
-                    when={list.editingId() === comment.id}
-                    fallback={<p class={styles.text}>{comment.text}</p>}
-                  >
-                    <div class={styles.compose}>
-                      <textarea
-                        class={styles.field}
-                        value={list.draft()}
-                        maxLength={MAX_TASK_COMMENT_LENGTH}
-                        aria-label="Editar el comentario"
-                        onInput={(event) =>
-                          list.setDraft(event.currentTarget.value)
-                        }
-                      />
-                      <div class={styles.actions}>
-                        <Button icon={CloseIcon} onClick={list.cancelEdit}>
-                          Cancelar
-                        </Button>
-                        <Button
-                          icon={CheckIcon}
-                          variant="solid"
-                          onClick={() => void list.saveEdit()}
-                        >
-                          Guardar
-                        </Button>
-                      </div>
-                    </div>
+                  </span>
+                  <Show when={list.canEdit(comment) || list.canRemove(comment)}>
+                    <Menu
+                      label={'Opciones del comentario'}
+                      trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
+                      items={[
+                        ...(list.canEdit(comment)
+                          ? [
+                              {
+                                label: 'Editar',
+                                icon: PencilIcon,
+                                onSelect: () => list.startEdit(comment),
+                              },
+                            ]
+                          : []),
+                        ...(list.canRemove(comment)
+                          ? [
+                              {
+                                label: 'Eliminar',
+                                icon: TrashIcon,
+                                tone: 'danger' as const,
+                                onSelect: () => void list.remove(comment),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                   </Show>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
+                </div>
+                <Show
+                  when={list.editingId() === comment.id}
+                  fallback={<p class={styles.text}>{comment.text}</p>}
+                >
+                  <div class={styles.compose}>
+                    <textarea
+                      class={styles.field}
+                      value={list.draft()}
+                      maxLength={MAX_TASK_COMMENT_LENGTH}
+                      aria-label="Editar el comentario"
+                      onInput={(event) =>
+                        list.setDraft(event.currentTarget.value)
+                      }
+                    />
+                    <div class={styles.actions}>
+                      <Button icon={CloseIcon} onClick={list.cancelEdit}>
+                        Cancelar
+                      </Button>
+                      <Button
+                        icon={CheckIcon}
+                        variant="solid"
+                        onClick={() => void list.saveEdit()}
+                      >
+                        Guardar
+                      </Button>
+                    </div>
+                  </div>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
       </Show>
       <Show when={list.error()}>
         {(message) => <p class={styles.error}>{message()}</p>}

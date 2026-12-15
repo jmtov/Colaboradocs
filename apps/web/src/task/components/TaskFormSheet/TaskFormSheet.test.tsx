@@ -40,6 +40,7 @@ const task: Task = {
   createdById: 'r1',
   createdByName: 'Ana',
   createdAt: '2026-11-01T10:00:00.000Z',
+  version: 1,
 };
 
 let result: unknown = 'sin resultado';

@@ -64,6 +64,54 @@ describe('comentarios', () => {
     }
   });
 
+  it('dice por qué rechaza una respuesta: el hilo ya no existe o es de otro bloque', async () => {
+    const ana = await createReviewer('Respondona');
+    const token = await tokenFor(ana);
+    const root = (await (
+      await postComment(token, { blockId: 'b-uno', text: 'hola' })
+    ).json()) as ReviewComment;
+
+    const missing = await postComment(token, {
+      blockId: 'b-uno',
+      text: 'respuesta',
+      parentId: 'no-existe',
+    });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({
+      error: 'invalid_request',
+      details: ['El comentario al que respondes ya no existe.'],
+    });
+
+    const otherBlock = await postComment(token, {
+      blockId: 'b-dos',
+      text: 'respuesta',
+      parentId: root.id,
+    });
+    expect(otherBlock.status).toBe(400);
+    expect(await otherBlock.json()).toEqual({
+      error: 'invalid_request',
+      details: ['El comentario al que respondes es de otro bloque.'],
+    });
+  });
+
+  it('un comentario sobre un bloque que ya no existe se guarda: queda huérfano con su extracto, sin perder el texto', async () => {
+    const ana = await createReviewer('Huerfana');
+    const token = await tokenFor(ana);
+    const response = await postComment(token, {
+      blockId: 'bloque-que-ya-no-esta-1a2b',
+      text: 'Escrito sin conexión sobre la versión anterior',
+      blockExcerpt: 'Primeras palabras del bloque',
+    });
+    expect(response.status).toBe(201);
+    const saved = (await snapshot(token)).comments.find(
+      (comment) => comment.blockId === 'bloque-que-ya-no-esta-1a2b',
+    );
+    expect(saved).toMatchObject({
+      text: 'Escrito sin conexión sobre la versión anterior',
+      blockExcerpt: 'Primeras palabras del bloque',
+    });
+  });
+
   it('aísla los documentos entre sí', async () => {
     const ana = await createReviewer('Ana4');
     const token = await tokenFor(ana);

@@ -22,8 +22,11 @@ export function errorResponse(
   c: Context,
   code: ApiErrorCode,
   details?: string[],
+  /** Con `conflict`: cómo está ahora lo que se quiso cambiar. */
+  current?: unknown,
 ) {
   const body: ApiError = details ? { error: code, details } : { error: code };
+  if (current !== undefined) body.current = current;
   return c.json(body, STATUS_BY_CODE[code]);
 }
 

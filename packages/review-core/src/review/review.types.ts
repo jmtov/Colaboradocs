@@ -103,6 +103,8 @@ export type ApiError = {
   error: ApiErrorCode;
   /** Qué estaba mal, para mostrárselo a quien subió el documento. */
   details?: string[];
+  /** Con `conflict`: cómo está ahora lo que se quiso cambiar (p. ej. la tarea vigente), para decidir con ella a la vista. */
+  current?: unknown;
 };
 
 /** Una persona en la pantalla de accesos (solo para admins). */

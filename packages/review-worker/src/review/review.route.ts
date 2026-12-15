@@ -18,6 +18,7 @@ import {
 } from '@/review/review.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import { idempotent } from '@/shared/idempotency.middleware';
 
 const BLOCK_ID_PATTERN = /^[a-z0-9-]{1,100}$/;
 
@@ -34,7 +35,7 @@ export const reviewRoute = new Hono<AppEnv>()
     return c.json(snapshot);
   })
 
-  .post('/documents/:documentId/comments', async (c) => {
+  .post('/documents/:documentId/comments', idempotent, async (c) => {
     const documentId = c.req.param('documentId');
     const body = await readJsonObject(c);
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
@@ -54,8 +55,16 @@ export const reviewRoute = new Hono<AppEnv>()
 
     if (parentId !== null) {
       const parent = await findComment(c.env.DB, documentId, parentId);
-      if (!parent || parent.blockId !== blockId) {
-        return errorResponse(c, 'invalid_request');
+      // El motivo se ve en la bandeja de lo que no se pudo enviar (una respuesta escrita sin conexión).
+      if (!parent) {
+        return errorResponse(c, 'invalid_request', [
+          'El comentario al que respondes ya no existe.',
+        ]);
+      }
+      if (parent.blockId !== blockId) {
+        return errorResponse(c, 'invalid_request', [
+          'El comentario al que respondes es de otro bloque.',
+        ]);
       }
     }
 

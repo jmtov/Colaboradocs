@@ -2,6 +2,7 @@ import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import type { JSX } from 'solid-js';
 import { navigate } from '@/shared/router/router';
+import HeaderSection from '@/shared/ui/HeaderSection/HeaderSection';
 import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import styles from './PageBar.module.css';
 
@@ -20,28 +21,30 @@ type Props = {
 /** La barra superior de las páginas de administración y del editor: regreso, nombre del espacio y sesión. */
 export default function PageBar(props: Props) {
   return (
-    <header class={styles.bar}>
-      <div class={styles.inner}>
-        <div class={styles.start}>
-          <Button
-            icon={ArrowLeftIcon}
-            size="sm"
-            aria-label={props.backLabel}
-            title={props.backLabel}
-            href={props.backHref}
-            onClick={() => {
-              const href = props.backHref;
-              if (href) navigate(href);
-              else props.onBack?.();
-            }}
-          ></Button>
-          <span class={styles.name}>{props.name}</span>
+    <HeaderSection>
+      <header class={styles.bar}>
+        <div class={styles.inner}>
+          <div class={styles.start}>
+            <Button
+              icon={ArrowLeftIcon}
+              size="sm"
+              aria-label={props.backLabel}
+              title={props.backLabel}
+              href={props.backHref}
+              onClick={() => {
+                const href = props.backHref;
+                if (href) navigate(href);
+                else props.onBack?.();
+              }}
+            ></Button>
+            <span class={styles.name}>{props.name}</span>
+          </div>
+          <div class={styles.account}>
+            {props.children}
+            <UserMenu />
+          </div>
         </div>
-        <div class={styles.account}>
-          {props.children}
-          <UserMenu />
-        </div>
-      </div>
-    </header>
+      </header>
+    </HeaderSection>
   );
 }

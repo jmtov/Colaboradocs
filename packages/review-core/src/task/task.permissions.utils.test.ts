@@ -32,6 +32,7 @@ const task: Task = {
   createdById: 'ana',
   createdByName: 'Ana',
   createdAt: '2026-11-19T10:00:00.000Z',
+  version: 1,
 };
 
 describe('canSeeTask', () => {

@@ -2,7 +2,7 @@ import { PinGate, ReviewProvider } from '@colaboradocs/review-ui';
 import { EmptyState, OverlayProvider, TooltipHost } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
-import { lazy, Match, Suspense, Switch } from 'solid-js';
+import { lazy, Match, Show, Suspense, Switch } from 'solid-js';
 import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
 import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
@@ -12,13 +12,17 @@ import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton'
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
-import OfflineNotice from '@/shared/offline/OfflineNotice/OfflineNotice';
 import { type HomeTab, navigate } from '@/shared/router/router';
+import {
+  hasHeaderSection,
+  registerNotices,
+} from '@/shared/ui/HeaderSection/notices';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
+import StatusBar from './StatusBar/StatusBar';
 import UpdateNotice from './UpdateNotice/UpdateNotice';
 
 // Tiptap/ProseMirror (~350 kB) solo se descarga al abrir el editor.
@@ -94,6 +98,9 @@ function HomeRoute(props: { name: string; tab: HomeTab }) {
   );
 }
 
+// Las barras de aviso van dentro de cada encabezado (`HeaderSection`, de `shared/`): se le entrega el componente.
+registerNotices(StatusBar);
+
 export default function App() {
   const app = useApp();
 
@@ -145,7 +152,9 @@ export default function App() {
               </Match>
             </Switch>
           </div>
-          <OfflineNotice />
+          <Show when={!hasHeaderSection()}>
+            <StatusBar fixed />
+          </Show>
         </PinGate>
       </ReviewProvider>
       <UpdateNotice />

@@ -34,6 +34,7 @@ type TaskRow = {
   created_by: string;
   creator_name: string;
   created_at: string;
+  version: number;
 };
 
 const TASK_SELECT = `
@@ -41,7 +42,7 @@ const TASK_SELECT = `
          t.assignee_id, a.name AS assignee_name, a.municipality AS assignee_municipality,
          av.updated_at AS assignee_avatar_at,
          t.due_date, t.done_at, t.status, t.blocked_reason,
-         t.created_by, c.name AS creator_name, t.created_at
+         t.created_by, c.name AS creator_name, t.created_at, t.version
   FROM tasks t
   LEFT JOIN reviewers a ON a.id = t.assignee_id
   LEFT JOIN avatars av ON av.reviewer_id = t.assignee_id
@@ -81,6 +82,7 @@ function toTask(row: TaskRow, labels: Label[]): Task {
     createdById: row.created_by,
     createdByName: row.creator_name,
     createdAt: row.created_at,
+    version: row.version,
   };
 }
 
@@ -233,6 +235,23 @@ export async function documentExists(
   return row !== null;
 }
 
+/** Quién tocó la tarea por última vez y cuándo (del historial); null si no hay registro o esa persona ya no existe. */
+export async function findLastTaskChange(
+  db: D1Database,
+  taskId: string,
+): Promise<{ by: string | null; at: string } | null> {
+  const row = await db
+    .prepare(
+      `SELECT a.at, r.name
+       FROM audit_events a LEFT JOIN reviewers r ON r.id = a.actor_id
+       WHERE a.entity_kind = 'task' AND a.entity_id = ?
+       ORDER BY a.at DESC, a.rowid DESC LIMIT 1`,
+    )
+    .bind(taskId)
+    .first<{ at: string; name: string | null }>();
+  return row ? { by: row.name, at: row.at } : null;
+}
+
 /** El historial de una tarea, en el mismo lote que el cambio. */
 function eventStatements(
   db: D1Database,
@@ -316,7 +335,9 @@ export async function updateTask(
   /** Quién lo cambia y cómo estaba la tarea antes: de ahí sale el historial. */
   actorId: string,
   before: Task,
-): Promise<void> {
+  /** La versión que vio quien cambia: si ya no es esa, no se aplica nada y devuelve `false`. Sin esto, el último gana. */
+  expectedVersion?: number,
+): Promise<boolean> {
   const sets: string[] = [];
   const values: (string | null)[] = [];
   if (patch.title !== undefined) {
@@ -362,21 +383,35 @@ export async function updateTask(
       sets.push('done_at = NULL');
     }
   }
-  const statements: D1PreparedStatement[] = [];
-  if (sets.length > 0) {
-    statements.push(
-      db
-        .prepare(`UPDATE tasks SET ${sets.join(', ')} WHERE id = ?`)
-        .bind(...values, id),
-    );
-  }
+  const changes = sets.length > 0 || patch.labelIds !== undefined;
+  // Cada cambio sube la versión: así quien trabajó sin red nota que otra persona tocó la tarea.
+  if (changes) sets.push('version = version + 1');
+  const rest: D1PreparedStatement[] = [];
   if (patch.labelIds !== undefined) {
-    statements.push(...setItemLabelsStatements(db, 'task', id, patch.labelIds));
+    rest.push(...setItemLabelsStatements(db, 'task', id, patch.labelIds));
   }
-  statements.push(
+  rest.push(
     ...eventStatements(db, id, actorId, nowIso, diffTask(before, patch)),
   );
+  const guarded = expectedVersion !== undefined;
+  const update =
+    sets.length > 0
+      ? db
+          .prepare(
+            `UPDATE tasks SET ${sets.join(', ')} WHERE id = ?${guarded ? ' AND version = ?' : ''}`,
+          )
+          .bind(...values, id, ...(guarded ? [expectedVersion] : []))
+      : null;
+  if (guarded && update) {
+    // La comprobación y el cambio son una sola sentencia: dos cambios con la misma versión no pasan los dos.
+    const result = await update.run();
+    if (result.meta.changes === 0) return false;
+    if (rest.length > 0) await db.batch(rest);
+    return true;
+  }
+  const statements = update ? [update, ...rest] : rest;
   if (statements.length > 0) await db.batch(statements);
+  return true;
 }
 
 export async function deleteTask(

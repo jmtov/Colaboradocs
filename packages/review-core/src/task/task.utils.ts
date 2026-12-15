@@ -1,7 +1,7 @@
 import type { Label } from '../review/label.types';
 import { labelIdsFrom } from '../review/label.utils';
 import { isIsoDate } from '../shared/date.utils';
-import { parseDescription } from './description.utils';
+import { descriptionToText, parseDescription } from './description.utils';
 import {
   MAX_BLOCKED_REASON_LENGTH,
   MAX_TASK_BATCH,
@@ -219,6 +219,27 @@ export function validateNewTasks(input: unknown): TaskValidation<NewTask[]> {
 }
 
 /** Valida y limpia los cambios a una tarea; al menos uno. */
+/**
+ * La versión de la tarea que vio quien manda el cambio (`expectedVersion`), si la manda. Sin ella el
+ * cambio se aplica como siempre (el último gana). Con ella, el servidor responde 409 si ya no es esa.
+ */
+export function readExpectedVersion(
+  input: unknown,
+): TaskValidation<number | undefined> {
+  const raw =
+    typeof input === 'object' && input !== null
+      ? (input as Record<string, unknown>).expectedVersion
+      : undefined;
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 1) {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    errors: ['«expectedVersion» tiene que ser un entero desde 1.'],
+  };
+}
+
 export function validateTaskPatch(input: unknown): TaskValidation<TaskPatch> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return { ok: false, errors: ['Los cambios tienen que ser un objeto.'] };
@@ -305,6 +326,58 @@ export function statusOfPatch(
   if (patch.status !== undefined) return patch.status;
   if (patch.done === undefined) return undefined;
   return patch.done ? 'done' : 'todo';
+}
+
+/** Los cambios que pueden esperar en la cola sin red: no tocan a otra persona, otro documento ni etiquetas (hace falta el servidor para resolverlos). */
+const QUEUEABLE_PATCH_KEYS = [
+  'done',
+  'status',
+  'title',
+  'description',
+  'dueDate',
+  'blockedReason',
+] as const;
+
+/** ¿Este cambio puede hacerse sin red y enviarse después? Vacío no cuenta. */
+export function isQueueableTaskPatch(patch: TaskPatch): boolean {
+  const keys = Object.keys(patch).filter(
+    (key) => patch[key as keyof TaskPatch] !== undefined,
+  );
+  return (
+    keys.length > 0 &&
+    keys.every((key) =>
+      (QUEUEABLE_PATCH_KEYS as readonly string[]).includes(key),
+    )
+  );
+}
+
+/**
+ * La tarea tal como quedaría con ese cambio, sin tocar la original: lo que se ve mientras el cambio espera
+ * en la cola. Solo entiende los cambios de `isQueueableTaskPatch`; el resto lo ignora. `nowIso` es el cierre
+ * si el cambio la marca hecha (el servidor pone el suyo al recibirlo). No sube `version`: eso lo decide el servidor.
+ */
+export function applyTaskPatch(
+  task: Task,
+  patch: TaskPatch,
+  nowIso: string,
+): Task {
+  const next: Task = { ...task };
+  const status = statusOfPatch(patch);
+  if (status !== undefined) {
+    next.status = status;
+    // Una tarea que ya estaba hecha conserva su fecha de cierre al volver a marcarse hecha.
+    next.doneAt = status === 'done' ? (task.doneAt ?? nowIso) : null;
+  }
+  if (patch.title !== undefined) next.title = patch.title;
+  if (patch.description !== undefined) {
+    next.description = patch.description;
+    next.descriptionText = descriptionToText(patch.description);
+  }
+  if (patch.dueDate !== undefined) next.dueDate = patch.dueDate;
+  if (patch.blockedReason !== undefined) {
+    next.blockedReason = patch.blockedReason;
+  }
+  return next;
 }
 
 /** Qué tan cerca está la tarea de su fecha, respecto de `today` (AAAA-MM-DD). */

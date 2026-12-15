@@ -54,18 +54,30 @@ export class ApiRequestError extends Error {
   readonly status: number;
   /** Qué estaba mal, cuando el servidor lo explica (p. ej. un documento inválido). */
   readonly details: string[];
+  /** Con `conflict`: cómo está ahora lo que se quiso cambiar (p. ej. la tarea vigente). */
+  readonly current: unknown;
 
   constructor(
     code: ApiErrorCode | 'network',
     status: number,
     details: string[] = [],
+    current?: unknown,
   ) {
     super(code);
     this.code = code;
     this.status = status;
     this.details = details;
+    this.current = current;
   }
 }
+
+/** Lo que una escritura que puede esperar en la cola necesita saber de más. */
+export type WriteOptions = {
+  /** Clave de idempotencia: un reenvío con la misma no repite el cambio. */
+  idempotencyKey?: string;
+  /** El documento sobre el que escribe; sin esto, el abierto ahora (una operación encolada se envía cuando puede haber otro abierto). */
+  documentId?: string;
+};
 
 export type ApiOptions = {
   /** Documento abierto ahora; null en la home (no hay documento). */
@@ -92,6 +104,7 @@ async function readError(response: Response): Promise<ApiRequestError> {
       body.error ?? 'invalid_request',
       response.status,
       body.details ?? [],
+      body.current,
     );
   } catch {
     return new ApiRequestError('invalid_request', response.status);
@@ -135,6 +148,18 @@ export function createReviewApi(options: ApiOptions) {
     const id = options.documentId();
     if (!id) throw new ApiRequestError('invalid_request', 0);
     return `/documents/${id}`;
+  }
+
+  /** La cabecera que hace seguro reenviar una escritura (ver `Idempotency-Key` en el README del worker). */
+  function idempotencyHeaders(write: WriteOptions): Record<string, string> {
+    return write.idempotencyKey
+      ? { 'Idempotency-Key': write.idempotencyKey }
+      : {};
+  }
+
+  /** Dónde cuelga una escritura de documento: el que se dijo, o el abierto ahora. */
+  function documentBase(write: WriteOptions): string | undefined {
+    return write.documentId ? `/documents/${write.documentId}` : undefined;
   }
 
   async function request(path: string, init: RequestInit = {}, base?: string) {
@@ -430,11 +455,19 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as SpaceInfo;
     },
-    async postComment(comment: NewComment): Promise<ReviewComment> {
-      const response = await request('/comments', {
-        method: 'POST',
-        body: JSON.stringify(comment),
-      });
+    async postComment(
+      comment: NewComment,
+      write: WriteOptions = {},
+    ): Promise<ReviewComment> {
+      const response = await request(
+        '/comments',
+        {
+          method: 'POST',
+          body: JSON.stringify(comment),
+          headers: idempotencyHeaders(write),
+        },
+        documentBase(write),
+      );
       return (await response.json()) as ReviewComment;
     },
     async deleteComment(commentId: string): Promise<void> {
@@ -446,11 +479,25 @@ export function createReviewApi(options: ApiOptions) {
         body: JSON.stringify({ resolved }),
       });
     },
-    async putApproval(blockId: string): Promise<void> {
-      await request(`/approvals/${blockId}`, { method: 'PUT' });
+    async putApproval(
+      blockId: string,
+      write: WriteOptions = {},
+    ): Promise<void> {
+      await request(
+        `/approvals/${blockId}`,
+        { method: 'PUT' },
+        documentBase(write),
+      );
     },
-    async deleteApproval(blockId: string): Promise<void> {
-      await request(`/approvals/${blockId}`, { method: 'DELETE' });
+    async deleteApproval(
+      blockId: string,
+      write: WriteOptions = {},
+    ): Promise<void> {
+      await request(
+        `/approvals/${blockId}`,
+        { method: 'DELETE' },
+        documentBase(write),
+      );
     },
 
     // Tareas: no cuelgan del documento abierto.
@@ -471,10 +518,18 @@ export function createReviewApi(options: ApiOptions) {
         loadTaskComments(taskId),
       );
     },
-    async postTaskComment(taskId: string, text: string): Promise<TaskComment> {
+    async postTaskComment(
+      taskId: string,
+      text: string,
+      write: WriteOptions = {},
+    ): Promise<TaskComment> {
       const response = await request(
         `/${taskId}/comments`,
-        { method: 'POST', body: JSON.stringify({ text }) },
+        {
+          method: 'POST',
+          body: JSON.stringify({ text }),
+          headers: idempotencyHeaders(write),
+        },
         '/tasks',
       );
       return (await response.json()) as TaskComment;
@@ -764,10 +819,26 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as Task;
     },
-    async patchTask(id: string, patch: TaskPatch): Promise<Task> {
+    /**
+     * Cambia una tarea. Con `expectedVersion` (la versión que vio quien cambia), si otra persona la tocó
+     * mientras tanto el servidor responde `conflict` con la tarea vigente en `current`; sin ella, el último gana.
+     */
+    async patchTask(
+      id: string,
+      patch: TaskPatch,
+      write: WriteOptions & { expectedVersion?: number } = {},
+    ): Promise<Task> {
+      const body =
+        write.expectedVersion === undefined
+          ? patch
+          : { ...patch, expectedVersion: write.expectedVersion };
       const response = await request(
         `/${id}`,
-        { method: 'PATCH', body: JSON.stringify(patch) },
+        {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+          headers: idempotencyHeaders(write),
+        },
         '/tasks',
       );
       return (await response.json()) as Task;

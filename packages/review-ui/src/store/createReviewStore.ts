@@ -13,6 +13,7 @@ import {
   createMemorySnapshotStore,
   type SnapshotStore,
 } from '@enrique/offline-kit/cache';
+import type { OutboxStore } from '@enrique/offline-kit/outbox';
 import {
   createEffect,
   createSignal,
@@ -37,7 +38,15 @@ import { createImagesStore } from './createImagesStore';
 import { createLabelsStore } from './createLabelsStore';
 import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
 import { createPinsStore } from './createPinsStore';
+import {
+  createSyncStore,
+  defaultOutboxStore,
+  groupOf,
+  type SyncEntry,
+  type SyncOp,
+} from './createSyncStore';
 import { createTasksStore } from './createTasksStore';
+import { applyPendingToReview } from './pendingReview.utils';
 import {
   describeDraftError,
   describeLoginError,
@@ -70,6 +79,8 @@ export type ReviewStoreOptions = {
   notify?: (message: string, tone: 'info' | 'error') => void;
   /** Dónde se guardan las copias para leer sin red. Por omisión, IndexedDB (o memoria si no hay). */
   snapshots?: SnapshotStore;
+  /** Dónde espera lo que se hizo sin red. Por omisión, IndexedDB (o memoria si no hay). */
+  outbox?: OutboxStore;
 };
 
 /** IndexedDB si el navegador la tiene y deja abrirla; si no, memoria (se pierde al recargar). */
@@ -86,7 +97,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
   const [session, setSession] = createSignal<StoredSession | null>(
     sessions.loadSession(),
   );
-  const [snapshot, setSnapshot] = createSignal<ReviewSnapshot | null>(null);
+  const [rawSnapshot, setSnapshot] = createSignal<ReviewSnapshot | null>(null);
   const [documents, setDocuments] = createSignal<DocumentListItem[] | null>(
     null,
   );
@@ -96,9 +107,14 @@ export function createReviewStore(options: ReviewStoreOptions) {
   const snapshots = options.snapshots ?? defaultSnapshotStore();
   const notify = options.notify ?? (() => {});
 
-  function logout(message?: string) {
+  /**
+   * `keepPending`: la sesión venció sin que la persona la cerrara; lo que esperaba en la cola se conserva
+   * (es suyo y se envía al volver a entrar). Al cerrarla a propósito, no queda nada en el dispositivo.
+   */
+  function logout(message?: string, keepPending = false) {
     // Nada de lo descargado queda en el dispositivo de quien ya no tiene sesión.
     void snapshots.clear().catch(() => undefined);
+    if (!keepPending) void sync.clear().catch(() => undefined);
     setCopySavedAt(null);
     downloads.reset();
     avatar.clear();
@@ -115,7 +131,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     documentId,
     getToken: () => session()?.token ?? null,
     onUnauthorized: () =>
-      logout('Tu acceso ya no es válido. Ingresa tu PIN de nuevo.'),
+      logout('Tu acceso ya no es válido. Ingresa tu PIN de nuevo.', true),
     snapshots: {
       store: snapshots,
       scope: () => session()?.reviewer.id ?? null,
@@ -123,11 +139,30 @@ export function createReviewStore(options: ReviewStoreOptions) {
     },
   });
 
+  // Se envió algo de lo que esperaba: lo que ya se mostró se vuelve a leer del servidor.
+  function onSent(entry: SyncEntry) {
+    const op = entry.payload;
+    if (op.kind === 'task.patch' || op.kind === 'task.comment') {
+      void tasks.reload();
+    } else if (op.documentId === documentId()) void refresh();
+  }
+
+  const sync = createSyncStore({
+    api,
+    store: options.outbox ?? defaultOutboxStore(),
+    scope: () => session()?.reviewer.id ?? null,
+    onSent,
+  });
+  /** El documento tal como queda con lo que espera en la cola. */
+  const snapshot = () =>
+    applyPendingToReview(rawSnapshot(), documentId(), sync.waiting());
+  if (session()) void sync.connect();
+
   const avatar = createAvatarStore(api);
   const peopleAvatars = createPeopleAvatarsStore(api);
   const images = createImagesStore(api);
   const access = createAccessStore(api);
-  const tasks = createTasksStore(api);
+  const tasks = createTasksStore(api, sync);
   const downloads = createDownloadsStore({
     api,
     store: snapshots,
@@ -174,20 +209,25 @@ export function createReviewStore(options: ReviewStoreOptions) {
     }
   }
 
+  /** Avisa por qué falló una acción y recarga el estado real del servidor. */
+  async function reportFailure(error: unknown, failure: string) {
+    const unauthorized =
+      error instanceof ApiRequestError && error.status === 401;
+    const offline =
+      error instanceof ApiRequestError && error.code === 'network';
+    // Sin red, decirlo: el motivo importa más que qué acción era, y el cambio no se guardó.
+    if (offline) notify('Sin conexión: el cambio no se guardó.', 'error');
+    else if (!unauthorized) notify(failure, 'error');
+    await refresh();
+  }
+
   /** Corre una acción; si falla, avisa y recarga el estado real del servidor. */
   async function run(action: () => Promise<unknown>, failure: string) {
     try {
       await action();
       return true;
     } catch (error) {
-      const unauthorized =
-        error instanceof ApiRequestError && error.status === 401;
-      const offline =
-        error instanceof ApiRequestError && error.code === 'network';
-      // Sin red, decirlo: el motivo importa más que qué acción era, y el cambio no se guardó.
-      if (offline) notify('Sin conexión: el cambio no se guardó.', 'error');
-      else if (!unauthorized) notify(failure, 'error');
-      await refresh();
+      await reportFailure(error, failure);
       return false;
     }
   }
@@ -199,19 +239,57 @@ export function createReviewStore(options: ReviewStoreOptions) {
       sessions.saveSession(stored);
       setSession(stored);
       void downloads.load();
+      void sync.connect().then(() => sync.flush());
       return { ok: true };
     } catch (error) {
       return { ok: false, message: describeLoginError(error) };
     }
   }
 
+  /** El título del documento, para reconocerlo en la bandeja de lo que no se pudo enviar. */
+  function documentLabel(id: string): { label?: string } {
+    const title = documents()?.find((item) => item.id === id)?.title;
+    return title ? { label: title } : {};
+  }
+
+  /** Sin red: el navegador lo dice, o la petición no llegó. */
+  function isOffline(error: unknown): boolean {
+    return error instanceof ApiRequestError && error.code === 'network';
+  }
+
+  /** Guarda en la cola una operación del documento abierto; avisa si no se pudo guardar en el dispositivo. */
+  async function queueForLater(op: SyncOp, id?: string): Promise<boolean> {
+    try {
+      await sync.queue(op, id);
+      return true;
+    } catch {
+      notify('No se pudo guardar el cambio en este dispositivo.', 'error');
+      return false;
+    }
+  }
+
+  /** Comenta un bloque. Sin red queda en la cola y se ve ya puesto; se envía al volver. */
   async function addComment(comment: NewComment) {
-    const saved = await run(
-      () => api.postComment(comment),
-      'No se pudo guardar el comentario.',
-    );
-    if (saved) await refresh();
-    return saved;
+    const open = documentId();
+    if (open === null) return false;
+    const op: SyncOp = {
+      kind: 'block.comment',
+      documentId: open,
+      comment,
+      ...documentLabel(open),
+    };
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    if (offline) return queueForLater(op);
+    const key = sync.newId();
+    try {
+      await api.postComment(comment, { idempotencyKey: key });
+    } catch (error) {
+      if (isOffline(error)) return queueForLater(op, key);
+      await reportFailure(error, 'No se pudo guardar el comentario.');
+      return false;
+    }
+    await refresh();
+    return true;
   }
 
   async function deleteComment(commentId: string) {
@@ -230,15 +308,31 @@ export function createReviewStore(options: ReviewStoreOptions) {
     if (done) await refresh();
   }
 
-  /** Marca o quita el OK propio; se ve al instante y se corrige si el servidor falla. */
+  /** Marca o quita el OK propio; se ve al instante y se corrige si el servidor falla. Sin red queda en la cola. */
   async function toggleApproval(blockId: string) {
-    const current = snapshot();
-    if (!current) return;
+    // `current` es lo que dijo el servidor; `seen`, eso con lo que espera en la cola (lo que la persona ve).
+    const current = rawSnapshot();
+    const seen = snapshot();
+    const open = documentId();
+    if (!current || !seen || open === null) return;
     const mine = current.me.id;
-    const approved = current.approvals.some(
+    const approved = seen.approvals.some(
       (approval) =>
         approval.blockId === blockId && approval.reviewerId === mine,
     );
+    const op: SyncOp = {
+      kind: 'block.approval',
+      documentId: open,
+      blockId,
+      approved: !approved,
+      ...documentLabel(open),
+    };
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    // Con un OK de este bloque esperando (o sin red) el nuevo se pone detrás; la cola lo muestra ya puesto.
+    if (offline || sync.hasGroup(groupOf(op))) {
+      await queueForLater(op);
+      return;
+    }
     const approvals = approved
       ? current.approvals.filter(
           (approval) =>
@@ -259,10 +353,17 @@ export function createReviewStore(options: ReviewStoreOptions) {
         },
       },
     });
-    await run(
-      () => (approved ? api.deleteApproval(blockId) : api.putApproval(blockId)),
-      'No se pudo guardar tu OK.',
-    );
+    try {
+      await (approved ? api.deleteApproval(blockId) : api.putApproval(blockId));
+    } catch (error) {
+      if (isOffline(error)) {
+        // No llegó: vuelve a lo que dijo el servidor y la cola lo muestra puesto.
+        setSnapshot(current);
+        await queueForLater(op);
+        return;
+      }
+      await reportFailure(error, 'No se pudo guardar tu OK.');
+    }
   }
 
   type PublishOutcome =
@@ -369,6 +470,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     login,
     logout: () => logout(),
     refresh,
+    /** Lo que se hizo sin red y espera para enviarse (o no se pudo enviar). */
+    sync,
     addComment,
     deleteComment,
     setResolved,

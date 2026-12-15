@@ -1,7 +1,7 @@
 /*
  * Transición de página: al cambiar de ruta, la que sale se desvanece y se
  * transforma; la nueva entra desde el lado contrario. Duración, curva, dirección
- * y tamaño del desplazamiento: variables y fases de más abajo. BottomSheet y los
+ * y tamaño del desplazamiento: variables y fases de más abajo. Las hojas y los
  * menús van en la capa superior, fuera de este contenedor.
  *
  * En reposo (`idle`) el contenedor no lleva transform ni opacity: así no crea un

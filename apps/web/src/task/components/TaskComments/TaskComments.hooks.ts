@@ -1,12 +1,12 @@
 import type { TaskComment } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
-import { createSignal, onMount } from 'solid-js';
+import { createEffect, createSignal, on, onMount } from 'solid-js';
 
 /** Los comentarios de una tarea: se piden al abrir y se actualizan al comentar o borrar. */
 export function useTaskComments(taskId: () => string) {
   const review = useReview();
   // null = todavía no llegaron.
-  const [comments, setComments] = createSignal<TaskComment[] | null>(null);
+  const [loaded, setComments] = createSignal<TaskComment[] | null>(null);
   const [failed, setFailed] = createSignal(false);
   const [text, setText] = createSignal('');
   const [sending, setSending] = createSignal(false);
@@ -28,6 +28,43 @@ export function useTaskComments(taskId: () => string) {
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
+  /** Los comentarios hechos sin red que esperan para enviarse, como si ya estuvieran en la lista. */
+  const pending = (): TaskComment[] => {
+    const author = me();
+    if (!author) return [];
+    return review.tasks.pendingComments(taskId()).map((item) => ({
+      id: item.id,
+      taskId: taskId(),
+      authorId: author.id,
+      authorName: author.name,
+      authorMunicipality: author.municipality ?? null,
+      authorAvatarAt: null,
+      text: item.text,
+      createdAt: item.createdAt,
+      editedAt: null,
+    }));
+  };
+  // Sin la lista (no cargó, sin red) los pendientes igual se ven: son lo que la persona acaba de escribir.
+  const comments = () => {
+    const current = loaded();
+    if (current === null && pending().length === 0) return null;
+    return [...(current ?? []), ...pending()];
+  };
+  const isPending = (comment: TaskComment) =>
+    review.tasks
+      .pendingComments(taskId())
+      .some((item) => item.id === comment.id);
+
+  // Cuando la cola envía uno, el servidor ya lo tiene con su id: se vuelve a pedir la lista.
+  createEffect(
+    on(
+      () => review.tasks.pendingComments(taskId()).length,
+      (count, before) => {
+        if (before !== undefined && count < before) void load();
+      },
+    ),
+  );
+
   async function send() {
     const value = text().trim();
     if (!value || sending()) return;
@@ -36,7 +73,11 @@ export function useTaskComments(taskId: () => string) {
     const result = await review.tasks.addComment(taskId(), value);
     setSending(false);
     if (result.ok) {
-      setComments((current) => [...(current ?? []), result.comment]);
+      // Si quedó en la cola ya se ve en la lista, como pendiente.
+      if ('comment' in result) {
+        const { comment } = result;
+        setComments((current) => [...(current ?? []), comment]);
+      }
       setText('');
     } else setError(result.message);
   }
@@ -87,11 +128,15 @@ export function useTaskComments(taskId: () => string) {
     startEdit,
     cancelEdit: () => setEditingId(null),
     saveEdit,
-    /** Edita solo quien lo escribió. */
-    canEdit: (comment: TaskComment) => me()?.id === comment.authorId,
-    /** Borra quien lo escribió o un admin. */
+    /** ¿Espera en la cola, sin enviarse todavía? */
+    isPending,
+    /** Edita solo quien lo escribió, y ya enviado. */
+    canEdit: (comment: TaskComment) =>
+      me()?.id === comment.authorId && !isPending(comment),
+    /** Borra quien lo escribió o un admin, y ya enviado. */
     canRemove: (comment: TaskComment) => {
       const current = me();
+      if (isPending(comment)) return false;
       return current?.isAdmin === true || current?.id === comment.authorId;
     },
   };

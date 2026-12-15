@@ -183,3 +183,26 @@ export function describeDownloadError(error: unknown): string {
   }
   return 'No se pudo descargar.';
 }
+
+/** Por qué el servidor no aceptó una operación que esperaba en la cola de envío. */
+export function describeSyncRejection(
+  error: unknown,
+  kind: 'task.patch' | 'task.comment' | 'block.comment' | 'block.approval',
+): string {
+  if (!(error instanceof ApiRequestError)) {
+    return 'El servidor no aceptó el cambio.';
+  }
+  const target = kind.startsWith('task') ? 'esa tarea' : 'ese documento';
+  switch (error.code) {
+    case 'conflict':
+      return 'Otra persona cambió la tarea mientras no tenías conexión.';
+    case 'forbidden':
+      return `Ya no tienes permiso para cambiar ${target}.`;
+    case 'not_found':
+      return `Ya no existe ${target} (se borró o ya no la ves).`;
+    case 'invalid_request':
+      return error.details[0] ?? 'El servidor no aceptó el cambio.';
+    default:
+      return 'El servidor no aceptó el cambio.';
+  }
+}

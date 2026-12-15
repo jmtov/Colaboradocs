@@ -204,7 +204,7 @@ describe('manual UTCP: un agente que lo sigue', () => {
       expect.arrayContaining(['labelIds', 'status']),
     );
     expect(fields('update_task', 'changes')).toEqual(
-      expect.arrayContaining(['labelIds', 'status']),
+      expect.arrayContaining(['labelIds', 'status', 'expectedVersion']),
     );
     const listTasks = find(m, 'list_tasks').inputs.properties ?? {};
     expect(listTasks.scope?.enum).toEqual(['mine', 'team', 'all']);

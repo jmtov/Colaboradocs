@@ -5,6 +5,7 @@ import {
   canOnLabel,
   canSeeTask,
   type Reviewer,
+  readExpectedVersion,
   type TaskViewer,
   validateNewTask,
   validateNewTasks,
@@ -16,6 +17,7 @@ import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import { idempotent } from '@/shared/idempotency.middleware';
 import { findLabel, missingLabelIds } from '@/shared/label.queries';
 import {
   labelPermissionsFor,
@@ -25,6 +27,7 @@ import {
   deleteTask,
   deleteTaskComment,
   documentExists,
+  findLastTaskChange,
   findTask,
   findTaskComment,
   findTasks,
@@ -169,12 +172,16 @@ export const tasksRoute = new Hono<AppEnv>()
 
   // Quién cambia qué lo decide `canManageTask` (review-core): el estado, quien la tiene; título,
   // fecha, documento y etiqueta, quien la creó; pasarla a otra persona, solo admins. Un admin, todo.
-  .patch('/tasks/:id', async (c) => {
+  .patch('/tasks/:id', idempotent, async (c) => {
     const reviewer = c.get('reviewer');
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task) return errorResponse(c, 'not_found');
-    const checked = validateTaskPatch(await readJsonObject(c));
+    const body = await readJsonObject(c);
+    const checked = validateTaskPatch(body);
     if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const expected = readExpectedVersion(body);
+    if (!expected.ok)
+      return errorResponse(c, 'invalid_request', expected.errors);
     const patch = checked.value;
     if (!canManageTask(await viewerOf(c.env.DB, reviewer), task, patch)) {
       return errorResponse(c, 'forbidden');
@@ -208,14 +215,32 @@ export const tasksRoute = new Hono<AppEnv>()
         'Alguna etiqueta no existe.',
       ]);
     }
-    await updateTask(
-      c.env.DB,
-      task.id,
-      patch,
-      new Date().toISOString(),
-      reviewer.id,
-      task,
-    );
+    // Con `expectedVersion`, si otra persona cambió la tarea mientras tanto: 409 con cómo está ahora.
+    // Va después de los permisos: quien no puede cambiarla no se entera de su estado.
+    const applied =
+      expected.value === undefined || task.version === expected.value
+        ? await updateTask(
+            c.env.DB,
+            task.id,
+            patch,
+            new Date().toISOString(),
+            reviewer.id,
+            task,
+            expected.value,
+          )
+        : false;
+    if (!applied) {
+      return errorResponse(
+        c,
+        'conflict',
+        undefined,
+        // La tarea como está ahora, y quién la tocó por última vez: la persona decide con eso.
+        {
+          ...(await findTask(c.env.DB, task.id)),
+          lastChange: await findLastTaskChange(c.env.DB, task.id),
+        },
+      );
+    }
     return c.json(await findTask(c.env.DB, task.id));
   })
 
@@ -229,7 +254,7 @@ export const tasksRoute = new Hono<AppEnv>()
     return c.json(await listTaskComments(c.env.DB, task.id));
   })
 
-  .post('/tasks/:id/comments', async (c) => {
+  .post('/tasks/:id/comments', idempotent, async (c) => {
     const reviewer = c.get('reviewer');
     const task = await findTask(c.env.DB, c.req.param('id'));
     if (!task || !canSeeTask(reviewer, task)) {

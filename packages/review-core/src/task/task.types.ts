@@ -34,6 +34,8 @@ export type Task = {
   createdById: string;
   createdByName: string;
   createdAt: string;
+  /** Sube en cada cambio. Un cliente que trabajó sin red la manda de vuelta (`expectedVersion`) para que el servidor detecte si otra persona la tocó. */
+  version: number;
 };
 
 export type NewTask = {
