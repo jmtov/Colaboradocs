@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useHomeRoute } from './App.hooks';
@@ -49,9 +51,11 @@ function mountHome(): void {
   document.body.appendChild(host);
   render(
     () => (
-      <ReviewProvider>
-        <Probe />
-      </ReviewProvider>
+      <LayersProvider>
+        <ReviewProvider>
+          <Probe />
+        </ReviewProvider>
+      </LayersProvider>
     ),
     host,
   );

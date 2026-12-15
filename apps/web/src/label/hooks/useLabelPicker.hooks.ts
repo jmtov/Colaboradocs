@@ -1,17 +1,14 @@
 import type { CatalogLabel } from '@colaboradocs/review-core';
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import type { SelectItem, SelectManage } from '@enrique/ui';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
-import type {
-  ManageItems,
-  SelectItem,
-} from '@/shared/ui/SelectSheet/SelectSheet.types';
 import { labelGroups, labelItems } from '../label.utils';
 import { useLabelActions } from './useLabelActions.hooks';
 
 /** Lo que la hoja de selección ofrece a quien administra etiquetas. */
 type SheetActions = {
   create?: { label: string; run: () => Promise<SelectItem | undefined> };
-  manage?: ManageItems;
+  manage?: SelectManage;
 };
 
 const asItem = (label: CatalogLabel) => labelItems([label])[0] as SelectItem;
@@ -35,7 +32,7 @@ export function useLabelPicker() {
         return label ? asItem(label) : undefined;
       },
     };
-    const manage: ManageItems = {
+    const manage: SelectManage = {
       edit: async (id) => {
         const label = await actions.editLabel(id);
         return label ? asItem(label) : undefined;
@@ -69,7 +66,7 @@ export function useLabelPicker() {
       if (review.labels.labels().length === 0) await review.labels.load();
       const known = new Set(review.labels.labels().map((label) => label.id));
       return overlay.sheet(SelectSheet, {
-        kicker: options.kicker,
+        subtitle: options.kicker,
         title: options.subject
           ? `Etiquetas de «${options.subject}»`
           : 'Etiquetas',

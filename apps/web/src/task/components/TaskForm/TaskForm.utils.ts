@@ -1,7 +1,7 @@
 import type { DocumentListItem } from '@colaboradocs/review-core';
 import { isIsoDate, kindLabel } from '@colaboradocs/review-core';
+import type { SelectItem } from '@enrique/ui';
 import type { FieldErrors } from '@/shared/form/form.types';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
 
 export function documentItems(documents: DocumentListItem[]): SelectItem[] {
   // El tipo («Acta», «Guía»…) va como etiqueta a la derecha: ayuda a distinguir títulos parecidos.

@@ -1,4 +1,5 @@
-import { Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
@@ -76,8 +77,7 @@ export default function DeckPage(props: Props) {
                 <Button
                   icon={ChevronUpIcon}
                   size="sm"
-                  aria-label="Ocultar la barra"
-                  title="Ocultar la barra"
+                  label="Ocultar la barra"
                   onClick={bar.hide}
                 />
               </PageBar>
@@ -96,8 +96,7 @@ export default function DeckPage(props: Props) {
                 <Button
                   icon={ChevronDownIcon}
                   size="sm"
-                  aria-label="Mostrar la barra"
-                  title="Mostrar la barra"
+                  label="Mostrar la barra"
                   onClick={bar.show}
                 />
               </div>

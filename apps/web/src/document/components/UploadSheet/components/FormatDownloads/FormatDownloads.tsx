@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import { useFormatDownloads } from './FormatDownloads.hooks';
 import styles from './FormatDownloads.module.css';

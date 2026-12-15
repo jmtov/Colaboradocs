@@ -2,11 +2,10 @@ import {
   MAX_BLOCKED_REASON_LENGTH,
   type Task,
 } from '@colaboradocs/review-core';
-import { Button, type SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Button, FieldInput, FieldRow, Group } from '@enrique/ui';
 import UnlockIcon from 'lucide-solid/icons/lock-open';
 import { createSignal, Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import styles from './TaskBlockedSheet.module.css';
@@ -39,10 +38,9 @@ export default function TaskBlockedSheet(props: Props) {
       }
       onClose={props.onClose}
     >
-      <FieldGroup hint="Se ve en la lista para que el equipo sepa qué falta.">
+      <Group hint="Se ve en la lista para que el equipo sepa qué falta.">
         <FieldRow label="Qué la frena" error={error()}>
-          <input
-            class={fieldStyles.input}
+          <FieldInput
             value={reason()}
             maxLength={MAX_BLOCKED_REASON_LENGTH}
             placeholder="Falta el audio del podcast"
@@ -53,7 +51,7 @@ export default function TaskBlockedSheet(props: Props) {
             }}
           />
         </FieldRow>
-      </FieldGroup>
+      </Group>
       <Show when={props.task.blockedReason}>
         <div class={styles.release}>
           <Button

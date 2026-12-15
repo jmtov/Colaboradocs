@@ -4,11 +4,8 @@ import type {
   LabelGroup,
   LabelPermission,
 } from '@colaboradocs/review-core';
+import type { SelectGroup, SelectItem } from '@enrique/ui';
 import type { FieldErrors } from '@/shared/form/form.types';
-import type {
-  SelectGroup,
-  SelectItem,
-} from '@/shared/ui/SelectSheet/SelectSheet.types';
 
 /** Las etiquetas como elementos de la hoja de selección: el grupo de cada una es su sección. */
 export function labelItems(labels: CatalogLabel[]): SelectItem[] {

@@ -3,7 +3,7 @@ import type {
   Task,
   TaskPerson,
 } from '@colaboradocs/review-core';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
+import type { SelectItem } from '@enrique/ui';
 import type { AvatarOf } from './person.hooks';
 
 /** Las personas a quien asignar, con su municipio como etiqueta; «Yo» es quien mira. Quien ya la tiene sale aunque no esté en la lista. */

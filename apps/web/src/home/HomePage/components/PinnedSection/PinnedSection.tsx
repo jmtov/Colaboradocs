@@ -1,8 +1,8 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
+import { Collapsible } from '@enrique/ui';
 import PinIcon from 'lucide-solid/icons/pin';
 import { For, Match, Show, Switch } from 'solid-js';
-import CollapsibleSection from '@/shared/ui/CollapsibleSection/CollapsibleSection';
 import CardGrid from '../CardGrid/CardGrid';
 import DeckCard from '../DeckCard/DeckCard';
 import DocumentCard from '../DocumentCard/DocumentCard';
@@ -28,8 +28,7 @@ export default function PinnedSection(props: Props) {
   return (
     <Show when={section.items().length > 0}>
       <div class={styles.inner}>
-        <CollapsibleSection
-          id="home-pinned"
+        <Collapsible
           title="Fijados"
           note={`(${section.items().length})`}
           noteAlways
@@ -65,7 +64,7 @@ export default function PinnedSection(props: Props) {
               )}
             </For>
           </CardGrid>
-        </CollapsibleSection>
+        </Collapsible>
       </div>
     </Show>
   );

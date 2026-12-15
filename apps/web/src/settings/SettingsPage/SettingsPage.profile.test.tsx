@@ -100,11 +100,14 @@ const buttons = (text: string, root: ParentNode = document) =>
 
 beforeEach(() => {
   let count = 0;
-  vi.stubGlobal('URL', {
-    ...URL,
-    createObjectURL: () => `blob:avatar-${++count}`,
-    revokeObjectURL: () => {},
-  });
+  // una subclase y no un objeto suelto: la imagen necesita `new URL()` para no dar error
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = () => `blob:avatar-${++count}`;
+      static revokeObjectURL = () => {};
+    },
+  );
   resize.mockReset();
   localStorage.setItem('review:howto-dismissed', '1');
   window.history.replaceState(null, '', '/configuracion');

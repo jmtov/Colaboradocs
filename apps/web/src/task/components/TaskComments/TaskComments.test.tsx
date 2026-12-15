@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import type { TaskComment } from '@colaboradocs/review-core';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -52,7 +53,16 @@ afterEach(() => {
 async function mount(taskId = 't1') {
   const host = document.createElement('div');
   document.body.append(host);
-  disposers.push(render(() => <TaskComments taskId={taskId} />, host));
+  disposers.push(
+    render(
+      () => (
+        <LayersProvider>
+          <TaskComments taskId={taskId} />
+        </LayersProvider>
+      ),
+      host,
+    ),
+  );
   await wait();
   return host;
 }

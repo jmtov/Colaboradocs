@@ -1,4 +1,5 @@
-import { BottomSheet, type SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import { Show } from 'solid-js';
 import { useCallSheet } from './CallSheet.hooks';
 import styles from './CallSheet.module.css';
@@ -12,11 +13,13 @@ export default function CallSheet(props: Props) {
   const sheet = useCallSheet({ documentId: () => props.documentId });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Documento"
+      subtitle="Documento"
       title="Llamada"
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <Show
         when={!sheet.room.error}
@@ -36,6 +39,6 @@ export default function CallSheet(props: Props) {
           )}
         </Show>
       </Show>
-    </BottomSheet>
+    </Sheet>
   );
 }

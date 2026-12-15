@@ -175,3 +175,8 @@
   padding-left: 1.125rem;
   margin: 0;
 }
+
+/* El título queda alineado con las etiquetas de la caja que encabeza. */
+.inset {
+  padding-inline: var(--field-inset);
+}

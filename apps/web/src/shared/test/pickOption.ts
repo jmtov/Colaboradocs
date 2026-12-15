@@ -3,10 +3,19 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** El texto de un elemento sin lo decorativo (`aria-hidden`: las iniciales de una imagen de persona). */
 export function visibleText(element: Element): string {
   const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+  for (const hidden of copy.querySelectorAll(
+    '[aria-hidden="true"], [role="img"]',
+  ))
     hidden.remove();
   return copy.textContent?.trim() ?? '';
 }
+
+/** El rótulo de una fila que abre una hoja: la de la app lo lleva en su `<label>`; la de la lib, dentro. */
+const rowName = (button: Element): string =>
+  (
+    button.closest('label') ??
+    button.querySelector('[data-part="field-row-label"]')
+  )?.textContent?.trim() ?? '';
 
 /** La hoja abierta más arriba. */
 const topSheet = () => [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -25,15 +34,13 @@ export async function pickOption(
     ...(root?.querySelectorAll<HTMLButtonElement>(
       'button[aria-haspopup="dialog"]',
     ) ?? []),
-  ].find((button) =>
-    button.closest('label')?.textContent?.trim().startsWith(row),
-  );
+  ].find((button) => rowName(button).startsWith(row));
   if (!rowButton) throw new Error(`no hay una fila «${row}»`);
   rowButton.click();
   await wait(80);
   const choice = [
     ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
-      'ul button, [data-select-list] button',
+      'ul button, [data-part="select-list"] button',
     ) ?? []),
   ].find((button) => visibleText(button).startsWith(option));
   if (!choice) throw new Error(`no hay una opción «${option}» en «${row}»`);
@@ -47,7 +54,5 @@ export function hasRow(row: string): boolean {
     ...(topSheet()?.querySelectorAll<HTMLButtonElement>(
       'button[aria-haspopup="dialog"]',
     ) ?? []),
-  ].some((button) =>
-    button.closest('label')?.textContent?.trim().startsWith(row),
-  );
+  ].some((button) => rowName(button).startsWith(row));
 }

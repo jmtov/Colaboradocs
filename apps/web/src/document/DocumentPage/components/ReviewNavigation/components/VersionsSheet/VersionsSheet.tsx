@@ -1,4 +1,5 @@
-import { BottomSheet, type SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import { For, Show } from 'solid-js';
 import PersonPill from '@/shared/ui/PersonPill/PersonPill';
 import { useVersionsSheet } from './VersionsSheet.hooks';
@@ -16,11 +17,13 @@ export default function VersionsSheet(props: Props) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Documento"
+      subtitle="Documento"
       title="Versiones"
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <Show
         when={!sheet.versions.error}
@@ -70,6 +73,6 @@ export default function VersionsSheet(props: Props) {
           )}
         </Show>
       </Show>
-    </BottomSheet>
+    </Sheet>
   );
 }

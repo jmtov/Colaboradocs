@@ -1,14 +1,9 @@
 import type { PersonRef, Task } from '@colaboradocs/review-core';
-import {
-  BottomSheet,
-  type SheetLayerProps,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
+import { Avatar, SectionTitle, Sheet } from '@enrique/ui';
 import { createResource, For, Show } from 'solid-js';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import { labelPath, navigate } from '@/shared/router/router';
-import Avatar from '@/shared/ui/Avatar/Avatar';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import styles from './PersonSheet.module.css';
 
 /** Lo que la hoja muestra de una persona (lo que ya se sabe; el resto lo pide la hoja). */
@@ -58,12 +53,14 @@ export default function PersonSheet(props: Props) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Persona"
       title={name()}
+      subtitle="Persona"
       titleHidden
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         <div class={styles.card}>
@@ -80,7 +77,7 @@ export default function PersonSheet(props: Props) {
             </span>
           </div>
         </div>
-        <Show when={profile()?.labels.length}>
+        <Show when={profile()?.labels?.length}>
           <section class={styles.labels}>
             <SectionTitle as="h3">Etiquetas</SectionTitle>
             <ul class={styles.list}>
@@ -108,6 +105,6 @@ export default function PersonSheet(props: Props) {
           </section>
         </Show>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

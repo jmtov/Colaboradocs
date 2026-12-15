@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
@@ -26,7 +26,7 @@ export default function FormActions(props: Props) {
           </Button>
         )}
       </Show>
-      <Button icon={CheckIcon} variant="primary" onClick={props.onSubmit}>
+      <Button icon={CheckIcon} variant="solid" onClick={props.onSubmit}>
         {props.submitLabel}
       </Button>
     </div>

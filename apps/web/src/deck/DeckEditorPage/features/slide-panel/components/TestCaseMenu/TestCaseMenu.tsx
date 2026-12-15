@@ -1,13 +1,14 @@
 import { TEST_CASES } from '@colaboradocs/deck-core';
-import { ActionMenu, type ActionMenuGroup } from '@colaboradocs/review-ui';
+import type { MenuGroup } from '@enrique/ui';
+import { Menu } from '@enrique/ui';
 import TypeIcon from 'lucide-solid/icons/a-large-small';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 
 /** «Probar con otros textos»: un menú con los casos; solo cambia la vista previa, no el deck. */
 export default function TestCaseMenu() {
-  const groups = (): ActionMenuGroup[] => [
+  const groups = (): MenuGroup[] => [
     {
-      title: 'Probar con otros textos',
+      label: 'Probar con otros textos',
       items: [
         {
           label: 'Tal como está',
@@ -25,10 +26,9 @@ export default function TestCaseMenu() {
     },
   ];
   return (
-    <ActionMenu
-      size="sm"
-      label="Probar con otros textos (solo en la vista previa)"
-      triggerIcon={TypeIcon}
+    <Menu
+      label={'Probar con otros textos (solo en la vista previa)'}
+      trigger={{ icon: TypeIcon, size: 'sm' }}
       groups={groups()}
     />
   );

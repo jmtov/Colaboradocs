@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+
 import {
   type OverlayApi,
   ReviewProvider,
   useOverlay,
 } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blankDeck } from '../DeckForm/DeckForm.utils';
@@ -52,9 +54,11 @@ describe('DeckFormSheet', () => {
     disposers.push(
       render(
         () => (
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
+          <LayersProvider>
+            <ReviewProvider>
+              <Probe />
+            </ReviewProvider>
+          </LayersProvider>
         ),
         host,
       ),
@@ -70,9 +74,9 @@ describe('DeckFormSheet', () => {
       'Crear presentación',
       'Subir presentación',
     ]);
-    const labels = [...document.querySelectorAll('label > span')].map(
-      (item) => item.textContent,
-    );
+    const labels = [
+      ...document.querySelectorAll('[data-part="field-row-label"]'),
+    ].map((item) => item.textContent);
     expect(labels).toEqual(['Título', 'Id (va en la URL: /p/…)', 'Tema']);
     // El archivo se elige en la zona de arrastre, no en una fila del formulario.
     expect(document.body.textContent).toContain('Arrastra tu archivo aquí');
@@ -85,9 +89,11 @@ describe('DeckFormSheet', () => {
     disposers.push(
       render(
         () => (
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
+          <LayersProvider>
+            <ReviewProvider>
+              <Probe />
+            </ReviewProvider>
+          </LayersProvider>
         ),
         host,
       ),
@@ -129,9 +135,11 @@ describe('DeckFormSheet: validación', () => {
     disposers.push(
       render(
         () => (
-          <ReviewProvider>
-            <Probe />
-          </ReviewProvider>
+          <LayersProvider>
+            <ReviewProvider>
+              <Probe />
+            </ReviewProvider>
+          </LayersProvider>
         ),
         host,
       ),

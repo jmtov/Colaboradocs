@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+
 import {
   OverlayProvider,
   ReviewProvider,
   useReview,
 } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLabelActions } from './useLabelActions.hooks';
@@ -54,11 +56,13 @@ async function mount(reviewer = ADMIN) {
   disposers.push(
     render(
       () => (
-        <ReviewProvider>
-          <OverlayProvider>
-            <Probe />
-          </OverlayProvider>
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <OverlayProvider>
+              <Probe />
+            </OverlayProvider>
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),

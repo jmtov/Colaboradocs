@@ -1,4 +1,4 @@
-import Skeleton from '@/shared/ui/Skeleton/Skeleton';
+import { Skeleton } from '@enrique/ui';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import styles from './EditorSkeleton.module.css';
 

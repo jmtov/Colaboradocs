@@ -28,13 +28,3 @@
   font-size: var(--font-size-sm);
   color: var(--muted);
 }
-
-.group {
-  padding: var(--space-1) 0 var(--space-2);
-  border-bottom: var(--border-w) solid var(--line);
-}
-
-.group:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}

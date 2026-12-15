@@ -1,4 +1,4 @@
-import { BottomSheet } from '@colaboradocs/review-ui';
+import { Sheet } from '@enrique/ui';
 import { For } from 'solid-js';
 import styles from './OptionSheet.module.css';
 import type { OptionSheetProps } from './OptionSheet.types';
@@ -6,12 +6,13 @@ import type { OptionSheetProps } from './OptionSheet.types';
 /** Una lista de opciones con ícono, nombre y explicación; tocar una la elige y cierra. */
 export default function OptionSheet(props: OptionSheetProps) {
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={props.kicker}
+      subtitle={props.kicker}
       title={props.title}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <ul class={styles.list}>
         <For each={props.options}>
@@ -35,6 +36,6 @@ export default function OptionSheet(props: OptionSheetProps) {
           )}
         </For>
       </ul>
-    </BottomSheet>
+    </Sheet>
   );
 }

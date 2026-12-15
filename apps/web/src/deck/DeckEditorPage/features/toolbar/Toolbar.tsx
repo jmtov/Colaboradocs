@@ -1,6 +1,8 @@
-import { ActionMenu, Button, useOverlay } from '@colaboradocs/review-ui';
+import { useOverlay } from '@colaboradocs/review-ui';
+import { Button, Menu } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import GridIcon from 'lucide-solid/icons/grid-3x3';
 import RedoIcon from 'lucide-solid/icons/redo-2';
 import SlidersIcon from 'lucide-solid/icons/sliders-horizontal';
@@ -72,10 +74,9 @@ export default function Toolbar(props: Props) {
       >
         Rehacer
       </Button>
-      <ActionMenu
-        size="sm"
-        label="Opciones"
-        triggerLabel="Opciones"
+      <Menu
+        label={'Opciones'}
+        trigger={{ icon: EllipsisVerticalIcon, label: 'Opciones', size: 'sm' }}
         groups={[
           {
             items: [
@@ -88,7 +89,7 @@ export default function Toolbar(props: Props) {
             ],
           },
           {
-            title: 'Vista',
+            label: 'Vista',
             items: [
               {
                 label: 'Ver celdas',
@@ -101,7 +102,7 @@ export default function Toolbar(props: Props) {
             ],
           },
           {
-            title: 'Archivo',
+            label: 'Archivo',
             items: [
               {
                 label: 'Importar JSON…',
@@ -121,7 +122,7 @@ export default function Toolbar(props: Props) {
                 label: 'Descartar cambios',
                 description: 'Vuelve a lo último publicado',
                 icon: TrashIcon,
-                danger: true,
+                tone: 'danger' as const,
                 onSelect: props.actions.discard,
               },
             ],
@@ -131,7 +132,7 @@ export default function Toolbar(props: Props) {
       <Button
         icon={UploadIcon}
         size="sm"
-        variant="primary"
+        variant="solid"
         disabled={props.actions.publishing()}
         onClick={props.actions.publish}
       >

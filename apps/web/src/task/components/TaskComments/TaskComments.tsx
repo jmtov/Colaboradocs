@@ -2,21 +2,16 @@ import {
   MAX_TASK_COMMENT_LENGTH,
   type TaskComment,
 } from '@colaboradocs/review-core';
-import {
-  ActionMenu,
-  Button,
-  useOverlay,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { Avatar, Button, Menu, SectionTitle } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import SendIcon from 'lucide-solid/icons/send';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import TextButton from '@/shared/ui/TextButton/TextButton';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useTaskComments } from './TaskComments.hooks';
@@ -64,6 +59,7 @@ export default function TaskComments(props: Props) {
       <Show when={list.failed()}>
         <LoadFailure compact subject="los comentarios" onRetry={list.retry} />
       </Show>
+
       <Show when={(list.comments() ?? []).length > 0}>
         <ul class={styles.list}>
           <For each={list.comments()}>
@@ -92,9 +88,9 @@ export default function TaskComments(props: Props) {
                     </span>
                   </span>
                   <Show when={list.canEdit(comment) || list.canRemove(comment)}>
-                    <ActionMenu
-                      label="Opciones del comentario"
-                      size="xs"
+                    <Menu
+                      label={'Opciones del comentario'}
+                      trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
                       items={[
                         ...(list.canEdit(comment)
                           ? [
@@ -110,7 +106,7 @@ export default function TaskComments(props: Props) {
                               {
                                 label: 'Eliminar',
                                 icon: TrashIcon,
-                                danger: true,
+                                tone: 'danger' as const,
                                 onSelect: () => void list.remove(comment),
                               },
                             ]
@@ -139,7 +135,7 @@ export default function TaskComments(props: Props) {
                       </Button>
                       <Button
                         icon={CheckIcon}
-                        variant="primary"
+                        variant="solid"
                         onClick={() => void list.saveEdit()}
                       >
                         Guardar
@@ -167,7 +163,7 @@ export default function TaskComments(props: Props) {
         <div class={styles.actions}>
           <Button
             icon={SendIcon}
-            variant="primary"
+            variant="solid"
             onClick={() => void list.send()}
           >
             Comentar

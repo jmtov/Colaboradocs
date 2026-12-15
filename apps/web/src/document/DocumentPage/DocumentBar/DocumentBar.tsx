@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { useHideOfflineNotice } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks';
 import { navigate } from '@/shared/router/router';
@@ -21,8 +21,7 @@ export default function DocumentBar() {
             icon={ArrowLeftIcon}
             size="sm"
             href="/"
-            aria-label="Volver a los documentos"
-            title="Volver a los documentos"
+            label="Volver a los documentos"
             onClick={() => navigate('/')}
           />
           <div class={styles.account}>

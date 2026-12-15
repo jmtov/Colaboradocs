@@ -3,7 +3,7 @@
 // prueba NO termina (las respuestas simuladas son inmediatas y acaparan el hilo).
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem, menuTriggers, openMenu } from '@/shared/test/openMenus';
 import App from './App';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };
@@ -47,13 +47,7 @@ Object.assign(HTMLElement.prototype, {
 
 /** Pulsa «Configuración» en el menú de la sesión. */
 function openSettingsFromMenu(host: HTMLElement) {
-  host
-    .querySelector<HTMLButtonElement>('button[aria-label="Menú de la sesión"]')
-    ?.click();
-  openMenus(host);
-  [...host.querySelectorAll('button')]
-    .find((item) => item.textContent?.includes('Configuración'))
-    ?.click();
+  menuItem('Configuración', host)?.click();
 }
 
 /** Cuenta a qué URLs se llamó. */
@@ -179,8 +173,9 @@ describe('Configuración', () => {
     fakeApi();
     const host = mountApp();
     await wait(120);
-    openMenus(host);
-    const menu = host.querySelector('[popover]')?.textContent ?? '';
+    const [trigger] = menuTriggers(host);
+    if (!trigger) throw new Error('falta el menú de la sesión');
+    const menu = openMenu(trigger).textContent;
     expect(menu).not.toContain('Documentos');
     expect(menu).not.toContain('Mis tareas');
     expect(menu).not.toContain('Sesión');

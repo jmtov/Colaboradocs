@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import PlusIcon from 'lucide-solid/icons/plus';
 import { STYLE_NAMES, STYLE_OPTIONS } from './CompactActions.constants';
@@ -27,7 +27,7 @@ export default function CompactActions(props: CompactActionsProps) {
       </Button>
       <Button
         icon={PlusIcon}
-        aria-label="Insertar"
+        label="Insertar"
         aria-haspopup="true"
         disabled={!props.editor}
         keepFocus

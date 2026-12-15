@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+
 import { OverlayProvider, ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OptionButton from './OptionButton';
@@ -28,16 +30,18 @@ function mount(value: string, onChange: (id: string) => void) {
   disposers.push(
     render(
       () => (
-        <ReviewProvider>
-          <OverlayProvider>
-            <OptionButton
-              title="Categoría"
-              items={ITEMS}
-              value={value}
-              onChange={onChange}
-            />
-          </OverlayProvider>
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider>
+            <OverlayProvider>
+              <OptionButton
+                title="Categoría"
+                items={ITEMS}
+                value={value}
+                onChange={onChange}
+              />
+            </OverlayProvider>
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),

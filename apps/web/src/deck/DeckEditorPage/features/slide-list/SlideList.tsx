@@ -1,8 +1,10 @@
 import { SLIDE_TEMPLATES } from '@colaboradocs/deck-core';
-import { ActionMenu, type ActionMenuGroup } from '@colaboradocs/review-ui';
+import type { MenuGroup } from '@enrique/ui';
+import { Menu } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
 import CopyIcon from 'lucide-solid/icons/copy';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import PlusIcon from 'lucide-solid/icons/plus';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Show } from 'solid-js';
@@ -22,7 +24,7 @@ const addItems = (after: number) => [
 ];
 
 /** Las acciones de una slide de la lista: moverla, duplicarla, agregar otra después y eliminarla. */
-function rowMenu(index: number): ActionMenuGroup[] {
+function rowMenu(index: number): MenuGroup[] {
   const last = deckStore.deck.slides.length - 1;
   return [
     {
@@ -46,13 +48,13 @@ function rowMenu(index: number): ActionMenuGroup[] {
         },
       ],
     },
-    { title: 'Agregar después', items: addItems(index) },
+    { label: 'Agregar después', items: addItems(index) },
     {
       items: [
         {
           label: 'Eliminar',
           icon: TrashIcon,
-          danger: true,
+          tone: 'danger' as const,
           disabled: last === 0,
           onSelect: () => {
             if (
@@ -101,9 +103,9 @@ export default function SlideList() {
                 </Show>
               </button>
               <span class={styles.more}>
-                <ActionMenu
-                  size="xs"
-                  label="Acciones de la slide"
+                <Menu
+                  label={'Acciones de la slide'}
+                  trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
                   groups={rowMenu(i())}
                 />
               </span>
@@ -112,14 +114,12 @@ export default function SlideList() {
         </For>
       </ol>
       <div class={styles.add}>
-        <ActionMenu
-          size="sm"
-          label="Agregar slide al final"
-          triggerIcon={PlusIcon}
-          triggerLabel="Agregar slide"
+        <Menu
+          label={'Agregar slide al final'}
+          trigger={{ icon: PlusIcon, label: 'Agregar slide', size: 'sm' }}
           groups={[
             {
-              title: 'Agregar al final',
+              label: 'Agregar al final',
               items: addItems(deckStore.deck.slides.length - 1),
             },
           ]}

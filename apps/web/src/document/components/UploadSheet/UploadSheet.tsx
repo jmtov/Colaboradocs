@@ -1,13 +1,14 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  Group,
+  SectionTitle,
+  Sheet,
+} from '@enrique/ui';
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
-import {
-  FieldGroup,
-  FieldRow,
-  FieldTitle,
-} from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import DocumentForm from '../DocumentForm/DocumentForm';
 import FormatDownloads from './components/FormatDownloads/FormatDownloads';
@@ -26,22 +27,23 @@ export default function UploadSheet(props: UploadSheetProps) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Documentos"
+      subtitle="Documentos"
       title={
         upload.replaceId()
           ? `Reemplazar «${upload.replaceId()}»`
           : 'Nuevo documento'
       }
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
         {/* Sin archivo y sin reemplazar nada, también se puede crear uno desde cero. */}
         <Show when={!upload.replaceId() && !upload.parsed()}>
           <DocumentForm onSaved={props.close} />
-          <FieldTitle>Subir documento</FieldTitle>
+          <SectionTitle as="h3">Subir documento</SectionTitle>
         </Show>
         <FilePicker
           accept=".docx,.md,.markdown,.json"
@@ -70,13 +72,12 @@ export default function UploadSheet(props: UploadSheetProps) {
         <Show when={upload.parsed()}>
           {(document) => (
             <>
-              <FieldGroup
+              <Group
                 title="Datos del documento"
                 hint="La descripción es la línea de la tarjeta en la home."
               >
                 <FieldRow label="Título">
-                  <input
-                    class={fieldStyles.input}
+                  <FieldInput
                     value={upload.title()}
                     maxLength={200}
                     onInput={(event) =>
@@ -85,8 +86,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                   />
                 </FieldRow>
                 <FieldRow label="Id (va en la URL: /d/…)">
-                  <input
-                    class={fieldStyles.input}
+                  <FieldInput
                     value={upload.id()}
                     maxLength={64}
                     disabled={upload.replaceId() !== undefined}
@@ -94,8 +94,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                   />
                 </FieldRow>
                 <FieldRow label="Descripción">
-                  <input
-                    class={fieldStyles.input}
+                  <FieldInput
                     value={upload.description()}
                     maxLength={500}
                     onInput={(event) =>
@@ -104,8 +103,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                   />
                 </FieldRow>
                 <FieldRow label="Versión">
-                  <input
-                    class={fieldStyles.input}
+                  <FieldInput
                     value={upload.version()}
                     maxLength={40}
                     onInput={(event) =>
@@ -113,7 +111,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                     }
                   />
                 </FieldRow>
-              </FieldGroup>
+              </Group>
 
               <Show when={upload.exists()}>
                 {(current) => (
@@ -162,7 +160,7 @@ export default function UploadSheet(props: UploadSheetProps) {
                 </Button>
                 <Button
                   icon={UploadIcon}
-                  variant="primary"
+                  variant="solid"
                   disabled={upload.publishDisabled()}
                   onClick={() => void upload.publish()}
                 >
@@ -173,6 +171,6 @@ export default function UploadSheet(props: UploadSheetProps) {
           )}
         </Show>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

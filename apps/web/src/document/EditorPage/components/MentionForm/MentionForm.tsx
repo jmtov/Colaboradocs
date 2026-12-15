@@ -1,12 +1,10 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button, FieldInput, FieldRow, Group } from '@enrique/ui';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { createSignal, Show } from 'solid-js';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { namedPersonItems } from '@/person/person.utils';
 import type { FieldErrors } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
@@ -54,7 +52,7 @@ export default function MentionForm(props: MentionFormProps) {
           queda como está.
         </Show>
       </p>
-      <FieldGroup>
+      <Group>
         <ItemSelectField
           label="Persona"
           kicker="Texto"
@@ -75,16 +73,15 @@ export default function MentionForm(props: MentionFormProps) {
           }}
           sheet={{ searchLabel: 'Buscar por nombre' }}
         />
-      </FieldGroup>
+      </Group>
       <Show when={person() && !editing()}>
-        <FieldGroup
+        <Group
           title="En el texto"
           hint="Puedes acortarlo («Norberto Giraldo»): seguirá abriendo la tarjeta de esta persona."
         >
           <FieldRow label="Se escribe" error={form.errors().text}>
-            <input
+            <FieldInput
               ref={form.ref('text')}
-              class={fieldStyles.input}
               value={text()}
               maxLength={MAX_PERSON_TEXT}
               aria-invalid={form.errors().text ? 'true' : undefined}
@@ -94,12 +91,12 @@ export default function MentionForm(props: MentionFormProps) {
               }}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
       </Show>
       <FormError message={form.formError()} />
       <div class={styles.row}>
         <Show when={editing()}>
-          <Button icon={TrashIcon} variant="danger" onClick={props.onRemove}>
+          <Button icon={TrashIcon} tone="danger" onClick={props.onRemove}>
             Quitar mención
           </Button>
         </Show>

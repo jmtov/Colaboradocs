@@ -1,4 +1,5 @@
-import { ActionMenu, Button } from '@colaboradocs/review-ui';
+import { Button, Menu, SectionTitle } from '@enrique/ui';
+import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import FolderPlusIcon from 'lucide-solid/icons/folder-plus';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
@@ -11,7 +12,6 @@ import { describePermissions } from '@/label/label.utils';
 import Link from '@/shared/router/Link';
 import { labelPath } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import StateCard from '@/shared/ui/StateCard/StateCard';
 import { useLabelsPanel } from './LabelsPanel.hooks';
 import styles from './LabelsPanel.module.css';
@@ -24,7 +24,7 @@ export default function LabelsPanel() {
     <>
       <Button
         icon={PlusIcon}
-        variant="primary"
+        variant="solid"
         onClick={() => panel.create(null)}
       >
         Nueva etiqueta
@@ -78,9 +78,9 @@ export default function LabelsPanel() {
                   </SectionTitle>
                   <Show when={section.group}>
                     {(group) => (
-                      <ActionMenu
+                      <Menu
                         label={`Acciones del grupo «${group().name}»`}
-                        size="sm"
+                        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                         items={[
                           {
                             label: 'Nueva etiqueta aquí',
@@ -95,7 +95,7 @@ export default function LabelsPanel() {
                           {
                             label: 'Eliminar el grupo',
                             icon: TrashIcon,
-                            danger: true,
+                            tone: 'danger' as const,
                             onSelect: () => panel.removeGroup(group()),
                           },
                         ]}
@@ -118,9 +118,9 @@ export default function LabelsPanel() {
                       <Link class={styles.name} href={labelPath(label.id)}>
                         {label.name}
                       </Link>
-                      <ActionMenu
+                      <Menu
                         label={`Acciones de la etiqueta «${label.name}»`}
-                        size="sm"
+                        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                         items={[
                           {
                             label: 'Editar',
@@ -130,7 +130,7 @@ export default function LabelsPanel() {
                           {
                             label: 'Eliminar',
                             icon: TrashIcon,
-                            danger: true,
+                            tone: 'danger' as const,
                             onSelect: () => panel.remove(label),
                           },
                         ]}
@@ -176,9 +176,9 @@ export default function LabelsPanel() {
                     {describePermissions(role.permissions)}
                   </span>
                 </span>
-                <ActionMenu
+                <Menu
                   label={`Acciones del rol «${role.name}»`}
-                  size="sm"
+                  trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
                   items={[
                     {
                       label: 'Editar',
@@ -188,7 +188,7 @@ export default function LabelsPanel() {
                     {
                       label: 'Eliminar',
                       icon: TrashIcon,
-                      danger: true,
+                      tone: 'danger' as const,
                       onSelect: () => panel.removeRole(role),
                     },
                   ]}

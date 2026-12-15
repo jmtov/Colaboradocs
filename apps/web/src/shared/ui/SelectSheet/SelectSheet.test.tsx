@@ -1,9 +1,13 @@
+import {
+  OverlayProvider as LayersProvider,
+  type SelectItem,
+  type SelectSheetProps,
+} from '@enrique/ui';
 // @vitest-environment happy-dom
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem } from '@/shared/test/openMenus';
 import SelectSheet from './SelectSheet';
-import type { SelectItem, SelectSheetProps } from './SelectSheet.types';
 
 Object.assign(HTMLElement.prototype, {
   togglePopover() {},
@@ -24,16 +28,18 @@ function mount(extra: Partial<SelectSheetProps> = {}) {
   disposers.push(
     render(
       () => (
-        <SelectSheet
-          open
-          title="Responsable"
-          items={items(3)}
-          selection="single"
-          selected={[]}
-          close={close}
-          onClose={() => {}}
-          {...extra}
-        />
+        <LayersProvider>
+          <SelectSheet
+            open
+            title="Responsable"
+            items={items(3)}
+            selection="single"
+            selected={[]}
+            close={close}
+            onClose={() => {}}
+            {...extra}
+          />
+        </LayersProvider>
       ),
       host,
     ),
@@ -42,7 +48,9 @@ function mount(extra: Partial<SelectSheetProps> = {}) {
 }
 
 const buttons = (host: HTMLElement) => [
-  ...host.querySelectorAll<HTMLButtonElement>('[data-select-list] button'),
+  ...host.querySelectorAll<HTMLButtonElement>(
+    '[data-part="select-list"] button',
+  ),
 ];
 const boxes = (host: HTMLElement) => [
   ...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
@@ -205,17 +213,13 @@ describe('SelectSheet: opciones por fila', () => {
     expect(host.querySelectorAll('[aria-label^="Opciones de"]')).toHaveLength(
       3,
     );
-    openMenus(host);
-    named(host, 'Editar')?.click();
+    menuItem('Editar', host)?.click();
     await wait();
     expect(edit).toHaveBeenCalledWith('p0');
     expect(host.textContent).toContain('Renombrada');
     expect(host.textContent).not.toContain('Persona 0');
-    openMenus(host);
     // La fila de «Persona 1» (la elegida) es la segunda.
-    [...host.querySelectorAll<HTMLButtonElement>('button')]
-      .filter((b) => b.textContent?.trim().startsWith('Eliminar'))[1]
-      ?.click();
+    menuItem('Eliminar', host, 1)?.click();
     await wait();
     expect(remove).toHaveBeenCalledWith('p1');
     expect(host.textContent).not.toContain('Persona 1');
@@ -226,8 +230,7 @@ describe('SelectSheet: opciones por fila', () => {
   it('si borrar no se confirma, la fila se queda', async () => {
     const { host } = mount({ manage: { remove: async () => false } });
     await wait();
-    openMenus(host);
-    named(host, 'Eliminar')?.click();
+    menuItem('Eliminar', host)?.click();
     await wait();
     expect(host.textContent).toContain('Persona 0');
   });

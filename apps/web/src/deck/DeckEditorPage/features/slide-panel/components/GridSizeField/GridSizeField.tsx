@@ -3,7 +3,7 @@ import {
   layoutContent,
   tidyGrid,
 } from '@colaboradocs/deck-core';
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import { createSignal, For } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';

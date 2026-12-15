@@ -110,8 +110,13 @@
 
 /* En el celular los botones quedan en ícono para que quepan junto al buscador. */
 @media (width <= 480px) {
-  .wide {
+  /* Se oculta también el envoltorio del texto que pone `Button`: vacío, seguiría sumando su hueco. */
+  :has(> .wide) {
     display: none;
+  }
+
+  [data-part="button"]:has(.wide) {
+    padding-inline: 0;
   }
 
   .filter {

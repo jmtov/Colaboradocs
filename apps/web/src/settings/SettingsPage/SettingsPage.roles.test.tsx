@@ -3,7 +3,13 @@
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { openMenus } from '@/shared/test/openMenus';
+import {
+  itemLabel,
+  menuItem,
+  menuItems,
+  menuTriggers,
+  openMenu,
+} from '@/shared/test/openMenus';
 import { visibleText } from '@/shared/test/pickOption';
 
 const admin = {
@@ -135,6 +141,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** La opción de ese nombre en el último menú que la tiene. */
+function lastMenuItem(label: string, host: HTMLElement) {
+  for (const trigger of menuTriggers(host).reverse()) {
+    const found = menuItems(openMenu(trigger)).find(
+      (item) => itemLabel(item) === label,
+    );
+    if (found) return found;
+  }
+}
+
+/** El «Eliminar» de la confirmación abierta (no el del menú que aún está saliendo). */
+const confirmButton = () =>
+  buttons('Eliminar')
+    .filter((item) => !item.closest('[data-part="menu"]'))
+    .at(-1);
+
 describe('Configuración: roles de etiqueta', () => {
   it('lista los roles con lo que pueden hacer', async () => {
     fakeApi([
@@ -180,9 +202,7 @@ describe('Configuración: roles de etiqueta', () => {
     ]);
     const host = mount();
     await wait(300);
-    openMenus(host);
-    const edit = buttons('Editar', host).at(-1);
-    edit?.click();
+    lastMenuItem('Editar', host)?.click();
     await wait(300);
     const input =
       document.body.querySelector<HTMLInputElement>('dialog[open] input');
@@ -206,11 +226,10 @@ describe('Configuración: roles de etiqueta', () => {
     const calls = fakeApi([{ id: 'r1', name: 'Apoyo', permissions: [] }]);
     const host = mount();
     await wait(300);
-    openMenus(host);
-    buttons('Eliminar', host).at(-1)?.click();
+    lastMenuItem('Eliminar', host)?.click();
     await wait(300);
     expect(calls).toEqual([]);
-    buttons('Eliminar').at(-1)?.click();
+    confirmButton()?.click();
     await wait(300);
     expect(calls).toEqual([
       { method: 'DELETE', url: '/api/admin/label-roles/r1', body: undefined },
@@ -225,10 +244,9 @@ describe('Configuración: roles de etiqueta', () => {
     );
     const host = mount();
     await wait(300);
-    openMenus(host);
-    expect(buttons('Descripción', host)).toHaveLength(0);
-    expect(buttons('Responsables', host)).toHaveLength(0);
-    buttons('Editar', host)[0]?.click();
+    expect(menuItem('Descripción', host)).toBeUndefined();
+    expect(menuItem('Responsables', host)).toBeUndefined();
+    menuItem('Editar', host)?.click();
     await wait(400);
     const sheet = document.querySelector('dialog[open]');
     const area = sheet?.querySelector<HTMLTextAreaElement>('textarea');
@@ -274,8 +292,7 @@ describe('Configuración: roles de etiqueta', () => {
     fakeApi([], true);
     const host = mount();
     await wait(300);
-    openMenus(host);
-    buttons('Editar', host)[0]?.click();
+    menuItem('Editar', host)?.click();
     await wait(400);
     const sheet = document.querySelector('dialog[open]');
     expect(sheet?.querySelector('textarea')).not.toBeNull();

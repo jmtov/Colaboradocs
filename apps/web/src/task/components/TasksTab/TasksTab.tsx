@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PlusIcon from 'lucide-solid/icons/plus';
 import SearchXIcon from 'lucide-solid/icons/search-x';
@@ -89,7 +89,7 @@ export default function TasksTab(props: Props) {
       >
         <Button
           icon={PlusIcon}
-          variant="primary"
+          variant="solid"
           aria-label="Nueva tarea"
           onClick={page.startNew}
         >

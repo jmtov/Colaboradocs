@@ -1,9 +1,7 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, For, Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import { isLaterVersion } from '../../version.utils';
 import styles from './PublishSheet.module.css';
 import type { PublishSheetProps } from './PublishSheet.types';
@@ -38,32 +36,32 @@ export default function PublishSheet(props: PublishSheetProps) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Borrador"
+      subtitle="Borrador"
       title="Publicar cambios"
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup title="Versión">
+        <Group title="Versión">
           <Show when={props.published}>
             {(published) => (
               <FieldRow label="Actual">
-                <input class={fieldStyles.input} value={published()} disabled />
+                <FieldInput value={published()} disabled />
               </FieldRow>
             )}
           </Show>
           <FieldRow label="Nueva" error={error()}>
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={version()}
               maxLength={40}
               aria-invalid={error() ? 'true' : undefined}
               onInput={(event) => setVersion(event.currentTarget.value)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
 
         <Show when={props.affected.length > 0}>
           <div class={styles.warn}>
@@ -95,11 +93,11 @@ export default function PublishSheet(props: PublishSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={UploadIcon} variant="primary" onClick={publish}>
+          <Button icon={UploadIcon} variant="solid" onClick={publish}>
             Publicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

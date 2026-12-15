@@ -1,4 +1,4 @@
-import Skeleton from '@/shared/ui/Skeleton/Skeleton';
+import { Skeleton } from '@enrique/ui';
 import styles from './DeckSkeleton.module.css';
 
 /** El visor de una presentación mientras llega: la barra y un lienzo 16:9 con un título y unas líneas. */

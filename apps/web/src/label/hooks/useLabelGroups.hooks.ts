@@ -1,5 +1,5 @@
 import { useReview } from '@colaboradocs/review-ui';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
+import type { SelectItem } from '@enrique/ui';
 import { groupItems } from '../label.utils';
 import { useLabelActions } from './useLabelActions.hooks';
 

@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildProse } from '@/document/prose/buildProse';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem, menuTriggers } from '@/shared/test/openMenus';
 import { pickOption, visibleText } from '@/shared/test/pickOption';
 import EditorPage from './EditorPage';
 
@@ -224,9 +225,11 @@ function mount() {
   disposers.push(
     render(
       () => (
-        <ReviewProvider documentId="doc">
-          <EditorPage id="doc" name="Espacio" />
-        </ReviewProvider>
+        <LayersProvider>
+          <ReviewProvider documentId="doc">
+            <EditorPage id="doc" name="Espacio" />
+          </ReviewProvider>
+        </LayersProvider>
       ),
       host,
     ),
@@ -257,23 +260,17 @@ function write(input: HTMLInputElement, value: string) {
 }
 
 /** El último botón con ese texto (o nombre, si es solo ícono) exacto: las hojas se montan después de la página. */
-const button = (
-  root: ParentNode,
-  text: string,
-  opened = false,
-): HTMLButtonElement => {
+const button = (root: ParentNode, text: string): HTMLButtonElement => {
   const found = [...root.querySelectorAll('button')]
     .filter(
       (item) =>
+        !item.closest('[data-part="menu"]') &&
         (item.getAttribute('aria-label') ?? item.textContent)?.trim() === text,
     )
     .at(-1);
-  if (found) return found;
   // Puede estar en un menú: su contenido se monta al abrirse.
-  if (!opened) {
-    openMenus(root);
-    return button(root, text, true);
-  }
+  const item = found ?? menuItem(text, root);
+  if (item) return item;
   throw new Error(`falta el botón «${text}»`);
 };
 
@@ -508,7 +505,7 @@ describe('EditorPage', () => {
     await wait(300);
     [
       ...document.body.querySelectorAll<HTMLButtonElement>(
-        '[data-select-list] button',
+        '[data-part="select-list"] button',
       ),
     ]
       .find((item) => visibleText(item).startsWith('Ana'))
@@ -629,22 +626,25 @@ describe('EditorPage', () => {
     const host = mount();
     await editorOf(host);
     /** La caja (con su ayuda) donde está la fila con esa etiqueta. */
+    const rowLabels = '[data-part="field-row-label"]';
     const group = (label: string) => {
-      const found = [...host.querySelectorAll('label > span:first-child')].find(
-        (item) => item.textContent === label,
-      )?.parentElement?.parentElement?.parentElement?.parentElement;
+      const found = [...host.querySelectorAll(rowLabels)]
+        .find((item) => item.textContent === label)
+        ?.closest('[data-part="group"]');
       if (!found) throw new Error(`falta la fila «${label}»`);
       return found;
     };
     const labels = (label: string) =>
-      [...group(label).querySelectorAll('label > span:first-child')].map(
+      [...group(label).querySelectorAll(rowLabels)].map(
         (item) => item.textContent,
       );
     expect(labels('Título')).toEqual(['Título', 'Descripción']);
     expect(labels('Tipo')).toEqual(['Tipo', 'Fecha']);
     // Sin rótulo propio: los nombra el título «Datos».
-    expect(group('Título').querySelector('h2')).toBeNull();
-    expect(group('Tipo').querySelector('h2')).toBeNull();
+    expect(
+      group('Título').querySelector('[data-part="group-title"]'),
+    ).toBeNull();
+    expect(group('Tipo').querySelector('[data-part="group-title"]')).toBeNull();
     // En singular: es el tipo de un solo documento.
     group('Tipo')
       .querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
@@ -652,7 +652,7 @@ describe('EditorPage', () => {
     await wait(80);
     const options = [
       ...document.querySelectorAll<HTMLButtonElement>(
-        'dialog[open] [data-select-list] button',
+        'dialog[open] [data-part="select-list"] button',
       ),
     ];
     expect(options.map((item) => item.textContent?.trim())).toEqual([
@@ -663,15 +663,17 @@ describe('EditorPage', () => {
     ]);
     options[0]?.click();
     await wait(50);
-    expect(group('Tipo').querySelector('p')?.textContent).toContain(
-      'las iniciativas se ordenan por título',
-    );
+    expect(
+      group('Tipo').querySelector('[data-part="group-hint"]')?.textContent,
+    ).toContain('las iniciativas se ordenan por título');
     for (const [label, hint] of [
       ['Acta', 'La fecha de la reunión ordena las actas'],
       ['Guía', 'ordena las guías'],
     ] as const) {
       await pickOption('Tipo', label, host);
-      expect(group('Tipo').querySelector('p')?.textContent).toContain(hint);
+      expect(
+        group('Tipo').querySelector('[data-part="group-hint"]')?.textContent,
+      ).toContain(hint);
     }
     expect(labels('Tipo')).toEqual(['Tipo', 'Fecha']);
   });
@@ -1606,7 +1608,11 @@ describe('EditorPage', () => {
     const title = host.querySelector('h1') as HTMLElement;
     for (const text of ['Guardar borrador', 'Publicar…', 'Descartar']) {
       const item = button(host, text);
-      expect(title.parentElement?.contains(item)).toBe(true);
+      // o el propio botón está junto al título, o lo está el del menú que lo trae
+      const near = item.closest('[data-part="menu"]')
+        ? menuTriggers(title.parentElement ?? title).length > 0
+        : title.parentElement?.contains(item);
+      expect(near).toBe(true);
       expect(item.querySelector('svg')).not.toBeNull();
     }
   });

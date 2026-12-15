@@ -164,7 +164,7 @@ describe('App', () => {
     await wait(120);
     expect(host.textContent).toContain('No pudimos traer el documento');
     expect(
-      host.querySelector('a[title="Volver a los documentos"]'),
+      host.querySelector('a[aria-label="Volver a los documentos"]'),
     ).not.toBeNull();
     expect(
       host.querySelector('button[aria-label="Menú de la sesión"]'),

@@ -1,5 +1,5 @@
 import { defaultValue, type Field } from '@colaboradocs/deck-core';
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import PlusIcon from 'lucide-solid/icons/plus';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';

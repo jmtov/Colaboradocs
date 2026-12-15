@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';

@@ -1,9 +1,9 @@
-import { BottomSheet, Button, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Button, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
 import { labelGroups, labelItems } from '@/label/label.utils';
-import { FieldGroup } from '@/shared/ui/FieldGroup/FieldGroup';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import styles from './LabelFiltersSheet.module.css';
 import type { LabelFiltersSheetProps } from './LabelFiltersSheet.types';
@@ -14,16 +14,16 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
   const [labelId, setLabelId] = createSignal(props.labelId);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={props.kicker}
+      subtitle={props.kicker}
       title="Filtros"
-      compact
-      tall
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup title="Filtrar">
+        <Group title="Filtrar">
           <ItemSelectField
             label="Etiqueta"
             kicker={props.kicker}
@@ -35,7 +35,7 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
             onChange={(ids) => setLabelId(ids[0] ?? null)}
             sheet={{ noneLabel: 'Todas', searchLabel: 'Buscar etiquetas' }}
           />
-        </FieldGroup>
+        </Group>
         <div class={styles.row}>
           <Button
             icon={CloseIcon}
@@ -45,13 +45,13 @@ export default function LabelFiltersSheet(props: LabelFiltersSheetProps) {
           </Button>
           <Button
             icon={CheckIcon}
-            variant="primary"
+            variant="solid"
             onClick={() => props.close({ labelId: labelId() })}
           >
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

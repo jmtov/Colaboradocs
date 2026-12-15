@@ -4,11 +4,10 @@ import {
   type LabelRole,
   MAX_LABEL_ROLE_LENGTH,
 } from '@colaboradocs/review-core';
+import { FieldInput, FieldRow, Group } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import type { SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
@@ -53,11 +52,10 @@ export default function LabelRoleForm(props: Props) {
 
   return (
     <>
-      <FieldGroup hint="Un rol dice qué puede hacer una persona dentro de las etiquetas donde lo tiene. Sin permisos, solo figura como responsable.">
+      <Group hint="Un rol dice qué puede hacer una persona dentro de las etiquetas donde lo tiene. Sin permisos, solo figura como responsable.">
         <FieldRow label="Nombre" error={form.errors().name}>
-          <input
+          <FieldInput
             ref={form.ref('name')}
-            class={fieldStyles.input}
             value={name()}
             maxLength={MAX_LABEL_ROLE_LENGTH}
             placeholder="Responsable, apoyo…"
@@ -80,7 +78,7 @@ export default function LabelRoleForm(props: Props) {
           value={permissions()}
           onChange={(ids) => setPermissions(ids.filter(isLabelPermission))}
         />
-      </FieldGroup>
+      </Group>
       <FormError message={form.formError()} />
       <FormActions
         submitLabel={props.role ? 'Guardar' : 'Crear rol'}

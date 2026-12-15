@@ -3,12 +3,11 @@ import {
   MAX_DOCUMENT_DESCRIPTION_LENGTH,
   MAX_DOCUMENT_TITLE_LENGTH,
 } from '@colaboradocs/review-core';
+import { FieldInput, FieldRow, Group, TextAreaRow } from '@enrique/ui';
 import { Show } from 'solid-js';
 import { kindItems } from '@/document/components/DocumentForm/DocumentForm.utils';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
+import PickRow from '@/shared/ui/PickRow/PickRow';
 import { DATE_HINTS } from './EditorDetails.constants';
 import styles from './EditorDetails.module.css';
 import type { EditorDetailsProps } from './EditorDetails.types';
@@ -25,10 +24,9 @@ export default function EditorDetails(props: EditorDetailsProps) {
 
   return (
     <div class={styles.details}>
-      <FieldGroup hint="La descripción aparece en la tarjeta del inicio. Cambiar el título no cambia la dirección.">
+      <Group hint="La descripción aparece en la tarjeta del inicio. Cambiar el título no cambia la dirección.">
         <FieldRow label="Título" error={props.errors.title}>
-          <input
-            class={fieldStyles.input}
+          <FieldInput
             value={props.details.title}
             maxLength={MAX_DOCUMENT_TITLE_LENGTH}
             required
@@ -36,7 +34,7 @@ export default function EditorDetails(props: EditorDetailsProps) {
             onInput={(event) => set('title', event.currentTarget.value)}
           />
         </FieldRow>
-        <TextAreaField
+        <TextAreaRow
           label="Descripción"
           value={props.details.description}
           maxLength={MAX_DOCUMENT_DESCRIPTION_LENGTH}
@@ -44,8 +42,8 @@ export default function EditorDetails(props: EditorDetailsProps) {
           placeholder="—"
           onInput={(value) => set('description', value)}
         />
-      </FieldGroup>
-      <FieldGroup hint={DATE_HINTS[props.details.type]}>
+      </Group>
+      <Group hint={DATE_HINTS[props.details.type]}>
         <ItemSelectField
           label="Tipo"
           kicker="Documento"
@@ -58,38 +56,29 @@ export default function EditorDetails(props: EditorDetailsProps) {
           }
         />
         <FieldRow label="Fecha">
-          <input
-            class={fieldStyles.input}
+          <FieldInput
             type="date"
             value={props.details.date}
             onInput={(event) => set('date', event.currentTarget.value)}
           />
         </FieldRow>
         <Show when={props.details.type === 'initiative'}>
-          <FieldRow label="Responsable">
-            <button
-              type="button"
-              data-flat
-              class={`${fieldStyles.input} ${styles.pick}`}
-              onClick={() => props.onPickPeople('owner')}
-            >
-              {props.details.owner || 'Elegir…'}
-            </button>
-          </FieldRow>
+          <PickRow
+            label="Responsable"
+            value={props.details.owner || 'Elegir…'}
+            empty={!props.details.owner}
+            onPick={() => props.onPickPeople('owner')}
+          />
         </Show>
         <Show when={props.details.type === 'minutes'}>
-          <FieldRow label="Participantes">
-            <button
-              type="button"
-              data-flat
-              class={`${fieldStyles.input} ${styles.pick}`}
-              onClick={() => props.onPickPeople('attendees')}
-            >
-              {props.details.attendees || 'Elegir…'}
-            </button>
-          </FieldRow>
+          <PickRow
+            label="Participantes"
+            value={props.details.attendees || 'Elegir…'}
+            empty={!props.details.attendees}
+            onPick={() => props.onPickPeople('attendees')}
+          />
         </Show>
-      </FieldGroup>
+      </Group>
     </div>
   );
 }

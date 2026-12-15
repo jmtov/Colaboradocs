@@ -1,13 +1,10 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Avatar, Button, FieldRow, Group, SectionTitle } from '@enrique/ui';
 import ImageIcon from 'lucide-solid/icons/image';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import TrashIcon from 'lucide-solid/icons/trash';
 import XIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useProfilePanel } from './ProfilePanel.hooks';
 import styles from './ProfilePanel.module.css';
@@ -21,7 +18,7 @@ export default function ProfilePanel() {
     <div class={styles.panel}>
       <Show when={profile.me()}>
         {(me) => (
-          <FieldGroup title="Cuenta">
+          <Group title="Cuenta">
             <div class={styles.photo}>
               <Avatar name={me().name} src={profile.avatar()} size="lg" />
               <div class={styles.photoActions}>
@@ -68,7 +65,7 @@ export default function ProfilePanel() {
                 </FieldRow>
               )}
             </Show>
-          </FieldGroup>
+          </Group>
         )}
       </Show>
 

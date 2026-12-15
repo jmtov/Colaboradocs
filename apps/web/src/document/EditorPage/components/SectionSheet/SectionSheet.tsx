@@ -1,12 +1,10 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
 import { sectionKicker } from '@/document/content/content.utils';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import styles from './SectionSheet.module.css';
 import type { SectionSheetProps } from './SectionSheet.types';
@@ -26,15 +24,16 @@ export default function SectionSheet(props: SectionSheetProps) {
   const [annex, setAnnex] = createSignal(!/^\d+$/.test(props.section.num));
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={sectionKicker(props.section)}
+      subtitle={sectionKicker(props.section)}
       title={props.section.title || 'Sin título'}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup
+        <Group
           title="Ajustes"
           hint="La descripción es la línea que sale en la tarjeta de la sección. El número sale de la posición."
         >
@@ -55,8 +54,7 @@ export default function SectionSheet(props: SectionSheetProps) {
             }
           />
           <FieldRow label="Descripción">
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={description()}
               maxLength={300}
               placeholder="—"
@@ -71,12 +69,12 @@ export default function SectionSheet(props: SectionSheetProps) {
               onChange={(event) => setAnnex(event.currentTarget.checked)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
 
         <div class={styles.row}>
           <Button
             icon={TrashIcon}
-            variant="danger"
+            tone="danger"
             disabled={!props.canRemove}
             onClick={() => props.close({ remove: true })}
           >
@@ -88,7 +86,7 @@ export default function SectionSheet(props: SectionSheetProps) {
           </Button>
           <Button
             icon={CheckIcon}
-            variant="primary"
+            variant="solid"
             onClick={() =>
               props.close({
                 attrs: {
@@ -103,6 +101,6 @@ export default function SectionSheet(props: SectionSheetProps) {
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

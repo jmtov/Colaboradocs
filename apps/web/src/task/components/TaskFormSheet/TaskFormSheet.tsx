@@ -18,7 +18,6 @@ export default function TaskFormSheet(props: Props) {
       open={props.open}
       kicker="Tareas"
       title={props.task ? 'Editar la tarea' : 'Nueva tarea'}
-      tall
       onClose={props.onClose}
     >
       <TaskForm

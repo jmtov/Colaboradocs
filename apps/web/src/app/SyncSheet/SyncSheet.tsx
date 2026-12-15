@@ -1,16 +1,15 @@
 import {
   BottomSheet,
-  Button,
   formatRelativeTime,
   type SheetLayerProps,
   type SyncEntry,
 } from '@colaboradocs/review-ui';
+import { Button, SectionTitle } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CopyIcon from 'lucide-solid/icons/copy';
 import RefreshIcon from 'lucide-solid/icons/refresh-cw';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { For, type JSX, Show } from 'solid-js';
-import SectionTitle from '@/shared/ui/SectionTitle/SectionTitle';
 import { useSyncSheet } from './SyncSheet.hooks';
 import styles from './SyncSheet.module.css';
 import { describeEntry, describeServerTask } from './SyncSheet.utils';

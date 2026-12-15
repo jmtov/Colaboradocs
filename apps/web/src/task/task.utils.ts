@@ -1,5 +1,5 @@
 import { TASK_STATUSES } from '@colaboradocs/review-core';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
+import type { SelectItem } from '@enrique/ui';
 import {
   TASK_STATUS_ICONS,
   TASK_STATUS_LABELS,

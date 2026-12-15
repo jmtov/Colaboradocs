@@ -1,12 +1,6 @@
 import type { Label } from '@colaboradocs/review-core';
-import {
-  openAfterMenuCloses,
-  toggleMenuBelow,
-  useOverlay,
-  useReview,
-  useSnackbar,
-} from '@colaboradocs/review-ui';
-import { createSignal } from 'solid-js';
+import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useOverlay as useLayers } from '@enrique/ui';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
@@ -16,7 +10,7 @@ import { usePin } from '../../pin.hooks';
 
 /**
  * Estado y acciones del menú de un documento. `id` llega como accessor porque
- * se lee al pulsar, no al crear. Las refs las asigna el .tsx.
+ * se lee al pulsar, no al crear.
  */
 export function useDocumentMenu(
   id: () => string,
@@ -26,45 +20,24 @@ export function useDocumentMenu(
   const review = useReview();
   const snackbar = useSnackbar();
   const overlay = useOverlay();
+  const layers = useLayers();
   const labelPicker = useLabelPicker();
   const pin = usePin('document', id);
   const offlineCopy = useOfflineCopy('document', id, () => ({
     title: title(),
   }));
   const online = useOnline();
-  const refs = {} as { trigger: HTMLButtonElement; menu: HTMLDivElement };
-  const [open, setOpen] = createSignal(false);
-  const [confirming, setConfirming] = createSignal(false);
-  const [busy, setBusy] = createSignal(false);
-
-  function toggle() {
-    toggleMenuBelow(refs.trigger, refs.menu);
-  }
-
-  function togglePin() {
-    refs.menu.hidePopover();
-    pin.toggle();
-  }
 
   function toggleOfflineCopy() {
-    refs.menu.hidePopover();
     void offlineCopy.toggle();
   }
 
-  function onToggle(event: ToggleEvent) {
-    setOpen(event.newState === 'open');
-    if (event.newState === 'closed') setConfirming(false);
-  }
-
   function edit() {
-    openAfterMenuCloses(refs.menu, () => navigate(editPath(id())));
+    navigate(editPath(id()));
   }
 
   function replace() {
-    openAfterMenuCloses(
-      refs.menu,
-      () => void overlay.sheet(UploadSheet, { target: { replaceId: id() } }),
-    );
+    void overlay.sheet(UploadSheet, { target: { replaceId: id() } });
   }
 
   async function chooseLabels() {
@@ -82,44 +55,34 @@ export function useDocumentMenu(
   }
 
   function editLabels() {
-    openAfterMenuCloses(refs.menu, () => void chooseLabels());
+    void chooseLabels();
   }
 
   function askArchive() {
-    setConfirming(true);
-  }
-
-  function cancelArchive() {
-    setConfirming(false);
-  }
-
-  async function archive() {
-    setBusy(true);
-    const result = await review.archiveDocument(id());
-    setBusy(false);
-    refs.menu.hidePopover();
-    if (result.ok) snackbar.success('Documento archivado.');
-    else snackbar.error(result.message);
+    void layers.confirm({
+      title: `¿Archivar «${title()}»?`,
+      message:
+        'Se oculta de la home. Sus comentarios se conservan y reaparecen si lo vuelves a subir.',
+      confirmLabel: 'Archivar',
+      pendingLabel: 'Archivando…',
+      action: async () => {
+        const result = await review.archiveDocument(id());
+        if (result.ok) snackbar.success('Documento archivado.');
+        else snackbar.error(result.message);
+        return result.ok;
+      },
+    });
   }
 
   return {
     /** Editar, etiquetar, reemplazar y archivar necesitan al servidor: sin red se deshabilitan. */
     online,
-    refs,
-    open,
-    confirming,
-    busy,
-    toggle,
     pin,
-    togglePin,
     offlineCopy,
     toggleOfflineCopy,
-    onToggle,
     edit,
     replace,
     editLabels,
     askArchive,
-    cancelArchive,
-    archive,
   };
 }

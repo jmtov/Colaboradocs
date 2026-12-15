@@ -1,7 +1,6 @@
+import { FieldRow } from '@enrique/ui';
 import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import type { JSX } from 'solid-js';
-import { FieldRow } from './FieldGroup';
-import fieldStyles from './FieldInput.module.css';
 import styles from './PickRow.module.css';
 
 type Props = {
@@ -26,7 +25,7 @@ export default function PickRow(props: Props) {
         type="button"
         data-flat
         data-empty={props.empty ? '' : undefined}
-        class={`${fieldStyles.input} ${styles.pick}`}
+        class={`${styles.value} ${styles.pick}`}
         aria-haspopup="dialog"
         aria-invalid={props.error ? 'true' : undefined}
         onClick={() => props.onPick()}

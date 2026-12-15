@@ -1,0 +1,12 @@
+/* El color del ícono de cada estado. */
+.muted {
+  color: var(--muted);
+}
+
+.accent {
+  color: var(--ok);
+}
+
+.success {
+  color: var(--success);
+}

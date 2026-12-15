@@ -6,17 +6,17 @@ import {
   type TaskPatch,
   type TaskStatus,
 } from '@colaboradocs/review-core';
+import { FieldInput, FieldRow, Group, PickerRow } from '@enrique/ui';
 import { createSignal, Show } from 'solid-js';
 import LabelsField from '@/label/components/LabelsField/LabelsField';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import RichTextEditor from '@/shared/ui/RichText/RichTextEditor';
+import { formatDueDate } from '@/task/components/TaskRow/task.utils';
 import { statusItems } from '@/task/task.utils';
 import type { TaskFormProps } from './TaskForm.types';
 import {
@@ -119,11 +119,10 @@ export default function TaskForm(props: TaskFormProps) {
 
   return (
     <>
-      <FieldGroup title="Tarea">
+      <Group title="Tarea">
         <FieldRow label="Título" error={form.errors().title}>
-          <input
+          <FieldInput
             ref={form.ref('title')}
-            class={fieldStyles.input}
             value={title()}
             maxLength={MAX_TASK_TITLE_LENGTH}
             placeholder="Escribir a la persona"
@@ -134,20 +133,19 @@ export default function TaskForm(props: TaskFormProps) {
             }}
           />
         </FieldRow>
-        <FieldRow label="Fecha límite (opcional)" error={form.errors().dueDate}>
-          <input
-            ref={form.ref('dueDate')}
-            class={fieldStyles.input}
-            type="date"
-            min={editing() ? undefined : props.today}
-            value={dueDate()}
-            aria-invalid={form.errors().dueDate ? 'true' : undefined}
-            onInput={(event) => {
-              setDueDate(event.currentTarget.value);
-              form.clear('dueDate');
-            }}
-          />
-        </FieldRow>
+        <PickerRow
+          label="Fecha límite"
+          type="date"
+          text={formatDueDate(dueDate() || null)}
+          ref={form.ref('dueDate')}
+          min={editing() ? undefined : props.today}
+          value={dueDate()}
+          error={form.errors().dueDate}
+          onInput={(value) => {
+            setDueDate(value);
+            form.clear('dueDate');
+          }}
+        />
         <Show when={props.people.length > 0}>
           <ItemSelectField
             label="Responsable"
@@ -188,14 +186,14 @@ export default function TaskForm(props: TaskFormProps) {
             sheet={{ noneLabel: 'Ninguno', searchLabel: 'Buscar documentos' }}
           />
         </Show>
-      </FieldGroup>
-      <FieldGroup title="Descripción">
+      </Group>
+      <Group title="Descripción">
         <RichTextEditor
           label="Descripción de la tarea"
           value={description()}
           onChange={setDescription}
         />
-      </FieldGroup>
+      </Group>
       <FormError message={form.formError()} />
       <FormActions
         submitLabel={editing() ? 'Guardar' : 'Crear tarea'}

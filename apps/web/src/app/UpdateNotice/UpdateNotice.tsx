@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import DownloadIcon from 'lucide-solid/icons/circle-arrow-down';
 import RefreshIcon from 'lucide-solid/icons/refresh-cw';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -47,16 +47,14 @@ export default function UpdateNotice(props: Props) {
           <Button
             icon={RefreshIcon}
             size="sm"
-            variant="primary"
-            aria-label="Actualizar"
-            title="Actualizar"
+            variant="solid"
+            label="Actualizar"
             onClick={apply}
           />
           <Button
             icon={CloseIcon}
             size="sm"
-            aria-label="Cerrar aviso"
-            title="Cerrar aviso"
+            label="Cerrar aviso"
             onClick={() => setClosed(true)}
           />
         </div>

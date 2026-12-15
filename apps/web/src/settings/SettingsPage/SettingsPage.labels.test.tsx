@@ -3,7 +3,7 @@
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { openMenus } from '@/shared/test/openMenus';
+import { menuItem } from '@/shared/test/openMenus';
 import { pickOption } from '@/shared/test/pickOption';
 
 const admin = {
@@ -137,6 +137,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** El «Eliminar» de la confirmación abierta (no el del menú que aún está saliendo). */
+const confirmButton = () =>
+  buttons('Eliminar')
+    .filter((item) => !item.closest('[data-part="menu"]'))
+    .at(-1);
+
 describe('Configuración: etiquetas', () => {
   it('un admin ve la lista; una persona no ve nada', async () => {
     fakeApi([{ id: 'l1', name: 'Línea uno' }]);
@@ -181,8 +187,7 @@ describe('Configuración: etiquetas', () => {
     const calls = fakeApi([{ id: 'l1', name: 'Vieja' }]);
     const host = mount(admin);
     await wait(200);
-    openMenus(host);
-    buttons('Editar', host)[0]?.click();
+    menuItem('Editar', host)?.click();
     await wait(300);
     const input =
       document.body.querySelector<HTMLInputElement>('dialog[open] input');
@@ -208,12 +213,11 @@ describe('Configuración: etiquetas', () => {
     const calls = fakeApi([{ id: 'l1', name: 'Una' }]);
     const host = mount(admin);
     await wait(200);
-    openMenus(host);
-    buttons('Eliminar', host)[0]?.click();
+    menuItem('Eliminar', host)?.click();
     await wait(300);
     expect(calls).toEqual([]);
     expect(document.body.textContent).toContain('se quedan sin ella');
-    buttons('Eliminar').at(-1)?.click();
+    confirmButton()?.click();
     await wait(300);
     expect(calls).toEqual([
       { method: 'DELETE', url: '/api/admin/labels/l1', body: undefined },
@@ -273,8 +277,7 @@ describe('Configuración: etiquetas', () => {
     const host = mount(admin);
     await wait(200);
     const change = async (option: string) => {
-      openMenus(host);
-      buttons('Editar', host)[0]?.click();
+      menuItem('Editar', host)?.click();
       await wait(300);
       await pickOption('Grupo', option);
       buttons('Guardar').at(-1)?.click();
@@ -295,12 +298,11 @@ describe('Configuración: etiquetas', () => {
     );
     const host = mount(admin);
     await wait(200);
-    openMenus(host);
-    buttons('Eliminar el grupo', host)[0]?.click();
+    menuItem('Eliminar el grupo', host)?.click();
     await wait(300);
     expect(calls).toEqual([]);
     expect(document.body.textContent).toContain('se quedan sin grupo');
-    buttons('Eliminar').at(-1)?.click();
+    confirmButton()?.click();
     await wait(300);
     expect(calls).toEqual([
       { method: 'DELETE', url: '/api/admin/label-groups/g1', body: undefined },

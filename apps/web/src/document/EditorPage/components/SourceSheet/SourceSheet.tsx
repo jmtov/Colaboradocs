@@ -1,11 +1,15 @@
-import { BottomSheet, Button } from '@colaboradocs/review-ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  Group,
+  Sheet,
+  TextAreaRow,
+} from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
-import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import styles from './SourceSheet.module.css';
 import type { SourceSheetProps } from './SourceSheet.types';
 
@@ -24,19 +28,20 @@ export default function SourceSheet(props: SourceSheetProps) {
   }
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Bibliografía"
+      subtitle="Bibliografía"
       title={props.isNew ? 'Agregar una fuente' : `Fuente [${props.number}]`}
-      compact
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <div class={styles.content}>
-        <FieldGroup
+        <Group
           title="Fuente"
           hint="La referencia es lo que se lee en el pie del documento. El enlace es opcional."
         >
-          <TextAreaField
+          <TextAreaRow
             label="Referencia"
             value={label()}
             error={error()}
@@ -45,20 +50,19 @@ export default function SourceSheet(props: SourceSheetProps) {
             onInput={setLabel}
           />
           <FieldRow label="Enlace">
-            <input
-              class={fieldStyles.input}
+            <FieldInput
               value={url()}
               placeholder="https://… (opcional)"
               onInput={(event) => setUrl(event.currentTarget.value)}
             />
           </FieldRow>
-        </FieldGroup>
+        </Group>
 
         <div class={styles.row}>
           <Show when={!props.isNew && props.canRemove}>
             <Button
               icon={TrashIcon}
-              variant="danger"
+              tone="danger"
               onClick={() => props.close({ remove: true })}
             >
               Quitar fuente
@@ -68,11 +72,11 @@ export default function SourceSheet(props: SourceSheetProps) {
           <Button icon={CloseIcon} onClick={() => props.close()}>
             Cancelar
           </Button>
-          <Button icon={CheckIcon} variant="primary" onClick={apply}>
+          <Button icon={CheckIcon} variant="solid" onClick={apply}>
             Aplicar
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

@@ -1,9 +1,6 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import {
-  BottomSheet,
-  Button,
-  type SheetLayerProps,
-} from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import { Button, Sheet } from '@enrique/ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import BookOpenIcon from 'lucide-solid/icons/book-open';
@@ -31,11 +28,13 @@ export default function DocumentSheet(props: Props) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker={sheet.kicker()}
+      subtitle={sheet.kicker()}
       title={sheet.title()}
       onClose={props.onClose}
+      closeButton
+      autofocus={false}
     >
       <Switch>
         <Match when={sheet.kind() === 'contents'}>
@@ -70,6 +69,6 @@ export default function DocumentSheet(props: Props) {
           )}
         </Match>
       </Switch>
-    </BottomSheet>
+    </Sheet>
   );
 }

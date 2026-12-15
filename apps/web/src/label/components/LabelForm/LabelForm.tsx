@@ -6,16 +6,14 @@ import {
   MAX_LABEL_DESCRIPTION_LENGTH,
   MAX_LABEL_LENGTH,
 } from '@colaboradocs/review-core';
+import type { SelectItem } from '@enrique/ui';
+import { FieldInput, FieldRow, Group, TextAreaRow } from '@enrique/ui';
 import { createSignal, For, Show } from 'solid-js';
 import type { SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
-import { FieldGroup, FieldRow } from '@/shared/ui/FieldGroup/FieldGroup';
-import fieldStyles from '@/shared/ui/FieldGroup/FieldInput.module.css';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import type { SelectItem } from '@/shared/ui/SelectSheet/SelectSheet.types';
-import TextAreaField from '@/shared/ui/TextAreaField/TextAreaField';
 import { useLabelGroups } from '../../hooks/useLabelGroups.hooks';
 import { LABEL_ICONS } from '../../label.constants';
 import {
@@ -105,12 +103,11 @@ export default function LabelForm(props: Props) {
   return (
     <>
       <Show when={fields().name || fields().description}>
-        <FieldGroup hint={hint()}>
+        <Group hint={hint()}>
           <Show when={fields().name}>
             <FieldRow label="Nombre" error={form.errors().name}>
-              <input
+              <FieldInput
                 ref={form.ref('name')}
-                class={fieldStyles.input}
                 value={name()}
                 maxLength={MAX_LABEL_LENGTH}
                 placeholder="Una línea de trabajo, un proyecto…"
@@ -149,7 +146,7 @@ export default function LabelForm(props: Props) {
             />
           </Show>
           <Show when={fields().description}>
-            <TextAreaField
+            <TextAreaRow
               label="Descripción"
               value={description()}
               maxLength={MAX_LABEL_DESCRIPTION_LENGTH}
@@ -179,10 +176,10 @@ export default function LabelForm(props: Props) {
               sheet={{ noneLabel: 'Sin color' }}
             />
           </Show>
-        </FieldGroup>
+        </Group>
       </Show>
       <Show when={fields().assignments}>
-        <FieldGroup
+        <Group
           title="Responsables"
           hint="Cada rol puede llevar varias personas, y una persona puede tener roles distintos en etiquetas distintas."
         >
@@ -202,7 +199,7 @@ export default function LabelForm(props: Props) {
               />
             )}
           </For>
-        </FieldGroup>
+        </Group>
       </Show>
       <FormError message={form.formError()} />
       <FormActions

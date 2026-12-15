@@ -1,4 +1,4 @@
-import Avatar from '../Avatar/Avatar';
+import { Avatar } from '@enrique/ui';
 import styles from './PersonPill.module.css';
 
 type Props = {

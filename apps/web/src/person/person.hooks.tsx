@@ -1,6 +1,6 @@
 import { useReview } from '@colaboradocs/review-ui';
+import { Avatar } from '@enrique/ui';
 import type { JSX } from 'solid-js';
-import Avatar from '@/shared/ui/Avatar/Avatar';
 
 /** Cómo se pinta la imagen de una persona en una fila (la pide una vez; sin imagen, sus iniciales). */
 export type AvatarOf = (

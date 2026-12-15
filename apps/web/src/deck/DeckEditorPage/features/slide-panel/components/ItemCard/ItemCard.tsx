@@ -1,4 +1,4 @@
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -32,25 +32,22 @@ export default function ItemCard(props: ItemCardProps) {
             icon={ChevronUpIcon}
             size="sm"
             disabled={props.index === 0}
-            title="Subir"
-            aria-label="Subir"
+            label="Subir"
             onClick={() => props.onMove(props.index - 1)}
           />
           <Button
             icon={ChevronDownIcon}
             size="sm"
             disabled={props.index === props.count - 1}
-            title="Bajar"
-            aria-label="Bajar"
+            label="Bajar"
             onClick={() => props.onMove(props.index + 1)}
           />
           <Button
             icon={TrashIcon}
             size="sm"
-            variant="danger"
+            tone="danger"
             disabled={props.canRemove === false}
-            title="Quitar"
-            aria-label="Quitar"
+            label="Quitar"
             onClick={props.onRemove}
           />
         </span>

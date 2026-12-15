@@ -64,7 +64,8 @@ describe('index.css', () => {
 
   it('solo se aplica con cursor real, y no a lo deshabilitado ni a lo marcado como plano', () => {
     expect(css).toMatch(/@media \(hover: hover\)/);
-    expect(css).toContain('button:not(:disabled):not([data-flat])');
+    expect(css).toMatch(/button:not\(:disabled\):not\(\s*\[data-flat\],/);
+    expect(css).toContain('[data-part="menu-item"]');
   });
 
   it('todas las esquinas son rectas', () => {

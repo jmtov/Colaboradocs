@@ -1,5 +1,5 @@
 import type { DocumentSource } from '@colaboradocs/review-core';
-import { Button } from '@colaboradocs/review-ui';
+import { Button } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
 import { For, Show } from 'solid-js';

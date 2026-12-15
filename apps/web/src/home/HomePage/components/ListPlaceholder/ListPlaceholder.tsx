@@ -1,6 +1,6 @@
+import { Skeleton } from '@enrique/ui';
 import { For, Show } from 'solid-js';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import Skeleton from '@/shared/ui/Skeleton/Skeleton';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import styles from './ListPlaceholder.module.css';
 
