@@ -6,7 +6,7 @@ Reglas de interfaz de la app. Las de código están en [CONVENTIONS.md](CONVENTI
 
 Cualquier listado lleva, en una misma barra sobre la lista (`ListFilter` en `apps/web/src/shared/ui/ListFilter`):
 
-- **Buscador.**
+- **Buscador** (`SearchInput` de `@enrique/ui`).
   - En las listas de contenido que crecen sin tope (documentos, presentaciones, tareas, personas) va **siempre**, aunque hoy haya pocos elementos: no debe aparecer de golpe cuando crezcan.
   - En las listas acotadas (etiquetas, grupos) va cuando hay **más de 5** elementos. Se cuenta el total de la lista, no los resultados: si no, el buscador desaparecería justo al filtrar.
   - En las que tienen un tope bajo y fijo (los dispositivos de un perfil, 3) no va.
