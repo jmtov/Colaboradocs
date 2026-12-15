@@ -45,7 +45,17 @@
 }
 
 .changes {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
   color: var(--muted);
+}
+
+/* La flecha avisa que el texto se toca: abre la lista de cambios. */
+.chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 
 .bar[data-stuck] .changes {

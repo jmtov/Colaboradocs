@@ -10,12 +10,14 @@ const [entries, setEntries] = createSignal<SyncEntry[]>([]);
 const sheet = vi.fn(async () => undefined);
 const isOpen = vi.fn(() => false);
 const error = vi.fn();
-const flush = vi.fn(async () => undefined);
+const syncNow = vi.fn(async () => undefined);
+const show = vi.fn();
+const success = vi.fn();
 
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
   useOverlay: () => ({ sheet, isOpen }),
-  useSnackbar: () => ({ error, success: vi.fn(), show: vi.fn() }),
+  useSnackbar: () => ({ error, success, show }),
   useReview: () => ({
     copySavedAt: () => null,
     sync: {
@@ -27,7 +29,7 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
         entries().filter(
           (e) => e.status === 'pending' || e.status === 'sending',
         ),
-      flush,
+      syncNow,
     },
   }),
 }));
@@ -40,7 +42,11 @@ afterEach(() => {
   document.body.innerHTML = '';
   setEntries([]);
   sheet.mockClear();
-  flush.mockClear();
+  syncNow.mockReset();
+  syncNow.mockResolvedValue(undefined);
+  show.mockClear();
+  success.mockClear();
+  vi.unstubAllGlobals();
   error.mockClear();
   isOpen.mockReturnValue(false);
 });
@@ -194,9 +200,51 @@ describe('StatusBar: cambios sin guardar', () => {
     mount();
     setEntries([entry('a', 'pending')]);
     await wait();
+    syncNow.mockImplementation(async () => {
+      setEntries([]);
+    });
     syncButton()?.click();
-    expect(flush).toHaveBeenCalledTimes(1);
+    await wait();
+    expect(syncNow).toHaveBeenCalledTimes(1);
     expect(sheet).not.toHaveBeenCalled();
+    expect(success).toHaveBeenCalledWith('Todo sincronizado');
+  });
+
+  it('si tras sincronizar algo sigue trabado, abre la hoja para decidir', async () => {
+    mount();
+    setEntries([entry('a', 'rejected')]);
+    await wait();
+    sheet.mockClear();
+    syncButton()?.click();
+    await wait();
+    expect(syncNow).toHaveBeenCalledTimes(1);
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it('si no hubo conexión con el servidor, lo dice y no abre nada', async () => {
+    mount();
+    setEntries([entry('a', 'pending')]);
+    await wait();
+    syncButton()?.click();
+    await wait();
+    expect(show).toHaveBeenCalledWith(
+      'No se pudo conectar con el servidor. Se reintenta solo.',
+    );
+    expect(sheet).not.toHaveBeenCalled();
+  });
+
+  it('sin red del navegador, no intenta: avisa', async () => {
+    vi.stubGlobal('navigator', { ...navigator, onLine: false });
+    mount();
+    setEntries([entry('a', 'pending')]);
+    await wait();
+    syncButton()?.click();
+    await wait();
+    expect(syncNow).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledWith(
+      'Sin conexión: se envía al volver la red.',
+    );
   });
 });
 

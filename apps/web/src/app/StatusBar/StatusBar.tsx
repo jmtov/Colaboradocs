@@ -1,4 +1,5 @@
 import { Button } from '@colaboradocs/review-ui';
+import ChevronIcon from 'lucide-solid/icons/chevron-right';
 import CloudOffIcon from 'lucide-solid/icons/cloud-off';
 import RefreshIcon from 'lucide-solid/icons/refresh-cw';
 import { Show } from 'solid-js';
@@ -48,6 +49,7 @@ export default function StatusBar(props: Props) {
               {bar.stuck() > 0
                 ? `${countChanges(bar.stuck())} no se pudo sincronizar`
                 : `${countChanges(bar.waiting())} sin guardar`}
+              <ChevronIcon class={styles.chevron} aria-hidden="true" />
             </span>
           </button>
           <span class={styles.sync}>
@@ -56,7 +58,7 @@ export default function StatusBar(props: Props) {
               size="sm"
               aria-label="Sincronizar ahora"
               title="Sincronizar ahora"
-              onClick={bar.syncNow}
+              onClick={() => void bar.syncNow()}
             />
             <span class={styles.dot} aria-hidden="true" />
           </span>
