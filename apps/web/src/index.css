@@ -456,7 +456,8 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 ) {
@@ -493,7 +494,8 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 )::after {
@@ -520,7 +522,8 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 )::before {
@@ -548,11 +551,19 @@
       [data-part="collapsible-toggle"],
       [data-part="select-item"],
       [data-part="page-tab"],
-      [data-part="search-clear"]
+      [data-part="search-clear"],
+      [data-part="field-row"]
     ),
     :is(a[data-lift], a[data-part="button"])
   ) {
-    transition: --t 120ms ease-out;
+    /* Va sin capa y reemplaza al `transition` de la lib: hay que repetir el color, el fondo y
+       el borde, o el paso a «pulsado» (aria-pressed) salta de golpe mientras la cara sí anima. */
+    transition:
+      --t 120ms ease-out,
+      background-color var(--duration-base) var(--ease),
+      border-color var(--duration-base) var(--ease),
+      color var(--duration-base) var(--ease),
+      transform var(--duration-fast) var(--ease);
   }
 }
 
@@ -564,7 +575,8 @@
       [data-part="collapsible-toggle"],
       [data-part="select-item"],
       [data-part="page-tab"],
-      [data-part="search-clear"]
+      [data-part="search-clear"],
+      [data-part="field-row"]
     ),
     :is(a[data-lift], a[data-part="button"])
   ):hover {
@@ -579,7 +591,8 @@
       [data-part="collapsible-toggle"],
       [data-part="select-item"],
       [data-part="page-tab"],
-      [data-part="search-clear"]
+      [data-part="search-clear"],
+      [data-part="field-row"]
     ),
     :is(a[data-lift], a[data-part="button"])
   ):hover::after {
@@ -588,7 +601,7 @@
 }
 
 /* Al presionar se hunde lo mismo que se despega (y el marco recorta la cara), con cursor o con
-   el dedo. Baja de golpe, para que un toque corto se alcance a ver; al soltar sube animado. */
+   el dedo. Baja rápido, para que un toque corto se alcance a ver; al soltar sube animado. */
 :where(
   button:not(:disabled):not(
     [data-flat],
@@ -596,12 +609,14 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 ):active {
   --t: calc(var(--lift) * -1);
-  transition-duration: 0s;
+  /* Baja rápido (un toque corto se alcanza a ver) pero animado, no de golpe. */
+  transition-duration: 60ms;
 }
 
 :where(
@@ -611,7 +626,8 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 ) {
@@ -627,7 +643,8 @@
     [data-part="collapsible-toggle"],
     [data-part="select-item"],
     [data-part="page-tab"],
-    [data-part="search-clear"]
+    [data-part="search-clear"],
+    [data-part="field-row"]
   ),
   :is(a[data-lift], a[data-part="button"])
 )[aria-pressed="true"] {

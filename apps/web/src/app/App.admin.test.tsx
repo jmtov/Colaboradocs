@@ -116,7 +116,7 @@ const goTo = (path: string) => {
 };
 
 describe('Configuración', () => {
-  it('«Configuración» del menú lleva a la página del perfil, no abre una hoja; «Accesos» es un tab', async () => {
+  it('«Configuración» del menú lleva a la página del perfil, no abre una hoja; «Personas» es un tab', async () => {
     fakeApi();
     const host = mountApp();
     await wait(120);
@@ -142,7 +142,7 @@ describe('Configuración', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Configuración');
     expect(
       host.querySelector('nav [aria-current="page"]')?.textContent,
-    ).toContain('Accesos');
+    ).toContain('Personas');
     // «← Inicio» está en la barra superior, no suelto en el contenido.
     expect(
       host.querySelector('header a[href="/"]')?.getAttribute('aria-label'),
@@ -193,7 +193,7 @@ describe('Configuración', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Configuración');
     expect(
       host.querySelector('nav [aria-current="page"]')?.textContent,
-    ).toContain('Accesos');
+    ).toContain('Personas');
     expect(host.textContent).toContain('Agregar persona');
     expect(calls.filter((url) => url === '/api/admin/reviewers')).toHaveLength(
       1,

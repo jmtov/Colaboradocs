@@ -196,6 +196,7 @@ export default function TaskForm(props: TaskFormProps) {
       </Group>
       <FormError message={form.formError()} />
       <FormActions
+        sticky
         submitLabel={editing() ? 'Guardar' : 'Crear tarea'}
         onSubmit={() => void submit()}
         onCancel={props.onCancel}

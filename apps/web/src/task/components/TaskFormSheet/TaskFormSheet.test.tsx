@@ -120,7 +120,7 @@ const topDialog = () => dialogs().at(-1) as HTMLElement;
 // en una fila de elegir, el botón se busca por su valor: el rótulo va delante
 const button = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll('button')].find((b) =>
-    (b.querySelector('[data-part="select-row-value"]') ?? b).textContent
+    (b.querySelector('[data-part="choice-row-value"]') ?? b).textContent
       ?.trim()
       .startsWith(text),
   ) as HTMLButtonElement;

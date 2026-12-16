@@ -54,7 +54,7 @@ export default function UserMenu() {
           icon: SettingsIcon,
           label: 'Configuración',
           description: userMenu.me()?.isAdmin
-            ? 'Perfil, accesos y etiquetas'
+            ? 'Perfil, personas y roles de etiqueta'
             : 'Tu perfil',
           onSelect: userMenu.goToSettings,
         },

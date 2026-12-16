@@ -5,7 +5,7 @@ import type { SheetLayerProps } from '../overlay/overlay.types';
 /** Cómo se pinta la imagen de una persona (la hoja de la app la sabe pedir y cachear); sin esto, la fila no lleva imagen. */
 export type PersonAvatarOf = (person: ManagedReviewer) => JSX.Element;
 
-/** Lo que lleva el formulario de una persona; `isAdmin` solo al agregarla (en una existente se cambia en su fila). */
+/** Lo que lleva el formulario de una persona; `isAdmin` al agregarla y, al editar, solo si cambió (y si la persona no está protegida). */
 export type PersonEdit = {
   name: string;
   municipality: string;

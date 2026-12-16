@@ -8,6 +8,8 @@ type Props = {
   kicker: string;
   title: string;
   onClose: () => void;
+  /** Ocupa toda la pantalla, hasta el borde de arriba (para formularios largos). */
+  fullScreen?: boolean;
   /** El formulario (un `XxxForm`): la hoja no sabe nada de sus campos. */
   children: JSX.Element;
 };
@@ -20,6 +22,8 @@ export default function FormSheet(props: Props) {
       subtitle={props.kicker}
       title={props.title}
       onClose={props.onClose}
+      fullScreen={props.fullScreen}
+      edgeToEdge={props.fullScreen}
       closeButton
       autofocus={false}
     >

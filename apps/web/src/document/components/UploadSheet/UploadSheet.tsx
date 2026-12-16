@@ -2,6 +2,7 @@ import {
   Button,
   FieldInput,
   FieldRow,
+  FileInput,
   Group,
   SectionTitle,
   Sheet,
@@ -9,7 +10,6 @@ import {
 import UploadIcon from 'lucide-solid/icons/upload';
 import CloseIcon from 'lucide-solid/icons/x';
 import { For, Show } from 'solid-js';
-import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import DocumentForm from '../DocumentForm/DocumentForm';
 import FormatDownloads from './components/FormatDownloads/FormatDownloads';
 import { useUploadSheet } from './UploadSheet.hooks';
@@ -45,7 +45,9 @@ export default function UploadSheet(props: UploadSheetProps) {
           <DocumentForm onSaved={props.close} />
           <SectionTitle as="h3">Subir documento</SectionTitle>
         </Show>
-        <FilePicker
+        <FileInput
+          variant="dropzone"
+          hint="Word (.docx), Markdown (.md) o JSON"
           accept=".docx,.md,.markdown,.json"
           file={upload.fileInfo()}
           reading={upload.reading()}

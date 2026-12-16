@@ -50,8 +50,10 @@ export function createAccessStore(api: ReviewApi) {
     regeneratePin: (id: string) => act(() => api.regeneratePin(id)),
     setAdmin: (id: string, isAdmin: boolean) =>
       act(() => api.patchPerson(id, { isAdmin })),
-    update: (id: string, patch: { name: string; municipality: string }) =>
-      act(() => api.patchPerson(id, patch)),
+    update: (
+      id: string,
+      patch: { name: string; municipality: string; isAdmin?: boolean },
+    ) => act(() => api.patchPerson(id, patch)),
     remove: (id: string) => act(() => api.removePerson(id)),
     resetDevices: (id: string) => act(() => api.resetDevices(id)),
   };

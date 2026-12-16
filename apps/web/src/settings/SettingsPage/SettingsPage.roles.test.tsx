@@ -242,6 +242,9 @@ describe('Configuración: roles de etiqueta', () => {
       [{ id: 'r1', name: 'Responsable', permissions: ['label:edit'] }],
       true,
     );
+    // Las etiquetas se editan desde la home.
+    window.history.replaceState(null, '', '/etiquetas');
+    window.dispatchEvent(new PopStateEvent('popstate'));
     const host = mount();
     await wait(300);
     expect(menuItem('Descripción', host)).toBeUndefined();
@@ -290,6 +293,9 @@ describe('Configuración: roles de etiqueta', () => {
 
   it('sin roles, el drawer de la etiqueta no trae responsables', async () => {
     fakeApi([], true);
+    // Las etiquetas se editan desde la home.
+    window.history.replaceState(null, '', '/etiquetas');
+    window.dispatchEvent(new PopStateEvent('popstate'));
     const host = mount();
     await wait(300);
     menuItem('Editar', host)?.click();

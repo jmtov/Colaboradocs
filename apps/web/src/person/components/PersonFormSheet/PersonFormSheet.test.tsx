@@ -133,10 +133,19 @@ describe('PersonFormSheet: agregar', () => {
 });
 
 describe('PersonFormSheet: editar', () => {
-  it('no ofrece Administrador (se cambia en la fila)', async () => {
+  it('ofrece Administrador con el valor de hoy y lo manda solo si cambió', async () => {
     await open();
-    expect(inputs().map((i) => i.type)).toEqual(['text', 'text']);
-    expect(dialog().textContent).not.toContain('Administrador');
+    expect(inputs().map((i) => i.type)).toEqual(['text', 'text', 'checkbox']);
+    expect(dialog().textContent).toContain('Administrador');
+    expect((inputs()[2] as HTMLInputElement).checked).toBe(false);
+    (inputs()[2] as HTMLInputElement).click();
+    submit().click();
+    await wait(300);
+    expect(saved).toEqual({
+      name: 'Ana',
+      municipality: 'La Ceja',
+      isAdmin: true,
+    });
   });
 });
 
@@ -145,7 +154,11 @@ describe('PersonFormSheet', () => {
     await open();
     expect(dialog().textContent).toContain('Editar a Ana');
     expect(dialog().textContent).toContain('Municipio');
-    expect(inputs().map((i) => i.value)).toEqual(['Ana', 'La Ceja']);
+    expect(
+      inputs()
+        .filter((i) => i.type === 'text')
+        .map((i) => i.value),
+    ).toEqual(['Ana', 'La Ceja']);
   });
 
   it('guarda nombre y rol limpios y cierra con true', async () => {

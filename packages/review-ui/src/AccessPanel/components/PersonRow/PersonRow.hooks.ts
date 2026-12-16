@@ -130,7 +130,5 @@ export function usePersonRow(
     busy,
     menuItems,
     lockedNote,
-    toggleAdmin: (isAdmin: boolean) =>
-      run(() => access.setAdmin(person().id, isAdmin)),
   };
 }

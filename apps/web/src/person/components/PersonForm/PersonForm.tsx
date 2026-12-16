@@ -15,6 +15,8 @@ type Props = {
   value?: PersonEdit;
   /** Cómo se llama el rol aquí («Municipio»). */
   roleLabel: string;
+  /** Persona protegida (tú, o quien te dio acceso): se ve si es admin, pero no se cambia. */
+  adminLocked?: boolean;
   /** Guarda; dice si salió bien o por qué no. */
   onSubmit: (value: PersonEdit) => Promise<SaveOutcome>;
   onSaved: () => void;
@@ -34,13 +36,13 @@ export function personFormErrors(
   return errors;
 }
 
-/** Editar a una persona de Accesos: su nombre y su rol. No sabe dónde se muestra. */
+/** Agregar o editar a una persona de Configuración → Personas: su nombre, su rol y si administra. No sabe dónde se muestra. */
 export default function PersonForm(props: Props) {
   const [name, setName] = createSignal(props.value?.name ?? '');
   const [municipality, setMunicipality] = createSignal(
     props.value?.municipality ?? '',
   );
-  const [isAdmin, setIsAdmin] = createSignal(false);
+  const [isAdmin, setIsAdmin] = createSignal(props.value?.isAdmin ?? false);
   const form = useForm<PersonEdit, Field>({
     fields: ['name', 'municipality'],
     validate: (value) => personFormErrors(value, props.roleLabel),
@@ -52,7 +54,11 @@ export default function PersonForm(props: Props) {
     const saved = await form.submit({
       name: name().trim().replace(/\s+/g, ' '),
       municipality: municipality().trim(),
-      ...(props.value ? {} : { isAdmin: isAdmin() }),
+      // Al editar, solo se manda si cambió: el servidor rechaza tocar a una persona protegida.
+      ...(!props.value ||
+      (!props.adminLocked && isAdmin() !== props.value.isAdmin)
+        ? { isAdmin: isAdmin() }
+        : {}),
     });
     if (saved) props.onSaved();
   }
@@ -93,18 +99,23 @@ export default function PersonForm(props: Props) {
           )}
         </FieldRow>
       </Group>
-      <Show when={!props.value}>
-        <Group hint="Puede agregar y quitar personas, salvo a quien le dio acceso.">
-          <FieldRow label="Administrador">
-            <input
-              type="checkbox"
-              class={styles.check}
-              checked={isAdmin()}
-              onChange={(event) => setIsAdmin(event.currentTarget.checked)}
-            />
-          </FieldRow>
-        </Group>
-      </Show>
+      <Group
+        hint={
+          props.adminLocked
+            ? 'No puedes cambiar el acceso de esta persona.'
+            : 'Puede agregar y quitar personas, salvo a quien le dio acceso.'
+        }
+      >
+        <FieldRow label="Administrador">
+          <input
+            type="checkbox"
+            class={styles.check}
+            checked={isAdmin()}
+            disabled={props.adminLocked}
+            onChange={(event) => setIsAdmin(event.currentTarget.checked)}
+          />
+        </FieldRow>
+      </Group>
       <FormError message={form.formError()} />
       <FormActions
         submitLabel={props.value ? 'Guardar' : 'Agregar'}

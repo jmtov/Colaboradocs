@@ -1,7 +1,6 @@
 import type { DocumentAccess } from '@colaboradocs/review-core';
-import { FieldRow, Group } from '@enrique/ui';
+import { ChoiceRow, FieldRow, Group } from '@enrique/ui';
 import { Show } from 'solid-js';
-import PickRow from '@/shared/ui/PickRow/PickRow';
 import styles from './EditorSettings.module.css';
 import { editorsSummary } from './EditorSettings.utils';
 
@@ -45,10 +44,10 @@ export default function EditorSettings(props: Props) {
               </FieldRow>
             }
           >
-            <PickRow
+            <ChoiceRow
               label="Quién puede editar"
               value={editorsSummary(access().editors)}
-              onPick={props.onChooseEditors}
+              onClick={props.onChooseEditors}
             />
           </Show>
         </Group>

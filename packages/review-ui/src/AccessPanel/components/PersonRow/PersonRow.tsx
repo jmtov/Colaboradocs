@@ -29,6 +29,9 @@ export default function PersonRow(props: Props) {
           <Show when={props.isMe}>
             <span class={styles.tag}>Tú</span>
           </Show>
+          <Show when={props.person.isAdmin}>
+            <span class={`${styles.tag} ${styles.admin}`}>Admin</span>
+          </Show>
         </span>
         <span class={styles.detail}>
           <Show
@@ -46,25 +49,6 @@ export default function PersonRow(props: Props) {
           </span>
         </span>
       </div>
-      <label
-        class={styles.switch}
-        classList={{ [styles.disabled]: props.person.locked }}
-        title={
-          props.person.locked
-            ? 'No puedes cambiar el acceso de esta persona.'
-            : undefined
-        }
-      >
-        <input
-          type="checkbox"
-          checked={props.person.isAdmin}
-          disabled={props.person.locked || row.busy()}
-          onChange={(event) =>
-            void row.toggleAdmin(event.currentTarget.checked)
-          }
-        />
-        Admin
-      </label>
       <ActionMenu
         label={`Acciones para ${props.person.name}`}
         items={row.menuItems()}

@@ -5,6 +5,7 @@ import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PresentationIcon from 'lucide-solid/icons/presentation';
 import TagIcon from 'lucide-solid/icons/tag';
+import TrashIcon from 'lucide-solid/icons/trash';
 import UsersIcon from 'lucide-solid/icons/users';
 import { For, Match, Show, Switch } from 'solid-js';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
@@ -63,6 +64,17 @@ export default function LabelPage(props: Props) {
             onClick={() => void page.edit()}
           >
             Editar
+          </Button>
+        </Show>
+        <Show when={page.detail() && page.canRemove()}>
+          <Button
+            icon={TrashIcon}
+            size="sm"
+            tone="danger"
+            title="Eliminar la etiqueta"
+            onClick={() => void page.remove()}
+          >
+            Eliminar
           </Button>
         </Show>
       </PageBar>

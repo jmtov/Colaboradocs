@@ -6,3 +6,17 @@
 .group {
   margin: 0;
 }
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Un grupo sin etiquetas (solo lo ve un admin): una nota en lugar de las tarjetas. */
+.emptyGroup {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+  border: var(--border-w) dashed var(--line);
+}

@@ -3,8 +3,8 @@ import type { SettingsPageName } from '@/shared/router/router';
 /** Cómo se llama cada sección de Configuración. */
 export const SETTINGS_TITLES: Record<SettingsPageName, string> = {
   profile: 'Perfil',
-  access: 'Accesos',
-  labels: 'Etiquetas',
+  access: 'Personas',
+  labels: 'Roles de etiqueta',
 };
 
 /** Las secciones que solo ven los admins. */

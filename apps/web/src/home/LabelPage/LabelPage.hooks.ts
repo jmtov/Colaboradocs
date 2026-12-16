@@ -15,6 +15,7 @@ import DeckFormSheet from '@/deck/components/DeckFormSheet/DeckFormSheet';
 import DocumentFormSheet from '@/document/components/DocumentFormSheet/DocumentFormSheet';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelActions } from '@/label/hooks/useLabelActions.hooks';
+import { LABELS_PATH, navigate } from '@/shared/router/router';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 
 /**
@@ -143,6 +144,11 @@ export function useLabelPage(id: () => string) {
     },
     edit: async () => {
       if (await labelActions.editLabel(id())) await refetch();
+    },
+    /** Eliminar la etiqueta es de quien administra etiquetas. */
+    canRemove: () => labelActions.canManage(),
+    remove: async () => {
+      if (await labelActions.removeLabel(id())) navigate(LABELS_PATH);
     },
   };
 }

@@ -1,7 +1,13 @@
-import { Button, FieldInput, FieldRow, Group, SectionTitle } from '@enrique/ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  FileInput,
+  Group,
+  SectionTitle,
+} from '@enrique/ui';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
-import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
@@ -108,7 +114,8 @@ export default function DeckForm(props: Props) {
       </div>
       <Show when={!deck.imported()}>
         <SectionTitle as="h3">Subir presentación</SectionTitle>
-        <FilePicker
+        <FileInput
+          variant="dropzone"
           accept="application/json,.json"
           file={null}
           reading={false}

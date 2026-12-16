@@ -1,8 +1,14 @@
-import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
+import {
+  Button,
+  FieldInput,
+  FieldRow,
+  FileInput,
+  Group,
+  Sheet,
+} from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal } from 'solid-js';
-import FilePicker from '@/shared/ui/FilePicker/FilePicker';
 import styles from './ImageSheet.module.css';
 import type { ImageSheetProps } from './ImageSheet.types';
 
@@ -29,7 +35,8 @@ export default function ImageSheet(props: ImageSheetProps) {
       autofocus={false}
     >
       <div class={styles.content}>
-        <FilePicker
+        <FileInput
+          variant="dropzone"
           accept="image/png,image/jpeg,image/webp,image/svg+xml"
           hint="PNG, JPEG, WebP o SVG; las fotos se reducen antes de subirlas"
           file={file() ?? null}

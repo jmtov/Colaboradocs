@@ -1,6 +1,7 @@
 import {
   type CatalogLabel,
   can,
+  type LabelColorId,
   type LabelGroup,
   type LabelRole,
 } from '@colaboradocs/review-core';
@@ -13,6 +14,7 @@ import LabelFormSheet from '../components/LabelFormSheet/LabelFormSheet';
 import LabelGroupFormSheet from '../components/LabelGroupFormSheet/LabelGroupFormSheet';
 import LabelRoleFormSheet from '../components/LabelRoleFormSheet/LabelRoleFormSheet';
 import {
+  type AssignmentsFormValue,
   assignmentsByRole,
   assignmentsToList,
   type LabelFormFields,
@@ -45,6 +47,70 @@ export function useLabelActions() {
     return result.ok;
   }
 
+  /** Lo que ya tiene guardado una etiqueta, para mandar solo lo que cambió. */
+  type LabelBase = {
+    name: string;
+    groupId: string | null;
+    description: string;
+    icon: string | null;
+    color: LabelColorId | null;
+  };
+
+  /**
+   * Guarda el formulario de una etiqueta por partes (nombre y grupo, descripción con icono y color, responsables),
+   * solo lo que cambió respecto de `base`, y se detiene en la primera que falla. Es el mismo guardado al crear y al editar.
+   */
+  async function saveLabelValue(
+    id: string,
+    value: LabelFormValue,
+    base: LabelBase,
+    fields: LabelFormFields,
+    current: AssignmentsFormValue,
+  ): Promise<SaveOutcome> {
+    const change = {
+      ...(fields.name && value.name !== base.name ? { name: value.name } : {}),
+      ...(fields.name && value.groupId !== base.groupId
+        ? { groupId: value.groupId }
+        : {}),
+    };
+    if (Object.keys(change).length > 0) {
+      const outcome = await review.labels.update(id, change);
+      if (!outcome.ok) return outcome;
+    }
+    // Descripción, icono y color van en una sola llamada, con lo que cambió.
+    const text = value.description.trim();
+    const details = fields.description
+      ? {
+          ...(text !== base.description.trim()
+            ? { description: text || null }
+            : {}),
+          ...(value.icon !== base.icon ? { icon: value.icon } : {}),
+          ...(value.color !== base.color ? { color: value.color } : {}),
+        }
+      : {};
+    if (Object.keys(details).length > 0) {
+      const outcome = await review.labels.saveDetails(id, details);
+      if (!outcome.ok) return outcome;
+    }
+    if (fields.assignments && !sameAssignments(value.assignments, current)) {
+      return review.labels.saveAssignments(
+        id,
+        assignmentsToList(value.assignments),
+      );
+    }
+    return { ok: true };
+  }
+
+  /** Las personas que se pueden elegir como responsables, como items de la hoja. */
+  function peopleItems() {
+    return personItems(
+      review.tasks.people(),
+      me()?.id ?? '',
+      undefined,
+      avatarOf,
+    );
+  }
+
   return {
     /** Solo quien tiene `labels:admin` crea, edita o borra. */
     canManage: () => {
@@ -52,19 +118,52 @@ export function useLabelActions() {
       return reviewer !== undefined && can(reviewer, 'labels:admin');
     },
 
+    /**
+     * Crear usa el mismo formulario que editar, con todos los campos: se crea la etiqueta (nombre y grupo) y enseguida se
+     * le guarda lo demás. Si esa segunda parte falla, la etiqueta ya existe: el formulario sigue abierto y al reintentar
+     * solo guarda lo que falta, sin crear otra.
+     */
     async createLabel(
       groupId: string | null = null,
     ): Promise<CatalogLabel | undefined> {
+      const assignable = roles().length > 0;
+      const fields: LabelFormFields = {
+        name: true,
+        description: true,
+        assignments: assignable,
+      };
+      if (assignable) await review.tasks.loadPeople();
       let created: CatalogLabel | undefined;
       const saved = await overlay.sheet(LabelFormSheet, {
         defaultGroupId: groupId,
-        onSave: async (value: LabelFormValue) => {
-          const known = new Set(labels().map((label) => label.id));
-          const outcome = await review.labels.create(value.name, value.groupId);
-          if (outcome.ok) {
+        fields,
+        roles: roles(),
+        people: assignable ? peopleItems() : [],
+        assignments: {},
+        onSave: async (value: LabelFormValue): Promise<SaveOutcome> => {
+          if (!created) {
+            const known = new Set(labels().map((label) => label.id));
+            const outcome = await review.labels.create(
+              value.name,
+              value.groupId,
+            );
+            if (!outcome.ok) return outcome;
             created = labels().find((label) => !known.has(label.id));
           }
-          return outcome;
+          if (!created) return { ok: true };
+          return saveLabelValue(
+            created.id,
+            value,
+            {
+              name: created.name,
+              groupId: created.groupId ?? null,
+              description: '',
+              icon: null,
+              color: null,
+            },
+            fields,
+            {},
+          );
         },
       });
       return saved ? created : undefined;
@@ -98,59 +197,22 @@ export function useLabelActions() {
         label: { ...label, description: description || null },
         fields,
         roles: roles(),
-        people: fields.assignments
-          ? personItems(
-              review.tasks.people(),
-              me()?.id ?? '',
-              undefined,
-              avatarOf,
-            )
-          : [],
+        people: fields.assignments ? peopleItems() : [],
         assignments: current,
-        onSave: async (value: LabelFormValue): Promise<SaveOutcome> => {
-          // Solo lo que cambió: renombrar no toca el grupo ni la descripción, y al revés.
-          const change = {
-            ...(fields.name && value.name !== label.name
-              ? { name: value.name }
-              : {}),
-            ...(fields.name && value.groupId !== label.groupId
-              ? { groupId: value.groupId }
-              : {}),
-          };
-          if (Object.keys(change).length > 0) {
-            const outcome = await review.labels.update(id, change);
-            if (!outcome.ok) return outcome;
-          }
-          // Descripción, icono y color van en una sola llamada, con lo que cambió.
-          const text = value.description.trim();
-          const details = fields.description
-            ? {
-                ...(text !== description.trim()
-                  ? { description: text || null }
-                  : {}),
-                ...(value.icon !== (label.icon ?? null)
-                  ? { icon: value.icon }
-                  : {}),
-                ...(value.color !== (label.color ?? null)
-                  ? { color: value.color }
-                  : {}),
-              }
-            : {};
-          if (Object.keys(details).length > 0) {
-            const outcome = await review.labels.saveDetails(id, details);
-            if (!outcome.ok) return outcome;
-          }
-          if (
-            fields.assignments &&
-            !sameAssignments(value.assignments, current)
-          ) {
-            return review.labels.saveAssignments(
-              id,
-              assignmentsToList(value.assignments),
-            );
-          }
-          return { ok: true };
-        },
+        onSave: (value: LabelFormValue) =>
+          saveLabelValue(
+            id,
+            value,
+            {
+              name: label.name,
+              groupId: label.groupId ?? null,
+              description,
+              icon: label.icon ?? null,
+              color: label.color ?? null,
+            },
+            fields,
+            current,
+          ),
       });
       return saved ? labels().find((item) => item.id === id) : undefined;
     },

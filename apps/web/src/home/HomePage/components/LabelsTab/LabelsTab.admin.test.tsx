@@ -125,7 +125,7 @@ const buttons = (text: string, root: ParentNode = document) =>
 
 beforeEach(() => {
   localStorage.setItem('review:howto-dismissed', '1');
-  window.history.replaceState(null, '', '/configuracion/etiquetas');
+  window.history.replaceState(null, '', '/etiquetas');
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo = () => {};
 });
@@ -143,19 +143,21 @@ const confirmButton = () =>
     .filter((item) => !item.closest('[data-part="menu"]'))
     .at(-1);
 
-describe('Configuración: etiquetas', () => {
-  it('un admin ve la lista; una persona no ve nada', async () => {
+describe('Home: etiquetas', () => {
+  it('un admin ve la lista y «Nueva»; una persona ve la lista sin gestionarla', async () => {
     fakeApi([{ id: 'l1', name: 'Línea uno' }]);
     const host = mount(admin);
     await wait(200);
-    expect(host.textContent).toContain('Etiquetas');
     expect(host.textContent).toContain('Línea uno');
+    expect(buttons('Nueva', host)).toHaveLength(1);
+    expect(menuItem('Editar', host)).toBeDefined();
     for (const dispose of disposers.splice(0)) dispose();
     document.body.innerHTML = '';
     const other = mount(person);
     await wait(200);
-    expect(other.textContent).toContain('Solo para administradores');
-    expect(other.textContent).not.toContain('Línea uno');
+    expect(other.textContent).toContain('Línea uno');
+    expect(buttons('Nueva', other)).toHaveLength(0);
+    expect(menuItem('Editar', other)).toBeUndefined();
   });
 
   it('crea una etiqueta con su nombre y la lista la muestra', async () => {
@@ -181,6 +183,17 @@ describe('Configuración: etiquetas', () => {
       },
     ]);
     expect(host.textContent).toContain('Línea nueva');
+  });
+
+  it('crear usa el mismo formulario que editar, con descripción', async () => {
+    fakeApi([]);
+    const host = mount(admin);
+    await wait(200);
+    menuItem('Nueva etiqueta', host)?.click();
+    await wait(300);
+    const dialog = document.body.querySelector('dialog[open]');
+    expect(dialog?.textContent).toContain('Nombre');
+    expect(dialog?.textContent).toContain('Descripción');
   });
 
   it('renombra con el menú y solo manda el cambio', async () => {
@@ -238,15 +251,14 @@ describe('Configuración: etiquetas', () => {
     );
     const host = mount(admin);
     await wait(200);
-    // Los roles de etiqueta tienen su propia sección debajo; aquí solo cuentan los grupos.
-    expect(
-      [...host.querySelectorAll('h2')]
-        .map((h) => h.textContent)
-        .filter((text) => text !== 'Roles de etiqueta'),
-    ).toEqual(['Áreas', 'Vacío', 'Sin grupo']);
+    expect([...host.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'Áreas',
+      'Vacío',
+      'Sin grupo',
+    ]);
     expect(host.textContent).toContain('Este grupo no tiene etiquetas');
 
-    buttons('Nuevo grupo', host)[0]?.click();
+    menuItem('Nuevo grupo', host)?.click();
     await wait(300);
     const input =
       document.body.querySelector<HTMLInputElement>('dialog[open] input');
@@ -264,6 +276,20 @@ describe('Configuración: etiquetas', () => {
       },
     ]);
     expect(host.textContent).toContain('Proyectos');
+  });
+
+  it('un grupo vacío solo lo ve un admin', async () => {
+    fakeApi(
+      [{ id: 'l1', name: 'Una', groupId: 'g1' }],
+      [
+        { id: 'g1', name: 'Áreas' },
+        { id: 'g2', name: 'Vacío' },
+      ],
+    );
+    const other = mount(person);
+    await wait(200);
+    expect(other.textContent).toContain('Áreas');
+    expect(other.textContent).not.toContain('Vacío');
   });
 
   it('mover una etiqueta de grupo manda solo el grupo; dejarla sin grupo manda null', async () => {
@@ -321,7 +347,7 @@ describe('Configuración: etiquetas', () => {
     await wait(200);
     const input = host.querySelector<HTMLInputElement>('input[type="search"]');
     expect(input?.getAttribute('placeholder')).toBe('Buscar etiquetas');
-    expect(buttons('Nueva etiqueta', host)).toHaveLength(1);
+    expect(buttons('Nueva', host)).toHaveLength(1);
     const type = (text: string) => {
       if (!input) throw new Error('falta el buscador');
       input.value = text;
@@ -331,7 +357,8 @@ describe('Configuración: etiquetas', () => {
       [...host.querySelectorAll('li a')].map((item) => item.textContent);
     type('tecnologia');
     await wait(50);
-    expect(shown()).toEqual(['Tecnología']);
+    expect(shown().join(' ')).toContain('Tecnología');
+    expect(shown().join(' ')).not.toContain('Salud');
     expect(host.textContent).toContain('1 de 6');
     type('zzz');
     await wait(50);
@@ -351,6 +378,6 @@ describe('Configuración: etiquetas', () => {
     const host = mount(admin);
     await wait(200);
     expect(host.querySelector('input[type="search"]')).toBeNull();
-    expect(buttons('Nueva etiqueta', host)).toHaveLength(1);
+    expect(buttons('Nueva', host)).toHaveLength(1);
   });
 });

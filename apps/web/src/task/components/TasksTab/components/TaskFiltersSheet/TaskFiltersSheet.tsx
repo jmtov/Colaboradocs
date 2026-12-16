@@ -1,11 +1,10 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { Button, Group, Sheet } from '@enrique/ui';
+import { Button, ChoiceRow, Group, Sheet } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
 import { labelGroups, labelItems } from '@/label/label.utils';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import PickRow from '@/shared/ui/PickRow/PickRow';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';
 import { statusItems } from '@/task/task.utils';
 import { useTaskFiltersSheet } from './TaskFiltersSheet.hooks';
@@ -85,13 +84,13 @@ export default function TaskFiltersSheet(props: TaskFiltersSheetProps) {
             onChange={sheet.setGrouping}
           />
           <Show when={sheet.grouping() === 'status'}>
-            <PickRow
+            <ChoiceRow
               label="Orden de las columnas"
               value={sheet
                 .statusOrder()
                 .map((item) => TASK_STATUS_LABELS[item])
                 .join(' → ')}
-              onPick={() => void sheet.pickOrder()}
+              onClick={() => void sheet.pickOrder()}
             />
           </Show>
           <ItemSelectField

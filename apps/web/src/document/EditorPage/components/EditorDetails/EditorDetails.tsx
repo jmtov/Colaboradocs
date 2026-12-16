@@ -3,14 +3,21 @@ import {
   MAX_DOCUMENT_DESCRIPTION_LENGTH,
   MAX_DOCUMENT_TITLE_LENGTH,
 } from '@colaboradocs/review-core';
-import { FieldInput, FieldRow, Group, TextAreaRow } from '@enrique/ui';
+import {
+  ChoiceRow,
+  FieldInput,
+  FieldRow,
+  Group,
+  PickerRow,
+  TextAreaRow,
+} from '@enrique/ui';
 import { Show } from 'solid-js';
 import { kindItems } from '@/document/components/DocumentForm/DocumentForm.utils';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
-import PickRow from '@/shared/ui/PickRow/PickRow';
 import { DATE_HINTS } from './EditorDetails.constants';
 import styles from './EditorDetails.module.css';
 import type { EditorDetailsProps } from './EditorDetails.types';
+import { formatDocumentDate } from './EditorDetails.utils';
 
 /**
  * Los datos del documento, a la vista antes del contenido (se editan en el sitio, sin hoja ni
@@ -55,27 +62,27 @@ export default function EditorDetails(props: EditorDetailsProps) {
             set('type', (ids[0] as DocumentKind | undefined) ?? 'other')
           }
         />
-        <FieldRow label="Fecha">
-          <FieldInput
-            type="date"
-            value={props.details.date}
-            onInput={(event) => set('date', event.currentTarget.value)}
-          />
-        </FieldRow>
+        <PickerRow
+          label="Fecha"
+          type="date"
+          text={formatDocumentDate(props.details.date)}
+          value={props.details.date}
+          onInput={(value) => set('date', value)}
+        />
         <Show when={props.details.type === 'initiative'}>
-          <PickRow
+          <ChoiceRow
             label="Responsable"
             value={props.details.owner || 'Elegir…'}
             empty={!props.details.owner}
-            onPick={() => props.onPickPeople('owner')}
+            onClick={() => props.onPickPeople('owner')}
           />
         </Show>
         <Show when={props.details.type === 'minutes'}>
-          <PickRow
+          <ChoiceRow
             label="Participantes"
             value={props.details.attendees || 'Elegir…'}
             empty={!props.details.attendees}
-            onPick={() => props.onPickPeople('attendees')}
+            onClick={() => props.onPickPeople('attendees')}
           />
         </Show>
       </Group>

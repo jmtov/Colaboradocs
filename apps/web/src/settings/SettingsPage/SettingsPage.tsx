@@ -1,7 +1,7 @@
 import { AccessPanel } from '@colaboradocs/review-ui';
-import KeyIcon from 'lucide-solid/icons/key';
 import TagIcon from 'lucide-solid/icons/tag';
 import UserIcon from 'lucide-solid/icons/user';
+import UsersIcon from 'lucide-solid/icons/users';
 import { Match, Show, Switch } from 'solid-js';
 import PersonFormSheet from '@/person/components/PersonFormSheet/PersonFormSheet';
 import { usePersonAvatar } from '@/person/person.hooks';
@@ -10,7 +10,7 @@ import PageBar from '@/shared/ui/PageBar/PageBar';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs, { type TabEntry } from '@/shared/ui/Tabs/Tabs';
 import AccessToolbar from './components/AccessToolbar/AccessToolbar';
-import LabelsPanel from './components/LabelsPanel/LabelsPanel';
+import LabelRolesPanel from './components/LabelRolesPanel/LabelRolesPanel';
 import ProfilePanel from './components/ProfilePanel/ProfilePanel';
 import { SETTINGS_ORDER, SETTINGS_TITLES } from './SettingsPage.constants';
 import { useSettingsPage } from './SettingsPage.hooks';
@@ -24,11 +24,11 @@ type Props = {
 
 const TAB_ICONS = {
   profile: UserIcon,
-  access: KeyIcon,
+  access: UsersIcon,
   labels: TagIcon,
 };
 
-/** Configuración: el encabezado de siempre, las secciones en tabs (perfil para todas las personas; accesos y etiquetas, para admins) y, debajo, la que toca. */
+/** Configuración: el encabezado de siempre, las secciones en tabs (perfil para todas las personas; personas y roles de etiqueta, para admins) y, debajo, la que toca. */
 export default function SettingsPage(props: Props) {
   const settings = useSettingsPage(() => props.page);
   const avatarOf = usePersonAvatar();
@@ -92,7 +92,7 @@ export default function SettingsPage(props: Props) {
                     />
                   </Match>
                   <Match when={shown() === 'labels'}>
-                    <LabelsPanel />
+                    <LabelRolesPanel />
                   </Match>
                 </Switch>
               )}
