@@ -16,5 +16,10 @@
       "database_id": "REEMPLAZAR",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // Canal en vivo (avisa cambios a la web y a claude-comments). Sin estos dos bloques, la web sondea.
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE", "class_name": "LiveHub" }]
+  },
+  "migrations": [{ "tag": "live-1", "new_sqlite_classes": ["LiveHub"] }]
 }

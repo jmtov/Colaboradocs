@@ -22,6 +22,7 @@ import {
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import { idempotent } from '@/shared/idempotency.middleware';
+import { emitLive } from '@/shared/live.utils';
 
 const BLOCK_ID_PATTERN = /^[a-z0-9-]{1,100}$/;
 
@@ -100,6 +101,7 @@ export const reviewRoute = new Hono<AppEnv>()
       id,
       new Date().toISOString(),
     );
+    emitLive(c, { type: 'comments', documentId });
     const created = await findComment(c.env.DB, documentId, id);
     return c.json(created, 201);
   })
@@ -116,6 +118,10 @@ export const reviewRoute = new Hono<AppEnv>()
       return errorResponse(c, 'forbidden');
     }
     await clearCommentText(c.env.DB, comment.id);
+    emitLive(c, {
+      type: 'comments',
+      documentId: c.req.param('documentId'),
+    });
     return c.body(null, 204);
   })
 
@@ -140,6 +146,10 @@ export const reviewRoute = new Hono<AppEnv>()
       comment.id,
       body.resolved ? new Date().toISOString() : null,
     );
+    emitLive(c, {
+      type: 'comments',
+      documentId: c.req.param('documentId'),
+    });
     return c.body(null, 204);
   })
 
@@ -154,6 +164,10 @@ export const reviewRoute = new Hono<AppEnv>()
       c.get('reviewer').id,
       new Date().toISOString(),
     );
+    emitLive(c, {
+      type: 'approvals',
+      documentId: c.req.param('documentId'),
+    });
     return c.body(null, 204);
   })
 
@@ -167,5 +181,9 @@ export const reviewRoute = new Hono<AppEnv>()
       blockId,
       c.get('reviewer').id,
     );
+    emitLive(c, {
+      type: 'approvals',
+      documentId: c.req.param('documentId'),
+    });
     return c.body(null, 204);
   });

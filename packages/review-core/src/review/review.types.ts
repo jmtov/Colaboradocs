@@ -165,3 +165,35 @@ export type CommentFeed = {
   cursor: number;
   comments: (ReviewComment & { documentId: string })[];
 };
+
+/**
+ * Aviso por el canal en vivo: dice qué cambió, sin contenido. Quien lo recibe vuelve a pedirlo por
+ * la API, que es donde se deciden los permisos.
+ */
+export type LiveEvent = {
+  type: 'comments' | 'approvals' | 'document';
+  documentId: string;
+};
+
+/** Un hilo que pide atención: tiene algo sin leer o sigue sin resolver. */
+export type NotificationThread = {
+  documentId: string;
+  documentTitle: string;
+  rootId: string;
+  blockId: string;
+  blockExcerpt: string;
+  /** El último comentario del hilo. */
+  lastCommentId: string;
+  lastAuthor: string;
+  lastText: string;
+  lastAt: string;
+  /** Comentarios de otras personas que quien pregunta no ha visto. */
+  unread: number;
+  resolved: boolean;
+};
+
+export type Notifications = {
+  unread: number;
+  /** Primero lo sin leer; dentro de cada grupo, lo más reciente. */
+  threads: NotificationThread[];
+};

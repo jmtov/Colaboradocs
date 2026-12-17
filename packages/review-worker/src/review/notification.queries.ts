@@ -1,0 +1,153 @@
+import {
+  groupThreads,
+  type Notifications,
+  type NotificationThread,
+  type ReviewComment,
+} from '@colaboradocs/review-core';
+
+/** La marca de «todo leído» en `comment_reads`. */
+const ALL_THREADS = '*';
+
+type Row = {
+  seq: number;
+  document_id: string;
+  title: string;
+  id: string;
+  block_id: string;
+  parent_id: string | null;
+  reviewer_id: string;
+  author_name: string;
+  text: string | null;
+  block_excerpt: string;
+  resolved_at: string | null;
+  created_at: string;
+};
+
+/** Los comentarios de documentos y presentaciones que no están archivados. */
+const LIVE_COMMENTS = `
+  SELECT c.rowid AS seq, c.document_id, COALESCE(d.title, k.title) AS title, c.id, c.block_id,
+         c.parent_id, c.reviewer_id, r.name AS author_name, c.text, c.block_excerpt,
+         c.resolved_at, c.created_at
+  FROM comments c
+  JOIN reviewers r ON r.id = c.reviewer_id
+  LEFT JOIN documents d ON d.id = c.document_id AND d.archived_at IS NULL
+  LEFT JOIN decks k ON 'deck:' || k.id = c.document_id AND k.archived_at IS NULL
+  WHERE d.id IS NOT NULL OR k.id IS NOT NULL
+  ORDER BY c.rowid`;
+
+function toComment(row: Row): ReviewComment {
+  return {
+    id: row.id,
+    blockId: row.block_id,
+    parentId: row.parent_id,
+    authorId: row.reviewer_id,
+    authorName: row.author_name,
+    authorMunicipality: null,
+    text: row.text,
+    blockExcerpt: row.block_excerpt,
+    createdAt: row.created_at,
+    resolved: row.resolved_at !== null,
+  };
+}
+
+async function readMarks(db: D1Database, reviewerId: string) {
+  const [baseline, reads] = await Promise.all([
+    db.prepare('SELECT seq FROM comment_baseline').first<{ seq: number }>(),
+    db
+      .prepare('SELECT thread_id, seq FROM comment_reads WHERE reviewer_id = ?')
+      .bind(reviewerId)
+      .all<{ thread_id: string; seq: number }>(),
+  ]);
+  const marks = new Map(reads.results.map((r) => [r.thread_id, r.seq]));
+  const floor = Math.max(baseline?.seq ?? 0, marks.get(ALL_THREADS) ?? 0);
+  return (threadId: string) => Math.max(floor, marks.get(threadId) ?? 0);
+}
+
+export async function listNotifications(
+  db: D1Database,
+  reviewerId: string,
+): Promise<Notifications> {
+  const [{ results }, readUpTo] = await Promise.all([
+    db.prepare(LIVE_COMMENTS).all<Row>(),
+    readMarks(db, reviewerId),
+  ]);
+  const byDocument = Map.groupBy(results, (row) => row.document_id);
+  const threads: NotificationThread[] = [];
+  for (const [documentId, rows] of byDocument) {
+    const seqOf = new Map(rows.map((row) => [row.id, row.seq]));
+    const grouped = groupThreads(rows.map(toComment));
+    for (const thread of [...grouped.values()].flat()) {
+      const { root, replies } = thread;
+      const alive = [root, ...replies].filter((c) => c.text !== null);
+      const last = alive.at(-1);
+      if (!last) continue;
+      const mark = readUpTo(root.id);
+      const unread = alive.filter(
+        (c) => c.authorId !== reviewerId && (seqOf.get(c.id) ?? 0) > mark,
+      ).length;
+      if (unread === 0 && root.resolved) continue;
+      threads.push({
+        documentId,
+        documentTitle: rows[0]?.title ?? documentId,
+        rootId: root.id,
+        blockId: root.blockId,
+        blockExcerpt: root.blockExcerpt,
+        lastCommentId: last.id,
+        lastAuthor: last.authorName,
+        lastText: last.text ?? '',
+        lastAt: last.createdAt,
+        unread,
+        resolved: root.resolved,
+      });
+    }
+  }
+  threads.sort(
+    (a, b) =>
+      Number(b.unread > 0) - Number(a.unread > 0) ||
+      b.lastAt.localeCompare(a.lastAt),
+  );
+  return {
+    unread: threads.reduce((total, t) => total + t.unread, 0),
+    threads,
+  };
+}
+
+const UPSERT_MARK = `
+  INSERT INTO comment_reads (reviewer_id, thread_id, seq) VALUES (?, ?, ?)
+  ON CONFLICT (reviewer_id, thread_id) DO UPDATE SET seq = MAX(seq, excluded.seq)`;
+
+/**
+ * Leído hasta el comentario que la persona vio, no hasta lo que haya ahora: una respuesta que
+ * llegue mientras tanto sigue sin leer. Devuelve false si ese comentario no es del documento.
+ */
+export async function markThreadRead(
+  db: D1Database,
+  reviewerId: string,
+  documentId: string,
+  threadId: string,
+  lastCommentId: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      'SELECT rowid AS seq FROM comments WHERE document_id = ? AND id = ?',
+    )
+    .bind(documentId, lastCommentId)
+    .first<{ seq: number }>();
+  if (!row) return false;
+  await db.prepare(UPSERT_MARK).bind(reviewerId, threadId, row.seq).run();
+  return true;
+}
+
+export async function markAllRead(
+  db: D1Database,
+  reviewerId: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO comment_reads (reviewer_id, thread_id, seq)
+       SELECT ?, ?, COALESCE(MAX(rowid), 0) FROM comments WHERE true
+       ON CONFLICT (reviewer_id, thread_id) DO UPDATE SET seq = excluded.seq`,
+    )
+    .bind(reviewerId, ALL_THREADS)
+    .run();
+}

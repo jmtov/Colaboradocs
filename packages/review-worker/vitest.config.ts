@@ -11,6 +11,9 @@ export default defineConfig(async () => {
         miniflare: {
           compatibilityDate: '2026-07-01',
           d1Databases: ['DB'],
+          durableObjects: {
+            LIVE: { className: 'LiveHub', useSQLite: true },
+          },
           bindings: {
             TOKEN_SECRET: 'secreto-de-prueba',
             MIGRATIONS: migrations,

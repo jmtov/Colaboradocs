@@ -43,6 +43,7 @@ import {
   invalidAssigneeIds,
   managedLabelIdsFor,
 } from '@/shared/label-role.queries';
+import { emitLive } from '@/shared/live.utils';
 
 /**
  * Las etiquetas con las que un documento nuevo puede nacer. Un admin o el agente, cualquiera que exista;
@@ -171,6 +172,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
       c.get('reviewer').id,
       new Date().toISOString(),
     );
+    emitLive(c, { type: 'document', documentId: id });
     return c.json(saved, saved.created ? 201 : 200);
   })
 
@@ -336,6 +338,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
     }
     const now = new Date().toISOString();
     const saved = await saveDocument(c.env.DB, draft.content, caller.id, now);
+    emitLive(c, { type: 'document', documentId: id });
     if (saved.created && labelIds.length > 0) {
       const existing = await missingLabelIds(c.env.DB, labelIds);
       const valid = labelIds.filter((label) => !existing.includes(label));
