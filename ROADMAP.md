@@ -282,11 +282,12 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 
 ### 2. Comentarios para el agente (consultando)
 - [x] `GET /api/comments?since=`: comentarios nuevos de todos los documentos, con cursor sin pérdidas.
-- En claude-comments: fuente nueva que consulta cada 5–10 s, con dispositivo fijo para el PIN del agente.
-- Dispara solo con `@claude` o `@claude/<sesión>` escrito por autores permitidos (lista en configuración local).
-- El hilo queda en la sesión que lo recibe; sin sesión abierta, queda pendiente.
-- La respuesta se publica por la API como el agente, sin repetirse al reintentar.
-- Mapa local documento → carpeta de proyecto para un `@claude` sin sesión.
+- [x] En claude-comments (rama `colaboradocs-source`): fuente nueva que consulta cada 5–10 s, con dispositivo fijo para el PIN del agente.
+- [x] Dispara solo con `@claude` o `@claude/<sesión>` escrito por autores permitidos (lista en configuración local).
+- [x] El hilo queda en la sesión que lo recibe; sin sesión abierta, queda pendiente.
+- [x] La respuesta se publica por la API como el agente, sin repetirse al reintentar.
+- [x] Mapa local documento → carpeta de proyecto para un `@claude` sin sesión.
+- [ ] Falta: desplegar la API, configurar el PIN del agente y probar con una sesión real.
 
 ### 3. Avisos en vivo
 - Un Durable Object por instancia, WebSocket con hibernación.
