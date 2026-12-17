@@ -25,6 +25,9 @@ export { blockTextOf } from './BlockLayer/blockText.utils';
 export { default as BottomSheet } from './BottomSheet/BottomSheet';
 export { default as Button } from './Button/Button';
 export { default as ConfirmSheet } from './ConfirmSheet/ConfirmSheet';
+export { default as CommentComposer } from './comments/CommentComposer/CommentComposer';
+export { default as CommentItem } from './comments/CommentItem/CommentItem';
+export { default as CommentText } from './comments/CommentText/CommentText';
 export { default as MenuConfirm } from './MenuConfirm/MenuConfirm';
 export { default as MenuItem } from './MenuItem/MenuItem';
 export { default as MenuPanel } from './MenuPanel/MenuPanel';
@@ -44,6 +47,6 @@ export type {
 export { useSnackbar } from './snackbar/useSnackbar';
 export type { DownloadKind } from './store/createDownloadsStore';
 export type { SyncEntry, SyncOp } from './store/createSyncStore';
-export type { RoleField } from './store/role.utils';
+export type { PersonAvatarRender, RoleField } from './store/role.utils';
 export { default as ThreadSheet } from './ThreadSheet/ThreadSheet';
-export { formatRelativeTime } from './time/time.utils';
+export { formatCommentTime, formatRelativeTime } from './time/time.utils';

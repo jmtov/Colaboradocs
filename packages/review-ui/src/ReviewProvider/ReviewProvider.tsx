@@ -6,7 +6,7 @@ import { discoverLegacyPrefixes } from '../session/session.utils';
 import SnackbarProvider from '../snackbar/SnackbarProvider';
 import { createSnackbarStore } from '../snackbar/snackbar.store';
 import { createReviewStore } from '../store/createReviewStore';
-import type { RoleField } from '../store/role.utils';
+import type { PersonAvatarRender, RoleField } from '../store/role.utils';
 import { ReviewContext } from './review.context';
 
 type Props = {
@@ -24,6 +24,8 @@ type Props = {
   personSheet?: (
     props: SheetLayerProps<undefined> & { person: PersonRef },
   ) => JSX.Element;
+  /** La foto junto a cada comentario (la pone la app). Sin ella, solo el nombre. */
+  personAvatar?: PersonAvatarRender;
   children: JSX.Element;
 };
 
@@ -45,6 +47,7 @@ export default function ReviewProvider(props: Props) {
     legacyPrefixes: discoverLegacyPrefixes(storage, 'review'),
     roleField: () => props.roleField,
     personSheet: () => props.personSheet,
+    personAvatar: () => props.personAvatar,
     notify: (message, tone) => snackbar.show(message, { tone }),
   });
   store.start();

@@ -55,6 +55,7 @@ import {
   describeLoginError,
   describePublishError,
 } from './review.messages';
+import type { PersonAvatarRender } from './role.utils';
 import { DEFAULT_ROLE_FIELD, formatRole, type RoleField } from './role.utils';
 
 /** Cada cuánto se vuelve a pedir el estado de la revisión mientras la pestaña está visible. */
@@ -76,6 +77,8 @@ export type ReviewStoreOptions = {
   roleField?: () => RoleField | undefined;
   /** La hoja de persona de la app (ver `ReviewProvider`). */
   personSheet?: () => ReviewProviderPersonSheet | undefined;
+  /** La foto junto a cada comentario (ver `ReviewProvider`). */
+  personAvatar?: () => PersonAvatarRender | undefined;
   /** Prefijos de sesiones guardadas por documento, a adoptar (ver `createSessionStorage`). */
   legacyPrefixes?: string[];
   /** Da un aviso breve (la capa de avisos); el store solo avisa de lo suyo: sesión vencida, acciones que fallan. */
@@ -541,6 +544,9 @@ export function createReviewStore(options: ReviewStoreOptions) {
     /** La hoja de persona de la app, si la puso; sin ella, quien la use dibuja algo propio. */
     get personSheet() {
       return options.personSheet?.();
+    },
+    get personAvatar() {
+      return options.personAvatar?.();
     },
     role: {
       get label() {

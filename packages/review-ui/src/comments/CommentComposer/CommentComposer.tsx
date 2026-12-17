@@ -1,27 +1,38 @@
-import { MAX_COMMENT_LENGTH } from '@colaboradocs/review-core';
+import {
+  MAX_COMMENT_LENGTH,
+  type ReviewerLabel,
+} from '@colaboradocs/review-core';
 import SendIcon from 'lucide-solid/icons/send';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, Show } from 'solid-js';
-import Button from '../../../Button/Button';
+import Button from '../../Button/Button';
 import MentionList from '../MentionList/MentionList';
 import { useMentionPicker } from './CommentComposer.hooks';
 import styles from './CommentComposer.module.css';
 
-/** Desde cuántos caracteres se muestra el contador. */
-const COUNTER_FROM = MAX_COMMENT_LENGTH - 300;
+/** A cuántos caracteres del tope se muestra el contador. */
+const COUNTER_MARGIN = 300;
 
 type Props = {
   placeholder: string;
+  /** Nombre accesible del campo; por omisión, el placeholder. */
+  label?: string;
   submitLabel: string;
+  /** A quiénes se puede mencionar con «@». */
+  people: ReviewerLabel[];
+  /** Con texto de partida, es una edición. */
+  initialValue?: string;
+  maxLength?: number;
   /** Devuelve true si se guardó: ahí se vacía el campo. */
   onSubmit: (text: string) => Promise<boolean>;
   onCancel?: () => void;
 };
 
 export default function CommentComposer(props: Props) {
-  const [text, setText] = createSignal('');
+  const [text, setText] = createSignal(props.initialValue ?? '');
   const [busy, setBusy] = createSignal(false);
-  const mentions = useMentionPicker(text, setText);
+  const mentions = useMentionPicker(text, setText, () => props.people);
+  const maxLength = () => props.maxLength ?? MAX_COMMENT_LENGTH;
 
   async function send() {
     const value = text().trim();
@@ -37,8 +48,8 @@ export default function CommentComposer(props: Props) {
       <textarea
         class={styles.field}
         placeholder={props.placeholder}
-        aria-label={props.placeholder}
-        maxLength={MAX_COMMENT_LENGTH}
+        aria-label={props.label ?? props.placeholder}
+        maxLength={maxLength()}
         value={text()}
         onInput={(event) => mentions.onInput(event.currentTarget)}
         onClick={(event) => mentions.track(event.currentTarget)}
@@ -53,9 +64,9 @@ export default function CommentComposer(props: Props) {
         onPick={mentions.pick}
       />
       <div class={styles.row}>
-        <Show when={text().length >= COUNTER_FROM}>
+        <Show when={text().length >= maxLength() - COUNTER_MARGIN}>
           <span class={styles.count}>
-            {text().length}/{MAX_COMMENT_LENGTH}
+            {text().length}/{maxLength()}
           </span>
         </Show>
         <Show when={props.onCancel}>

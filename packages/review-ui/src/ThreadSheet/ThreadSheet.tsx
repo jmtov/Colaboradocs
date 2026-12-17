@@ -1,7 +1,7 @@
 import { For, Show } from 'solid-js';
 import BottomSheet from '../BottomSheet/BottomSheet';
+import CommentComposer from '../comments/CommentComposer/CommentComposer';
 import type { SheetLayerProps } from '../overlay/overlay.types';
-import CommentComposer from './components/CommentComposer/CommentComposer';
 import ThreadView from './components/ThreadView/ThreadView';
 import { useThreadSheet } from './ThreadSheet.hooks';
 import styles from './ThreadSheet.module.css';
@@ -45,6 +45,7 @@ export default function ThreadSheet(props: Props) {
       <CommentComposer
         placeholder="Escribe un comentario sobre este párrafo"
         submitLabel="Comentar"
+        people={sheet.people()}
         onSubmit={sheet.submitComment}
       />
     </BottomSheet>

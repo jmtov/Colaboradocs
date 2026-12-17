@@ -6,9 +6,9 @@
 .field {
   width: 100%;
   min-height: 4.5rem;
-  padding: 0.625rem var(--space-3);
+  padding: var(--space-2) var(--space-3);
   font: inherit;
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-sm);
   line-height: var(--leading-relaxed);
   color: var(--fg);
   background: var(--bg);
@@ -17,8 +17,8 @@
 }
 
 .field:focus-visible {
-  outline: var(--border-w-strong) solid var(--fg);
-  outline-offset: 2px;
+  border-color: var(--muted);
+  outline: none;
 }
 
 .row {

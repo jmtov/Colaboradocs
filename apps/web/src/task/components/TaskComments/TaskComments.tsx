@@ -2,32 +2,22 @@ import {
   MAX_TASK_COMMENT_LENGTH,
   type TaskComment,
 } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
-import { Avatar, Button, Menu, SectionTitle } from '@enrique/ui';
-import CheckIcon from 'lucide-solid/icons/check';
-import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
-import PencilIcon from 'lucide-solid/icons/pencil-line';
-import SendIcon from 'lucide-solid/icons/send';
-import TrashIcon from 'lucide-solid/icons/trash';
-import CloseIcon from 'lucide-solid/icons/x';
+import {
+  CommentComposer,
+  CommentItem,
+  CommentText,
+  formatCommentTime,
+  useOverlay,
+  useReview,
+} from '@colaboradocs/review-ui';
+import { Avatar, SectionTitle } from '@enrique/ui';
 import { For, Show } from 'solid-js';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import TextButton from '@/shared/ui/TextButton/TextButton';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useTaskComments } from './TaskComments.hooks';
 import styles from './TaskComments.module.css';
 
 type Props = { taskId: string };
-
-/** Una fecha corta: «11 dic, 07:30». */
-function when(comment: TaskComment): string {
-  return new Date(comment.createdAt).toLocaleString('es', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 /** Los comentarios de una tarea y la caja para escribir uno; lo ve y lo escribe cualquier persona. */
 export default function TaskComments(props: Props) {
@@ -47,6 +37,15 @@ export default function TaskComments(props: Props) {
     });
   }
 
+  const when = (comment: TaskComment) =>
+    [
+      formatCommentTime(comment.createdAt),
+      comment.editedAt ? 'editado' : '',
+      list.isPending(comment) ? 'pendiente de enviar' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
   return (
     <section class={styles.section} aria-label="Comentarios de la tarea">
       <SectionTitle as="h3">
@@ -64,9 +63,10 @@ export default function TaskComments(props: Props) {
         <ul class={styles.list}>
           <For each={list.comments()}>
             {(comment) => (
-              <li class={styles.comment}>
-                <div class={styles.head}>
-                  <span class={styles.author}>
+              <li>
+                <CommentItem
+                  authorName={comment.authorName}
+                  avatar={
                     <Avatar
                       name={comment.authorName}
                       src={review.peopleAvatars.urlFor(
@@ -75,74 +75,37 @@ export default function TaskComments(props: Props) {
                       )}
                       size="xs"
                     />
-                    <TextButton resting onClick={() => openAuthor(comment)}>
-                      {comment.authorName}
-                    </TextButton>
-                    <span class={styles.date}>
-                      {when(comment)}
-                      <Show when={comment.editedAt}> · editado</Show>
-                      <Show when={list.isPending(comment)}>
-                        {' '}
-                        · pendiente de enviar
-                      </Show>
-                    </span>
-                  </span>
-                  <Show when={list.canEdit(comment) || list.canRemove(comment)}>
-                    <Menu
-                      label={'Opciones del comentario'}
-                      trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
-                      items={[
-                        ...(list.canEdit(comment)
-                          ? [
-                              {
-                                label: 'Editar',
-                                icon: PencilIcon,
-                                onSelect: () => list.startEdit(comment),
-                              },
-                            ]
-                          : []),
-                        ...(list.canRemove(comment)
-                          ? [
-                              {
-                                label: 'Eliminar',
-                                icon: TrashIcon,
-                                tone: 'danger' as const,
-                                onSelect: () => void list.remove(comment),
-                              },
-                            ]
-                          : []),
-                      ]}
+                  }
+                  onAuthor={() => openAuthor(comment)}
+                  when={when(comment)}
+                  onEdit={
+                    list.canEdit(comment)
+                      ? () => list.startEdit(comment)
+                      : undefined
+                  }
+                  onDelete={
+                    list.canRemove(comment)
+                      ? () => void list.remove(comment)
+                      : undefined
+                  }
+                >
+                  <Show
+                    when={list.editingId() === comment.id}
+                    fallback={
+                      <CommentText text={comment.text} people={list.people()} />
+                    }
+                  >
+                    <CommentComposer
+                      placeholder="Editar el comentario"
+                      submitLabel="Guardar"
+                      initialValue={comment.text}
+                      maxLength={MAX_TASK_COMMENT_LENGTH}
+                      people={list.people()}
+                      onSubmit={list.saveEdit}
+                      onCancel={list.cancelEdit}
                     />
                   </Show>
-                </div>
-                <Show
-                  when={list.editingId() === comment.id}
-                  fallback={<p class={styles.text}>{comment.text}</p>}
-                >
-                  <div class={styles.compose}>
-                    <textarea
-                      class={styles.field}
-                      value={list.draft()}
-                      maxLength={MAX_TASK_COMMENT_LENGTH}
-                      aria-label="Editar el comentario"
-                      onInput={(event) =>
-                        list.setDraft(event.currentTarget.value)
-                      }
-                    />
-                    <div class={styles.actions}>
-                      <Button icon={CloseIcon} onClick={list.cancelEdit}>
-                        Cancelar
-                      </Button>
-                      <Button
-                        icon={CheckIcon}
-                        variant="solid"
-                        onClick={() => void list.saveEdit()}
-                      >
-                        Guardar
-                      </Button>
-                    </div>
-                  </div>
-                </Show>
+                </CommentItem>
               </li>
             )}
           </For>
@@ -151,25 +114,14 @@ export default function TaskComments(props: Props) {
       <Show when={list.error()}>
         {(message) => <p class={styles.error}>{message()}</p>}
       </Show>
-      <div class={styles.compose}>
-        <textarea
-          class={styles.field}
-          value={list.text()}
-          maxLength={MAX_TASK_COMMENT_LENGTH}
-          placeholder="Escribe un comentario"
-          aria-label="Nuevo comentario"
-          onInput={(event) => list.setText(event.currentTarget.value)}
-        />
-        <div class={styles.actions}>
-          <Button
-            icon={SendIcon}
-            variant="solid"
-            onClick={() => void list.send()}
-          >
-            Comentar
-          </Button>
-        </div>
-      </div>
+      <CommentComposer
+        placeholder="Escribe un comentario"
+        label="Nuevo comentario"
+        submitLabel="Comentar"
+        maxLength={MAX_TASK_COMMENT_LENGTH}
+        people={list.people()}
+        onSubmit={list.send}
+      />
     </section>
   );
 }

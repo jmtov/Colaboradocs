@@ -8,12 +8,9 @@ export function useTaskComments(taskId: () => string) {
   // null = todavía no llegaron.
   const [loaded, setComments] = createSignal<TaskComment[] | null>(null);
   const [failed, setFailed] = createSignal(false);
-  const [text, setText] = createSignal('');
-  const [sending, setSending] = createSignal(false);
   // Por qué no se pudo comentar o borrar; se ve junto a la caja de texto.
-  // El comentario que se está editando y su texto.
+  // El comentario que se está editando.
   const [editingId, setEditingId] = createSignal<string | null>(null);
-  const [draft, setDraft] = createSignal('');
   const [error, setError] = createSignal<string | undefined>();
 
   async function load() {
@@ -25,6 +22,16 @@ export function useTaskComments(taskId: () => string) {
     }
   }
   onMount(load);
+  // Para mencionar: fuera de un documento no hay revisores cargados.
+  onMount(() => {
+    if (!review.snapshot() && review.tasks.people().length === 0) {
+      void review.tasks.loadPeople();
+    }
+  });
+  const people = () => {
+    const reviewers = Object.values(review.snapshot()?.reviewers ?? {});
+    return reviewers.length > 0 ? reviewers : review.tasks.people();
+  };
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
@@ -65,41 +72,40 @@ export function useTaskComments(taskId: () => string) {
     ),
   );
 
-  async function send() {
-    const value = text().trim();
-    if (!value || sending()) return;
-    setSending(true);
+  async function send(value: string): Promise<boolean> {
     setError(undefined);
     const result = await review.tasks.addComment(taskId(), value);
-    setSending(false);
-    if (result.ok) {
-      // Si quedó en la cola ya se ve en la lista, como pendiente.
-      if ('comment' in result) {
-        const { comment } = result;
-        setComments((current) => [...(current ?? []), comment]);
-      }
-      setText('');
-    } else setError(result.message);
+    if (!result.ok) {
+      setError(result.message);
+      return false;
+    }
+    // Si quedó en la cola ya se ve en la lista, como pendiente.
+    if ('comment' in result) {
+      const { comment } = result;
+      setComments((current) => [...(current ?? []), comment]);
+    }
+    return true;
   }
 
   function startEdit(comment: TaskComment) {
     setEditingId(comment.id);
-    setDraft(comment.text);
     setError(undefined);
   }
 
-  async function saveEdit() {
+  async function saveEdit(value: string): Promise<boolean> {
     const id = editingId();
-    const value = draft().trim();
-    if (!id || !value) return;
+    if (!id) return false;
     setError(undefined);
     const result = await review.tasks.editComment(taskId(), id, value);
-    if (result.ok) {
-      setComments((current) =>
-        (current ?? []).map((item) => (item.id === id ? result.comment : item)),
-      );
-      setEditingId(null);
-    } else setError(result.message);
+    if (!result.ok) {
+      setError(result.message);
+      return false;
+    }
+    setComments((current) =>
+      (current ?? []).map((item) => (item.id === id ? result.comment : item)),
+    );
+    setEditingId(null);
+    return true;
   }
 
   async function remove(comment: TaskComment) {
@@ -117,14 +123,10 @@ export function useTaskComments(taskId: () => string) {
     failed,
     retry: () => void load(),
     error,
-    text,
-    setText,
-    sending,
+    people,
     send,
     remove,
     editingId,
-    draft,
-    setDraft,
     startEdit,
     cancelEdit: () => setEditingId(null),
     saveEdit,

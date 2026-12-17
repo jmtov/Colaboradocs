@@ -1,14 +1,19 @@
-import type { ReviewComment, Thread } from '@colaboradocs/review-core';
+import type {
+  ReviewComment,
+  ReviewerLabel,
+  Thread,
+} from '@colaboradocs/review-core';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import ReplyIcon from 'lucide-solid/icons/reply';
 import RotateCcwIcon from 'lucide-solid/icons/rotate-ccw';
-import TrashIcon from 'lucide-solid/icons/trash';
 import { createSignal, For, Show } from 'solid-js';
 import Button from '../../../Button/Button';
+import CommentComposer from '../../../comments/CommentComposer/CommentComposer';
+import CommentItem from '../../../comments/CommentItem/CommentItem';
+import CommentText from '../../../comments/CommentText/CommentText';
+import { useOverlay } from '../../../overlay/useOverlay';
 import { useReview } from '../../../ReviewProvider/review.context';
-import { formatRelativeTime } from '../../../time/time.utils';
-import CommentComposer from '../CommentComposer/CommentComposer';
-import CommentText from '../CommentText/CommentText';
+import { formatCommentTime } from '../../../time/time.utils';
 import styles from './ThreadView.module.css';
 
 type Props = {
@@ -19,6 +24,7 @@ type Props = {
 
 export default function ThreadView(props: Props) {
   const review = useReview();
+  const overlay = useOverlay();
   const [replying, setReplying] = createSignal(false);
 
   const me = () => review.snapshot()?.me;
@@ -41,52 +47,77 @@ export default function ThreadView(props: Props) {
     return saved;
   }
 
+  const people = () => Object.values(review.snapshot()?.reviewers ?? {});
+
+  /** La hoja de persona de la app; sin ella, no se toca. */
+  function openPerson(id: string | null, person: ReviewerLabel) {
+    const sheet = review.personSheet;
+    if (!sheet) return;
+    void overlay.sheet(sheet, {
+      person: {
+        id,
+        name: person.name,
+        municipality: person.municipality,
+        avatarAt: person.avatarAt ?? null,
+      },
+    });
+  }
+
+  const idOf = (name: string) =>
+    Object.entries(review.snapshot()?.reviewers ?? {}).find(
+      ([, person]) => person.name === name,
+    )?.[0] ?? null;
+
   function renderComment(comment: ReviewComment, isReply: boolean) {
+    const author = () => review.snapshot()?.reviewers[comment.authorId];
+    const removable = () =>
+      comment.text !== null && canModerate(comment) && !isPending(comment);
     return (
-      <article class={styles.comment} classList={{ [styles.reply]: isReply }}>
-        <div class={styles.meta}>
-          <span class={styles.author}>{comment.authorName}</span>
-          <Show when={comment.authorMunicipality}>
-            <span class={styles.municipality}>
-              {comment.authorMunicipality}
-            </span>
-          </Show>
-          <span class={styles.time}>
-            <Show
-              when={isPending(comment)}
-              fallback={formatRelativeTime(comment.createdAt, Date.now())}
-            >
-              pendiente de enviar
-            </Show>
-          </span>
-          <Show
-            when={
-              comment.text !== null &&
-              canModerate(comment) &&
-              !isPending(comment)
-            }
-          >
-            <Button
-              icon={TrashIcon}
-              variant="danger"
-              size="sm"
-              onClick={() => review.deleteComment(comment.id)}
-            >
-              Eliminar
-            </Button>
-          </Show>
-        </div>
-        <Show
-          when={comment.text}
-          fallback={
-            <p class={`${styles.text} ${styles.deleted}`}>
-              Comentario eliminado
-            </p>
+      <div classList={{ [styles.reply]: isReply }}>
+        <CommentItem
+          authorName={comment.authorName}
+          avatar={review.personAvatar?.({
+            id: comment.authorId,
+            name: comment.authorName,
+            avatarAt: author()?.avatarAt ?? null,
+          })}
+          onAuthor={
+            review.personSheet &&
+            (() =>
+              openPerson(comment.authorId, {
+                name: comment.authorName,
+                municipality: comment.authorMunicipality,
+                avatarAt: author()?.avatarAt,
+              }))
+          }
+          when={
+            isPending(comment)
+              ? 'pendiente de enviar'
+              : formatCommentTime(comment.createdAt)
+          }
+          onDelete={
+            removable()
+              ? () => void review.deleteComment(comment.id)
+              : undefined
           }
         >
-          {(text) => <CommentText text={text()} />}
-        </Show>
-      </article>
+          <Show
+            when={comment.text}
+            fallback={<p class={styles.deleted}>Comentario eliminado</p>}
+          >
+            {(text) => (
+              <CommentText
+                text={text()}
+                people={people()}
+                onPerson={
+                  review.personSheet &&
+                  ((person) => openPerson(idOf(person.name), person))
+                }
+              />
+            )}
+          </Show>
+        </CommentItem>
+      </div>
     );
   }
 
@@ -131,6 +162,7 @@ export default function ThreadView(props: Props) {
           <CommentComposer
             placeholder="Escribe tu respuesta"
             submitLabel="Responder"
+            people={people()}
             onSubmit={sendReply}
             onCancel={() => setReplying(false)}
           />

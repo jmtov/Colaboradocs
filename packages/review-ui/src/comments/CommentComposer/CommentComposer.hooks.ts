@@ -5,21 +5,18 @@ import {
   type ReviewerLabel,
 } from '@colaboradocs/review-core';
 import { createMemo, createSignal } from 'solid-js';
-import { useReview } from '../../../ReviewProvider/review.context';
 
 /** Escribir «@» en un comentario abre la lista de personas; elegir una la inserta. */
 export function useMentionPicker(
   text: () => string,
   setText: (value: string) => void,
+  people: () => ReviewerLabel[],
 ) {
-  const review = useReview();
   const [caret, setCaret] = createSignal(0);
   const [active, setActive] = createSignal(0);
   const [dismissedAt, setDismissedAt] = createSignal<number | null>(null);
   let field: HTMLTextAreaElement | undefined;
 
-  const people = (): ReviewerLabel[] =>
-    Object.values(review.snapshot()?.reviewers ?? {});
   const mention = createMemo(() => findMentionQuery(text(), caret()));
   const suggestions = createMemo(() => {
     const current = mention();

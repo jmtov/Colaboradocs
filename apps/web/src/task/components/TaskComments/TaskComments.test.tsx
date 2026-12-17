@@ -33,6 +33,8 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
     tasks: {
       listComments,
       addComment,
+      people: () => [],
+      loadPeople: async () => undefined,
       pendingComments: (taskId: string) => (taskId === 't1' ? pending() : []),
     },
   }),

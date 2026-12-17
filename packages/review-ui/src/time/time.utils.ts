@@ -29,3 +29,13 @@ export function formatRelativeTime(iso: string, now: number): string {
   const date = new Date(then);
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
+
+/** La fecha corta de un comentario: «11 dic, 07:30». */
+export function formatCommentTime(iso: string): string {
+  return new Date(iso).toLocaleString('es', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

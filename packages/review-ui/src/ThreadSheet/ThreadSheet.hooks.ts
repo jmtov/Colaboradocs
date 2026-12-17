@@ -38,5 +38,7 @@ export function useThreadSheet(options: ThreadSheetOptions) {
     });
   }
 
-  return { threads, excerpt, submitComment };
+  const people = () => Object.values(review.snapshot()?.reviewers ?? {});
+
+  return { threads, excerpt, submitComment, people };
 }

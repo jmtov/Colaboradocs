@@ -11,6 +11,7 @@ import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentS
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
+import { renderPersonPhoto } from '@/person/PersonPhoto';
 import SettingsPage from '@/settings/SettingsPage/SettingsPage';
 import { type HomeTab, navigate } from '@/shared/router/router';
 import {
@@ -116,6 +117,7 @@ export default function App() {
         documentId={app.documentId()}
         roleField={app.space()?.roleField}
         personSheet={PersonSheet}
+        personAvatar={renderPersonPhoto}
       >
         <PinGate title={app.name()}>
           <div ref={app.refs.page} class={styles.page} data-phase={app.phase()}>

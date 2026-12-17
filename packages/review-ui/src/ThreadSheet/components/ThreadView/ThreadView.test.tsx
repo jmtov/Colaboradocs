@@ -6,20 +6,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ThreadView from './ThreadView';
 
 const [waiting, setWaiting] = createSignal<{ id: string }[]>([]);
+const deleteComment = vi.fn();
 
 vi.mock('../../../ReviewProvider/review.context', () => ({
   useReview: () => ({
     snapshot: () => ({ me: { id: 'ana', isAdmin: true } }),
     sync: { waiting },
     addComment: vi.fn(),
-    deleteComment: vi.fn(),
+    deleteComment,
     setResolved: vi.fn(),
   }),
 }));
 vi.mock('../../../overlay/useOverlay', () => ({
   useOverlay: () => ({ sheet: vi.fn(), isOpen: () => false }),
 }));
-vi.mock('../CommentComposer/CommentComposer', () => ({
+vi.mock('../../../comments/CommentComposer/CommentComposer', () => ({
   default: () => <div data-composer />,
 }));
 
@@ -53,6 +54,21 @@ function mount(thread: Thread) {
   return host;
 }
 
+const menus = (host: HTMLElement) =>
+  host.querySelectorAll<HTMLElement>(
+    'button[aria-label="Opciones del comentario"]',
+  ).length;
+
+/** El contenido del menú se monta al abrirse: se le avisa como lo haría el popover. */
+async function chooseInMenu(host: HTMLElement, label: string) {
+  const menu = host.querySelector<HTMLElement>('[popover]');
+  menu?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  [...host.querySelectorAll('button')]
+    .find((button) => button.textContent?.trim() === label)
+    ?.click();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+}
+
 const labels = (host: HTMLElement) =>
   [...host.querySelectorAll('button')].map((b) => b.textContent?.trim());
 
@@ -61,8 +77,15 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).not.toContain('pendiente de enviar');
     expect(labels(host)).toEqual(
-      expect.arrayContaining(['Eliminar', 'Responder', 'Marcar resuelto']),
+      expect.arrayContaining(['Responder', 'Marcar resuelto']),
     );
+    expect(menus(host)).toBe(1);
+  });
+
+  it('«Eliminar» está en el menú del comentario', async () => {
+    const host = mount({ root: comment('c1'), replies: [] });
+    await chooseInMenu(host, 'Eliminar');
+    expect(deleteComment).toHaveBeenCalledWith('c1');
   });
 
   it('un comentario pendiente se marca, sin eliminar, responder ni resolver', () => {
@@ -70,14 +93,15 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).toContain('pendiente de enviar');
     expect(labels(host)).toEqual([]);
+    expect(menus(host)).toBe(0);
   });
 
   it('una respuesta pendiente se marca, pero el hilo sigue siendo del servidor', () => {
     setWaiting([{ id: 'r1' }]);
     const host = mount({ root: comment('c1'), replies: [comment('r1', 'c1')] });
     expect(host.textContent?.match(/pendiente de enviar/g)).toHaveLength(1);
-    // Solo la respuesta pendiente pierde «Eliminar»; la raíz conserva las suyas.
-    expect(labels(host).filter((l) => l === 'Eliminar')).toHaveLength(1);
+    // Solo la respuesta pendiente pierde su menú; la raíz lo conserva.
+    expect(menus(host)).toBe(1);
     expect(labels(host)).toEqual(
       expect.arrayContaining(['Responder', 'Marcar resuelto']),
     );
