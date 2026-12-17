@@ -278,7 +278,7 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Al publicar o reemplazar, comparar bloques de la versión anterior y la nueva, por sección (`documentBlocks`, sin DOM, con prueba de paridad contra `buildProse`).
 - [x] Mover el hilo al bloque más parecido, solo sobre un umbral; si hay duda, queda huérfano. El aviso del editor ya no cuenta los hilos que se mudan.
 - [x] Los OK no se mueven: aprobaban el texto anterior.
-- [ ] Lista visible de hilos huérfanos en la web (hoy no se ven en ninguna parte).
+- [x] Hilos huérfanos visibles en la lista de notificaciones (mientras sigan sin resolver o sin leer).
 
 ### 2. Comentarios para el agente (consultando)
 - [x] `GET /api/comments?since=`: comentarios nuevos de todos los documentos, con cursor sin pérdidas.
@@ -290,11 +290,16 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [ ] Falta: desplegar la API, configurar el PIN del agente y probar con una sesión real.
 
 ### 3. Avisos en vivo
-- Un Durable Object por instancia, WebSocket con hibernación.
-- Evento sin contenido: `{ tipo, documentId, id }`.
-- Ticket de un solo uso para conectar, igual para web y daemon.
-- La web vuelve a pedir lo que cambió; el daemon deja de consultar. Al reconectar, `?since=`.
-- Indicador «Claude está escuchando».
+- [x] Un Durable Object por instancia, WebSocket con hibernación; binding opcional.
+- [x] Evento sin contenido: `{ type, documentId }`.
+- [x] Ticket de un solo uso para conectar, igual para web y daemon.
+- [x] La web vuelve a pedir lo que cambió; el daemon consulta al instante y deja el sondeo de respaldo.
+- [ ] Indicador «Claude está escuchando».
+
+### 4. Notificaciones (2026-12-17)
+- [x] Leído por persona y por hilo, en la base (migración `0033`); contador de sin leer en el encabezado.
+- [x] Lista con «Sin leer» y «Sin resolver»; incluye los hilos huérfanos.
+- [ ] Probar en el navegador y en el celular. Las presentaciones abren su página, no el hilo.
 
 ### Fuera de alcance
 Edición simultánea (CRDT), presencia por documento, cursores, autocompletar menciones, hilos de presentaciones en el paso 1.

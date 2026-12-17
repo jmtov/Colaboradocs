@@ -16,6 +16,7 @@ import {
 import type { OutboxStore } from '@enrique/offline-kit/outbox';
 import {
   createEffect,
+  createMemo,
   createSignal,
   type JSX,
   onCleanup,
@@ -36,6 +37,7 @@ import { createAvatarStore } from './createAvatarStore';
 import { createDownloadsStore } from './createDownloadsStore';
 import { createImagesStore } from './createImagesStore';
 import { createLabelsStore } from './createLabelsStore';
+import { createNotificationsStore } from './createNotificationsStore';
 import { createPeopleAvatarsStore } from './createPeopleAvatarsStore';
 import { createPinsStore } from './createPinsStore';
 import {
@@ -46,6 +48,7 @@ import {
   type SyncOp,
 } from './createSyncStore';
 import { createTasksStore } from './createTasksStore';
+import { connectLive } from './live.utils';
 import { applyPendingToReview } from './pendingReview.utils';
 import {
   describeDraftError,
@@ -117,6 +120,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     if (!keepPending) void sync.clear().catch(() => undefined);
     setCopySavedAt(null);
     downloads.reset();
+    notifications.reset();
     avatar.clear();
     peopleAvatars.clear();
     images.clear();
@@ -170,6 +174,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
   });
   if (session()) void downloads.load();
   const pins = createPinsStore(api);
+  const notifications = createNotificationsStore(api);
   // Un renombre o un borrado toca lo que ya se mostró: tareas y lista de documentos (la de presentaciones la observa `labels.revision`).
   const labels = createLabelsStore(api, () => {
     void tasks.reload();
@@ -445,17 +450,47 @@ export function createReviewStore(options: ReviewStoreOptions) {
       if (documentId() !== null && untrack(() => documents() === null)) {
         void loadDocuments();
       }
-      const timer = setInterval(() => {
-        if (document.visibilityState === 'visible') void refresh();
-      }, POLL_INTERVAL_MS);
-      const onVisible = () => {
-        if (document.visibilityState === 'visible') void refresh();
+      void notifications.load();
+      const update = () => {
+        if (document.visibilityState !== 'visible') return;
+        void refresh();
+        void notifications.load();
       };
+      // El sondeo queda de respaldo del canal en vivo.
+      const timer = setInterval(update, POLL_INTERVAL_MS);
+      const onVisible = update;
       document.addEventListener('visibilitychange', onVisible);
       onCleanup(() => {
         clearInterval(timer);
         document.removeEventListener('visibilitychange', onVisible);
       });
+    });
+  }
+
+  /** Una conexión por sesión: cambiar de documento no la rehace. */
+  function startLive() {
+    // Solo cuando la instancia ya contestó las notificaciones: así se sabe que lo soporta.
+    const available = createMemo(
+      () => session() !== null && notifications.data() !== null,
+    );
+    createEffect(() => {
+      if (!available()) return;
+      const catchUp = () => {
+        void refresh();
+        void notifications.load();
+      };
+      onCleanup(
+        untrack(() =>
+          connectLive({
+            ticket: api.liveTicket,
+            onOpen: catchUp,
+            onEvent: (event) => {
+              if (event.documentId === documentId()) void refresh();
+              if (event.type === 'comments') void notifications.load();
+            },
+          }),
+        ),
+      );
     });
   }
 
@@ -466,10 +501,15 @@ export function createReviewStore(options: ReviewStoreOptions) {
     status,
     /** Momento de la copia local con la que se respondió sin red; null si todo vino del servidor. */
     copySavedAt,
-    start,
+    start: () => {
+      start();
+      startLive();
+    },
     login,
     logout: () => logout(),
     refresh,
+    /** Lo sin leer y sin resolver de todos los documentos. */
+    notifications,
     /** Lo que se hizo sin red y espera para enviarse (o no se pudo enviar). */
     sync,
     addComment,

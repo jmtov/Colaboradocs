@@ -1,0 +1,18 @@
+.content {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--gutter) var(--space-4);
+}
+
+.description {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.count {
+  font-weight: var(--font-weight-bold);
+}

@@ -5,6 +5,7 @@ import LogOutIcon from 'lucide-solid/icons/log-out';
 import SettingsIcon from 'lucide-solid/icons/settings';
 import { Show } from 'solid-js';
 import { howToAvailable } from '@/shared/ui/HowToReview/howto.state';
+import NotificationsButton from '@/shared/ui/Notifications/NotificationsButton';
 import { useUserMenu } from './UserMenu.hooks';
 import styles from './UserMenu.module.css';
 
@@ -66,12 +67,15 @@ export default function UserMenu() {
   ];
 
   return (
-    <Menu
-      label="Menú de la sesión"
-      trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
-      header={header}
-      onOpen={userMenu.loadAvatar}
-      groups={groups()}
-    />
+    <>
+      <NotificationsButton />
+      <Menu
+        label="Menú de la sesión"
+        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
+        header={header}
+        onOpen={userMenu.loadAvatar}
+        groups={groups()}
+      />
+    </>
   );
 }

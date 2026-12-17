@@ -53,6 +53,12 @@ Los documentos, presentaciones, temas, comentarios, OK, tareas y personas viven 
 
 `GET /api/comments?since=<cursor>` (con sesión) trae los comentarios nuevos de todos los documentos, hasta 100, cada uno con su `documentId`, y el `cursor` para la siguiente consulta. Sin `since` devuelve solo el cursor actual, sin repasar la historia. Lo usa claude-comments para avisar a una sesión cuando alguien etiqueta a `@claude`.
 
+### Avisos en vivo y notificaciones
+
+Un Durable Object por instancia (`LiveHub`, WebSocket con hibernación) avisa qué cambió, sin contenido; la web y claude-comments lo vuelven a pedir por la API. Se entra con un ticket de un solo uso (`POST /api/live/ticket` y `GET /api/live?ticket=`). Es **opcional**: pide en el `wrangler.jsonc` de la instancia los bloques `durable_objects` y `migrations` de `wrangler.example.jsonc`; sin ellos, la web sondea cada 30 s.
+
+La campana del encabezado cuenta los comentarios de otras personas sin leer, en todos los documentos; su lista muestra lo sin leer y los hilos sin resolver (también los que quedaron huérfanos). Abrir un hilo lo marca leído, en todos los dispositivos. Endpoints: `GET /api/notifications`, `PUT /api/documents/:id/threads/:threadId/read` y `POST /api/notifications/read-all`. Migración `0033` (aditiva): **aplicarla antes del deploy**.
+
 ### Presentaciones
 
 Un deck es un JSON (una cuadrícula de hasta 4×4 con bloques) que se dibuja con un tema. El editor (`/p/<id>/editar`) guarda un borrador, muestra la vista previa en vivo y publica; lo publicado se ve en `/p/<id>` como un HTML autocontenido. Sus comentarios y OK usan las mismas tablas que los de un documento (`document_id = 'deck:<id>'`). Esquema completo en [`ESQUEMA.md`](packages/deck-core/ESQUEMA.md).

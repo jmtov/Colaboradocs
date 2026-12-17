@@ -31,6 +31,7 @@ import type {
   NewComment,
   NewReviewer,
   NewTask,
+  Notifications,
   PersonProfile,
   Pin,
   ReviewComment,
@@ -845,6 +846,30 @@ export function createReviewApi(options: ApiOptions) {
     },
     async deleteTask(id: string): Promise<void> {
       await request(`/${id}`, { method: 'DELETE' }, '/tasks');
+    },
+
+    // Notificaciones y canal en vivo: no cuelgan de un documento.
+    async fetchNotifications(): Promise<Notifications> {
+      const response = await request('', {}, '/notifications');
+      return (await response.json()) as Notifications;
+    },
+    async markThreadRead(
+      documentId: string,
+      threadId: string,
+      lastCommentId: string,
+    ): Promise<void> {
+      await request(
+        `/threads/${threadId}/read`,
+        { method: 'PUT', body: JSON.stringify({ lastCommentId }) },
+        `/documents/${documentId}`,
+      );
+    },
+    async markAllRead(): Promise<void> {
+      await request('/read-all', { method: 'POST' }, '/notifications');
+    },
+    async liveTicket(): Promise<string> {
+      const response = await request('/ticket', { method: 'POST' }, '/live');
+      return ((await response.json()) as { ticket: string }).ticket;
     },
 
     // Accesos (solo admins): no cuelgan de un documento.
