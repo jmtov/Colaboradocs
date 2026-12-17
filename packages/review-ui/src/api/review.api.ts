@@ -529,12 +529,13 @@ export function createReviewApi(options: ApiOptions) {
       taskId: string,
       text: string,
       write: WriteOptions = {},
+      parentId: string | null = null,
     ): Promise<TaskComment> {
       const response = await request(
         `/${taskId}/comments`,
         {
           method: 'POST',
-          body: JSON.stringify({ text }),
+          body: JSON.stringify(parentId ? { text, parentId } : { text }),
           headers: idempotencyHeaders(write),
         },
         '/tasks',
@@ -553,6 +554,17 @@ export function createReviewApi(options: ApiOptions) {
         '/tasks',
       );
       return (await response.json()) as TaskComment;
+    },
+    async setTaskCommentResolved(
+      taskId: string,
+      commentId: string,
+      resolved: boolean,
+    ): Promise<void> {
+      await request(
+        `/${taskId}/comments/${commentId}/resolved`,
+        { method: 'PUT', body: JSON.stringify({ resolved }) },
+        '/tasks',
+      );
     },
     /** Borra un comentario: quien lo escribió o un admin. */
     async deleteTaskComment(taskId: string, commentId: string): Promise<void> {

@@ -3,25 +3,32 @@ import type { ReviewComment, Thread } from '@colaboradocs/review-core';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ThreadView from './ThreadView';
+import type { CommentSource } from '../comments.types';
+import CommentThread from './CommentThread';
 
-const [waiting, setWaiting] = createSignal<{ id: string }[]>([]);
-const deleteComment = vi.fn();
+const [waiting, setWaiting] = createSignal<string[]>([]);
+const remove = vi.fn();
 const setResolved = vi.fn();
+const reply = vi.fn(async (..._args: unknown[]) => true);
+const source: CommentSource = {
+  me: () => ({ id: 'ana', isAdmin: true }),
+  people: () => [],
+  avatarAt: () => null,
+  isPending: (id) => waiting().includes(id),
+  add: vi.fn(async () => true),
+  reply,
+  edit: vi.fn(async () => true),
+  remove,
+  setResolved,
+};
 
-vi.mock('../../../ReviewProvider/review.context', () => ({
-  useReview: () => ({
-    snapshot: () => ({ me: { id: 'ana', isAdmin: true } }),
-    sync: { waiting },
-    addComment: vi.fn(),
-    deleteComment,
-    setResolved,
-  }),
+vi.mock('../../ReviewProvider/review.context', () => ({
+  useReview: () => ({ snapshot: () => null }),
 }));
-vi.mock('../../../overlay/useOverlay', () => ({
+vi.mock('../../overlay/useOverlay', () => ({
   useOverlay: () => ({ sheet: vi.fn(), isOpen: () => false }),
 }));
-vi.mock('../../../comments/CommentComposer/CommentComposer', () => ({
+vi.mock('../CommentComposer/CommentComposer', () => ({
   default: () => <div data-composer />,
 }));
 
@@ -51,7 +58,9 @@ const comment = (
 function mount(thread: Thread) {
   const host = document.createElement('div');
   document.body.append(host);
-  disposers.push(render(() => <ThreadView thread={thread} excerpt="" />, host));
+  disposers.push(
+    render(() => <CommentThread thread={thread} source={source} />, host),
+  );
   return host;
 }
 
@@ -76,7 +85,7 @@ const replyButtons = (host: HTMLElement) =>
 const labels = (host: HTMLElement) =>
   [...host.querySelectorAll('button')].map((b) => b.textContent?.trim());
 
-describe('ThreadView: comentarios que esperan en la cola', () => {
+describe('CommentThread: comentarios que esperan en la cola', () => {
   it('uno enviado muestra su hora, «Responder» y su menú', () => {
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).not.toContain('pendiente de enviar');
@@ -95,11 +104,11 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
   it('«Eliminar» está en el menú del comentario', async () => {
     const host = mount({ root: comment('c1'), replies: [] });
     await chooseInMenu(host, 'Eliminar');
-    expect(deleteComment).toHaveBeenCalledWith('c1');
+    expect(remove).toHaveBeenCalledWith('c1');
   });
 
   it('un comentario pendiente se marca, sin eliminar, responder ni resolver', () => {
-    setWaiting([{ id: 'c1' }]);
+    setWaiting(['c1']);
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).toContain('pendiente de enviar');
     expect(labels(host)).toEqual([]);
@@ -107,7 +116,7 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
   });
 
   it('una respuesta pendiente se marca, pero el hilo sigue siendo del servidor', () => {
-    setWaiting([{ id: 'r1' }]);
+    setWaiting(['r1']);
     const host = mount({ root: comment('c1'), replies: [comment('r1', 'c1')] });
     expect(host.textContent?.match(/pendiente de enviar/g)).toHaveLength(1);
     // Solo la respuesta pendiente pierde su menú; la raíz lo conserva.
@@ -116,7 +125,7 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
   });
 
   it('al enviarse, se quita la marca y vuelven las acciones', () => {
-    setWaiting([{ id: 'c1' }]);
+    setWaiting(['c1']);
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).toContain('pendiente de enviar');
     setWaiting([]);
@@ -134,7 +143,7 @@ const press = (host: HTMLElement, label: string) =>
     )
     ?.click();
 
-describe('ThreadView: plegar y responder', () => {
+describe('CommentThread: plegar y responder', () => {
   const thread = () => ({
     root: comment('c1'),
     replies: [comment('r1', 'c1'), comment('r2', 'c1')],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TASK_BATCH } from './task.constants';
+import { MAX_TASK_BATCH, MAX_TASK_COMMENT_LENGTH } from './task.constants';
 import type { Task } from './task.types';
 import {
   applyTaskPatch,
@@ -535,7 +535,11 @@ describe('validateTaskComment', () => {
     expect(validateTaskComment({ text: '  ' }).ok).toBe(false);
     expect(validateTaskComment({}).ok).toBe(false);
     expect(validateTaskComment(null).ok).toBe(false);
-    expect(validateTaskComment({ text: 'x'.repeat(1001) }).ok).toBe(false);
+    const max = 'x'.repeat(MAX_TASK_COMMENT_LENGTH);
+    expect(validateTaskComment({ text: max }).ok).toBe(true);
+    expect(validateTaskComment({ text: `${max}x` }).ok).toBe(false);
+    // El mismo tope que en un documento.
+    expect(MAX_TASK_COMMENT_LENGTH).toBe(2000);
   });
 });
 

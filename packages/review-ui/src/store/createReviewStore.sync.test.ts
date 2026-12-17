@@ -239,6 +239,24 @@ describe('escribir sin red: tareas', () => {
     dispose.run();
   });
 
+  it('una respuesta sin red recuerda a qué comentario responde, al verla y al enviarla', async () => {
+    const net = server();
+    const { store, dispose } = setup();
+    net.state.online = false;
+    await store.tasks.addComment('t1', 'Respuesta', 'c1');
+    expect(store.tasks.pendingComments('t1')).toMatchObject([
+      { text: 'Respuesta', parentId: 'c1' },
+    ]);
+    net.state.online = true;
+    await store.sync.flush();
+    const [post] = writes(net.calls);
+    expect(post).toMatchObject({
+      path: '/api/tasks/t1/comments',
+      body: { text: 'Respuesta', parentId: 'c1' },
+    });
+    dispose.run();
+  });
+
   it('un comentario de tarea sin red queda pendiente y se envía con su clave al volver', async () => {
     const net = server();
     const { store, dispose } = setup();
@@ -246,7 +264,12 @@ describe('escribir sin red: tareas', () => {
     const outcome = await store.tasks.addComment('t1', 'Hola');
     expect(outcome).toEqual({ ok: true, queued: true });
     expect(store.tasks.pendingComments('t1')).toEqual([
-      { id: expect.any(String), text: 'Hola', createdAt: expect.any(String) },
+      {
+        id: expect.any(String),
+        text: 'Hola',
+        parentId: null,
+        createdAt: expect.any(String),
+      },
     ]);
     expect(store.tasks.pendingComments('otra')).toEqual([]);
 

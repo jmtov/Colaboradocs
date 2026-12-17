@@ -16,6 +16,7 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
     tasks: {
       listComments: async () => [],
       pendingComments: () => [],
+      revision: () => 0,
       people: () => [],
       loadPeople: async () => undefined,
     },

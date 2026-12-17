@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:test';
 import type { CommentFeed } from '@colaboradocs/review-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -19,6 +20,10 @@ const comment = (text: string) => postComment(token, { blockId: 'a-1', text });
 beforeEach(async () => {
   await resetDatabase();
   token = await tokenFor(await createReviewer('Claude', { isAgent: true }));
+  await env.DB.prepare(
+    `INSERT INTO documents (id, title, version, updated, content, created_at, updated_at)
+     VALUES ('principios', 'Principios', '1', '1', '{"sections":[]}', '1', '1')`,
+  ).run();
 });
 
 describe('GET /comments', () => {
@@ -33,8 +38,16 @@ describe('GET /comments', () => {
 
     await comment('nuevo');
     const next = await feed(`?since=${start.cursor}`);
-    expect(next.comments.map((c) => [c.documentId, c.text])).toEqual([
-      ['principios', 'nuevo'],
+    expect(next.comments.map((c) => [c.entity, c.text])).toEqual([
+      [
+        {
+          kind: 'document',
+          id: 'principios',
+          title: 'Principios',
+          path: '/d/principios',
+        },
+        'nuevo',
+      ],
     ]);
     expect((await feed(`?since=${next.cursor}`)).comments).toEqual([]);
   });

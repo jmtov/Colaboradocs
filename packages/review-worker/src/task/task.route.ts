@@ -15,6 +15,7 @@ import {
 } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
+import { setCommentResolved } from '@/shared/comment.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import { idempotent } from '@/shared/idempotency.middleware';
@@ -266,12 +267,31 @@ export const tasksRoute = new Hono<AppEnv>()
     if (!task || !canSeeTask(reviewer, task)) {
       return errorResponse(c, 'not_found');
     }
-    const checked = validateTaskComment(await readJsonObject(c));
+    const body = await readJsonObject(c);
+    const checked = validateTaskComment(body);
     if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const parentId = body?.parentId ?? null;
+    if (parentId !== null) {
+      const parent =
+        typeof parentId === 'string'
+          ? await findTaskComment(c.env.DB, parentId)
+          : null;
+      if (parent?.taskId !== task.id) {
+        return errorResponse(c, 'invalid_request', [
+          'El comentario al que respondes ya no existe.',
+        ]);
+      }
+    }
     const id = crypto.randomUUID();
     await insertTaskComment(
       c.env.DB,
-      { id, taskId: task.id, authorId: reviewer.id, text: checked.value.text },
+      {
+        id,
+        taskId: task.id,
+        parentId: parentId as string | null,
+        authorId: reviewer.id,
+        text: checked.value.text,
+      },
       new Date().toISOString(),
     );
     emitLive(c, TASKS_CHANGED);
@@ -282,7 +302,7 @@ export const tasksRoute = new Hono<AppEnv>()
   .patch('/tasks/:id/comments/:commentId', async (c) => {
     const reviewer = c.get('reviewer');
     const comment = await findTaskComment(c.env.DB, c.req.param('commentId'));
-    if (!comment || comment.taskId !== c.req.param('id')) {
+    if (comment?.taskId !== c.req.param('id') || comment.text === null) {
       return errorResponse(c, 'not_found');
     }
     if (comment.authorId !== reviewer.id) return errorResponse(c, 'forbidden');
@@ -301,13 +321,42 @@ export const tasksRoute = new Hono<AppEnv>()
   .delete('/tasks/:id/comments/:commentId', async (c) => {
     const reviewer = c.get('reviewer');
     const comment = await findTaskComment(c.env.DB, c.req.param('commentId'));
-    if (!comment || comment.taskId !== c.req.param('id')) {
+    if (comment?.taskId !== c.req.param('id') || comment.text === null) {
       return errorResponse(c, 'not_found');
     }
     if (!reviewer.isAdmin && comment.authorId !== reviewer.id) {
       return errorResponse(c, 'forbidden');
     }
     await deleteTaskComment(c.env.DB, comment.id);
+    emitLive(c, TASKS_CHANGED);
+    return c.body(null, 204);
+  })
+
+  // Igual que en un documento: solo la raíz, y solo quien la escribió o un admin.
+  .put('/tasks/:id/comments/:commentId/resolved', async (c) => {
+    const reviewer = c.get('reviewer');
+    const task = await findTask(c.env.DB, c.req.param('id'));
+    const comment = await findTaskComment(c.env.DB, c.req.param('commentId'));
+    if (!task || !canSeeTask(reviewer, task) || comment?.taskId !== task.id) {
+      return errorResponse(c, 'not_found');
+    }
+    if (comment.parentId !== null) return errorResponse(c, 'invalid_request');
+    if (comment.authorId !== reviewer.id && !reviewer.isAdmin) {
+      return errorResponse(c, 'forbidden');
+    }
+    const body = await readJsonObject(c);
+    if (typeof body?.resolved !== 'boolean') {
+      return errorResponse(c, 'invalid_request');
+    }
+    await setCommentResolved(
+      c.env.DB,
+      'task',
+      task.id,
+      comment.id,
+      body.resolved,
+      reviewer.id,
+      new Date().toISOString(),
+    );
     emitLive(c, TASKS_CHANGED);
     return c.body(null, 204);
   })

@@ -1,5 +1,9 @@
-import type { TaskComment } from '@colaboradocs/review-core';
-import { useReview } from '@colaboradocs/review-ui';
+import {
+  MAX_TASK_COMMENT_LENGTH,
+  type TaskComment,
+  threadsOf,
+} from '@colaboradocs/review-core';
+import { type CommentSource, useReview } from '@colaboradocs/review-ui';
 import { createEffect, createSignal, on, onMount } from 'solid-js';
 
 /** Los comentarios de una tarea: se piden al abrir y se actualizan al comentar o borrar. */
@@ -8,9 +12,7 @@ export function useTaskComments(taskId: () => string) {
   // null = todavía no llegaron.
   const [loaded, setComments] = createSignal<TaskComment[] | null>(null);
   const [failed, setFailed] = createSignal(false);
-  // Por qué no se pudo comentar o borrar; se ve junto a la caja de texto.
-  // El comentario que se está editando.
-  const [editingId, setEditingId] = createSignal<string | null>(null);
+  // Por qué no se pudo comentar, editar, borrar o resolver.
   const [error, setError] = createSignal<string | undefined>();
 
   async function load() {
@@ -46,22 +48,27 @@ export function useTaskComments(taskId: () => string) {
       authorName: author.name,
       authorMunicipality: author.municipality ?? null,
       authorAvatarAt: null,
+      parentId: item.parentId,
       text: item.text,
       createdAt: item.createdAt,
       editedAt: null,
+      resolved: false,
     }));
   };
   // Sin la lista (no cargó, sin red) los pendientes igual se ven: son lo que la persona acaba de escribir.
   const comments = () => {
     const current = loaded();
-    if (current === null && pending().length === 0) return null;
-    return [...(current ?? []), ...pending()];
+    const waiting = pending();
+    if (current === null && waiting.length === 0) return null;
+    // Una respuesta cuyo hilo no está a la vista (la lista no cargó) se muestra suelta, no se pierde.
+    const loadedIds = new Set((current ?? []).map((comment) => comment.id));
+    const placed = waiting.map((comment) =>
+      comment.parentId && !loadedIds.has(comment.parentId)
+        ? { ...comment, parentId: null }
+        : comment,
+    );
+    return [...(current ?? []), ...placed];
   };
-  const isPending = (comment: TaskComment) =>
-    review.tasks
-      .pendingComments(taskId())
-      .some((item) => item.id === comment.id);
-
   // Cuando la cola envía uno, el servidor ya lo tiene con su id: se vuelve a pedir la lista.
   createEffect(
     on(
@@ -72,74 +79,60 @@ export function useTaskComments(taskId: () => string) {
     ),
   );
 
-  async function send(value: string): Promise<boolean> {
+  // Lo que comentan otras personas (o un agente) llega sin volver a abrir la tarea.
+  createEffect(on(review.tasks.revision, () => void load(), { defer: true }));
+
+  async function send(
+    value: string,
+    parentId: string | null,
+  ): Promise<boolean> {
     setError(undefined);
-    const result = await review.tasks.addComment(taskId(), value);
+    const result = await review.tasks.addComment(taskId(), value, parentId);
     if (!result.ok) {
       setError(result.message);
       return false;
     }
     // Si quedó en la cola ya se ve en la lista, como pendiente.
-    if ('comment' in result) {
-      const { comment } = result;
-      setComments((current) => [...(current ?? []), comment]);
-    }
+    if ('comment' in result) await load();
     return true;
   }
 
-  function startEdit(comment: TaskComment) {
-    setEditingId(comment.id);
+  /** Corre un cambio y vuelve a pedir la lista; si falla, dice por qué. */
+  async function change(
+    action: () => Promise<{ ok: true } | { ok: false; message: string }>,
+  ): Promise<boolean> {
     setError(undefined);
-  }
-
-  async function saveEdit(value: string): Promise<boolean> {
-    const id = editingId();
-    if (!id) return false;
-    setError(undefined);
-    const result = await review.tasks.editComment(taskId(), id, value);
+    const result = await action();
     if (!result.ok) {
       setError(result.message);
       return false;
     }
-    setComments((current) =>
-      (current ?? []).map((item) => (item.id === id ? result.comment : item)),
-    );
-    setEditingId(null);
+    await load();
     return true;
   }
 
-  async function remove(comment: TaskComment) {
-    setError(undefined);
-    const result = await review.tasks.removeComment(taskId(), comment.id);
-    if (result.ok) {
-      setComments((current) =>
-        (current ?? []).filter((item) => item.id !== comment.id),
-      );
-    } else setError(result.message);
-  }
+  const source: CommentSource = {
+    me,
+    people,
+    avatarAt: (comment) => (comment as TaskComment).authorAvatarAt,
+    isPending: (id) =>
+      review.tasks.pendingComments(taskId()).some((item) => item.id === id),
+    add: (value) => send(value, null),
+    reply: (root, value) => send(value, root.id),
+    edit: (id, value) =>
+      change(() => review.tasks.editComment(taskId(), id, value)),
+    remove: (id) => change(() => review.tasks.removeComment(taskId(), id)),
+    setResolved: (id, resolved) =>
+      change(() => review.tasks.setCommentResolved(taskId(), id, resolved)),
+    maxLength: MAX_TASK_COMMENT_LENGTH,
+  };
 
   return {
-    comments,
+    threads: () => threadsOf(comments() ?? []),
+    source,
+    incomplete: () => loaded() === null,
     failed,
-    retry: () => void load(),
     error,
-    people,
-    send,
-    remove,
-    editingId,
-    startEdit,
-    cancelEdit: () => setEditingId(null),
-    saveEdit,
-    /** ¿Espera en la cola, sin enviarse todavía? */
-    isPending,
-    /** Edita solo quien lo escribió, y ya enviado. */
-    canEdit: (comment: TaskComment) =>
-      me()?.id === comment.authorId && !isPending(comment),
-    /** Borra quien lo escribió o un admin, y ya enviado. */
-    canRemove: (comment: TaskComment) => {
-      const current = me();
-      if (isPending(comment)) return false;
-      return current?.isAdmin === true || current?.id === comment.authorId;
-    },
+    retry: () => void load(),
   };
 }

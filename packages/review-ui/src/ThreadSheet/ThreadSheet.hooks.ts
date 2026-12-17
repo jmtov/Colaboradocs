@@ -7,6 +7,7 @@ import {
   untrack,
 } from 'solid-js';
 import { blockTextOf } from '../BlockLayer/blockText.utils';
+import type { CommentSource } from '../comments/comments.types';
 import { useReview } from '../ReviewProvider/review.context';
 
 type ThreadSheetOptions = {
@@ -64,34 +65,26 @@ export function useThreadSheet(options: ThreadSheetOptions) {
     });
   });
 
-  function submitComment(text: string) {
-    return review.addComment({
+  const add = (value: string, parentId: string | null) =>
+    review.addComment({
       blockId: blockId(),
-      parentId: null,
-      text,
+      parentId,
+      text: value,
       blockExcerpt: excerpt(),
     });
-  }
 
-  const people = () => Object.values(review.snapshot()?.reviewers ?? {});
-
-  const open = () => threads().filter((thread) => !thread.root.resolved);
-  const resolved = () => threads().filter((thread) => thread.root.resolved);
-
-  /** Los comentarios a la vista: sin los eliminados ni los de hilos resueltos. */
-  const count = () =>
-    open()
-      .flatMap((thread) => [thread.root, ...thread.replies])
-      .filter((comment) => comment.text !== null).length;
-
-  return {
-    text,
-    count,
-    threads,
-    open,
-    resolved,
-    excerpt,
-    submitComment,
-    people,
+  const source: CommentSource = {
+    me: () => review.snapshot()?.me,
+    people: () => Object.values(review.snapshot()?.reviewers ?? {}),
+    avatarAt: (comment) =>
+      review.snapshot()?.reviewers[comment.authorId]?.avatarAt ?? null,
+    isPending: (id) => review.sync.waiting().some((entry) => entry.id === id),
+    add: (value) => add(value, null),
+    reply: (root, value) => add(value, root.id),
+    edit: (id, value) => review.editComment(id, value),
+    remove: (id) => review.deleteComment(id),
+    setResolved: (id, resolved) => review.setResolved(id, resolved),
   };
+
+  return { text, threads, source };
 }

@@ -22,7 +22,14 @@ export type SyncOp =
       /** Cómo se llamaba la tarea al cambiarla: para reconocerla en la bandeja de lo que no se pudo enviar. */
       label?: string;
     }
-  | { kind: 'task.comment'; taskId: string; text: string; label?: string }
+  | {
+      kind: 'task.comment';
+      taskId: string;
+      text: string;
+      /** A qué comentario responde; sin esto, es uno nuevo. */
+      parentId?: string;
+      label?: string;
+    }
   | {
       kind: 'block.comment';
       documentId: string;
@@ -95,7 +102,7 @@ export function createSyncStore(options: SyncOptions) {
           ...(op.version === null ? {} : { expectedVersion: op.version }),
         });
       case 'task.comment':
-        return api.postTaskComment(op.taskId, op.text, write);
+        return api.postTaskComment(op.taskId, op.text, write, op.parentId);
       case 'block.comment':
         return api.postComment(op.comment, {
           ...write,

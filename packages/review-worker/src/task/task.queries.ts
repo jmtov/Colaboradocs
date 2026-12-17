@@ -444,7 +444,10 @@ type CommentRow = {
   author_name: string;
   author_municipality: string | null;
   author_avatar_at: string | null;
-  text: string;
+  text: string | null;
+  parent_id: string | null;
+  resolved_at: string | null;
+  resolved_by_name: string | null;
   created_at: string;
   edited_at: string | null;
 };
@@ -458,6 +461,10 @@ function toComment(row: CommentRow): TaskComment {
     authorMunicipality: row.author_municipality,
     authorAvatarAt: row.author_avatar_at,
     text: row.text,
+    parentId: row.parent_id,
+    resolved: row.resolved_at !== null,
+    resolvedAt: row.resolved_at,
+    resolvedByName: row.resolved_by_name,
     createdAt: row.created_at,
     editedAt: row.edited_at,
   };
@@ -466,13 +473,14 @@ function toComment(row: CommentRow): TaskComment {
 const COMMENT_SELECT = `
   SELECT c.id, c.entity_id AS task_id, c.reviewer_id AS author_id, r.name AS author_name,
          r.municipality AS author_municipality, av.updated_at AS author_avatar_at,
-         c.text, c.created_at, c.edited_at
+         c.text, c.created_at, c.edited_at, c.parent_id, c.resolved_at,
+         (SELECT rb.name FROM audit_events a JOIN reviewers rb ON rb.id = a.actor_id
+           WHERE a.entity_kind = 'task' AND a.entity_id = c.entity_id
+             AND a.field = 'comment_resolved' AND a.to_value = c.id
+           ORDER BY a.rowid DESC LIMIT 1) AS resolved_by_name
   FROM comments c
   JOIN reviewers r ON r.id = c.reviewer_id
   LEFT JOIN avatars av ON av.reviewer_id = c.reviewer_id`;
-
-// Uno borrado queda en la tabla sin texto: aquí no se muestra.
-const TASK_COMMENT = "c.entity_kind = 'task' AND c.text IS NOT NULL";
 
 /** Los comentarios de la tarea, del más antiguo al más reciente. */
 export async function listTaskComments(
@@ -481,7 +489,7 @@ export async function listTaskComments(
 ): Promise<TaskComment[]> {
   const { results } = await db
     .prepare(
-      `${COMMENT_SELECT} WHERE ${TASK_COMMENT} AND c.entity_id = ? ORDER BY c.created_at, c.id`,
+      `${COMMENT_SELECT} WHERE c.entity_kind = 'task' AND c.entity_id = ? ORDER BY c.created_at, c.id`,
     )
     .bind(taskId)
     .all<CommentRow>();
@@ -493,7 +501,7 @@ export async function findTaskComment(
   id: string,
 ): Promise<TaskComment | null> {
   const row = await db
-    .prepare(`${COMMENT_SELECT} WHERE ${TASK_COMMENT} AND c.id = ?`)
+    .prepare(`${COMMENT_SELECT} WHERE c.entity_kind = 'task' AND c.id = ?`)
     .bind(id)
     .first<CommentRow>();
   return row ? toComment(row) : null;
@@ -501,14 +509,27 @@ export async function findTaskComment(
 
 export async function insertTaskComment(
   db: D1Database,
-  comment: { id: string; taskId: string; authorId: string; text: string },
+  comment: {
+    id: string;
+    taskId: string;
+    parentId: string | null;
+    authorId: string;
+    text: string;
+  },
   nowIso: string,
 ): Promise<void> {
   await db
     .prepare(
-      "INSERT INTO comments (id, entity_kind, entity_id, reviewer_id, text, created_at) VALUES (?, 'task', ?, ?, ?, ?)",
+      "INSERT INTO comments (id, entity_kind, entity_id, parent_id, reviewer_id, text, created_at) VALUES (?, 'task', ?, ?, ?, ?, ?)",
     )
-    .bind(comment.id, comment.taskId, comment.authorId, comment.text, nowIso)
+    .bind(
+      comment.id,
+      comment.taskId,
+      comment.parentId,
+      comment.authorId,
+      comment.text,
+      nowIso,
+    )
     .run();
 }
 

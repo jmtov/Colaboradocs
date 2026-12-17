@@ -1,0 +1,25 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list {
+  display: grid;
+}
+
+/*
+ * Sin aire entre hilos: el principal no repite el borde del de encima. Tras un bloque sangrado sí
+ * lo lleva, porque ese bloque no llega hasta la izquierda.
+ */
+.list
+  > section:not(:has([data-branches]))
+  + section
+  > :first-child
+  [data-comment] {
+  border-top: 0;
+}
+
+.resolved {
+  display: grid;
+  gap: var(--space-3);
+}

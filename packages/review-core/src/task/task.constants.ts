@@ -1,3 +1,4 @@
+import { MAX_COMMENT_LENGTH } from '../review/review.constants';
 import type { TaskStatus } from './task.types';
 
 /** Largo máximo del título de una tarea. */
@@ -31,4 +32,4 @@ export const MAX_TASK_ORDER = 500;
 export const MAX_BLOCKED_REASON_LENGTH = 200;
 
 /** Largo máximo de un comentario de tarea. */
-export const MAX_TASK_COMMENT_LENGTH = 1000;
+export const MAX_TASK_COMMENT_LENGTH = MAX_COMMENT_LENGTH;

@@ -51,7 +51,7 @@ Los documentos, presentaciones, temas, comentarios, OK, tareas y personas viven 
 
 ### Novedades en los comentarios
 
-`GET /api/comments?since=<cursor>` (con sesión) trae los comentarios nuevos de todos los documentos, hasta 100, cada uno con su `documentId`, y el `cursor` para la siguiente consulta. Sin `since` devuelve solo el cursor actual, sin repasar la historia. Lo usa claude-comments para avisar a una sesión cuando alguien etiqueta a `@claude`.
+`GET /api/comments?since=<cursor>` (con sesión) trae los comentarios nuevos de documentos y tareas que esa persona ve, hasta 100, cada uno con su `entity` (tipo, id, título y ruta), y el `cursor` para la siguiente consulta. `GET /api/comments/:id/thread` da el hilo y `POST /api/comments/:id/replies` responde en él. Sin `since` devuelve solo el cursor actual, sin repasar la historia. Lo usa claude-comments para avisar a una sesión cuando alguien etiqueta a `@claude`.
 
 ### Avisos en vivo y notificaciones
 

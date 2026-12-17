@@ -232,6 +232,8 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
     }
   }
 
+  const [revision, setRevision] = createSignal(0);
+
   /** Los comentarios de la cola para una tarea, tal como los escribió quien los hizo. */
   function pendingComments(taskId: string) {
     if (!sync) return [];
@@ -245,6 +247,10 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
       .map((entry) => ({
         id: entry.id,
         text: entry.payload.kind === 'task.comment' ? entry.payload.text : '',
+        parentId:
+          entry.payload.kind === 'task.comment'
+            ? (entry.payload.parentId ?? null)
+            : null,
         createdAt: new Date(entry.createdAt).toISOString(),
       }));
   }
@@ -295,6 +301,7 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
     async addComment(
       taskId: string,
       text: string,
+      parentId: string | null = null,
     ): Promise<
       | { ok: true; comment: TaskComment }
       | { ok: true; queued: true }
@@ -305,6 +312,7 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
         kind: 'task.comment',
         taskId,
         text,
+        ...(parentId ? { parentId } : {}),
         ...(known ? { label: known.title } : {}),
       };
       async function enqueue(key?: string) {
@@ -317,7 +325,10 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
       }
       if (!sync) {
         try {
-          return { ok: true, comment: await api.postTaskComment(taskId, text) };
+          return {
+            ok: true,
+            comment: await api.postTaskComment(taskId, text, {}, parentId),
+          };
         } catch (error) {
           return { ok: false, message: describeTaskError(error) };
         }
@@ -330,9 +341,12 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
       try {
         return {
           ok: true,
-          comment: await api.postTaskComment(taskId, text, {
-            idempotencyKey: key,
-          }),
+          comment: await api.postTaskComment(
+            taskId,
+            text,
+            { idempotencyKey: key },
+            parentId,
+          ),
         };
       } catch (error) {
         if (isOffline(error)) return enqueue(key);
@@ -355,6 +369,21 @@ export function createTasksStore(api: ReviewApi, sync?: SyncStore) {
         return { ok: false, message: describeTaskError(error) };
       }
     },
+    async setCommentResolved(
+      taskId: string,
+      commentId: string,
+      resolved: boolean,
+    ): Promise<TaskOutcome> {
+      try {
+        await api.setTaskCommentResolved(taskId, commentId, resolved);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: describeTaskError(error) };
+      }
+    },
+    /** Sube con cada aviso en vivo de tareas: quien muestra comentarios los vuelve a pedir. */
+    revision,
+    noteChange: () => setRevision((value) => value + 1),
     async removeComment(
       taskId: string,
       commentId: string,

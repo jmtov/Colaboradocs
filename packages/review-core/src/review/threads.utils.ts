@@ -1,25 +1,26 @@
-import type { ReviewComment } from './review.types';
+import type { ReviewComment, ThreadComment } from './review.types';
 
-export type Thread = {
-  root: ReviewComment;
+export type Thread<T extends ThreadComment = ReviewComment> = {
+  root: T;
   /** Todas las respuestas del hilo, en orden cronológico (una sola capa). */
-  replies: ReviewComment[];
+  replies: T[];
 };
 
-function byDate(a: ReviewComment, b: ReviewComment): number {
+function byDate(a: ThreadComment, b: ThreadComment): number {
   return a.createdAt.localeCompare(b.createdAt);
 }
 
 /**
- * Agrupa los comentarios en hilos por bloque. Una respuesta a otra respuesta
+ * Los hilos de una lista de comentarios, por fecha del primero. Una respuesta a otra respuesta
  * cuelga de la raíz del hilo. Las respuestas cuyo padre no existe se descartan.
  */
-export function groupThreads(comments: ReviewComment[]): Map<string, Thread[]> {
+export function threadsOf<T extends ThreadComment>(comments: T[]): Thread<T>[] {
   const byId = new Map(comments.map((comment) => [comment.id, comment]));
-  const rootOf = (comment: ReviewComment): ReviewComment | null => {
+  const rootOf = (comment: T): T | null => {
     let current = comment;
     const visited = new Set<string>();
-    while (current.parentId !== null) {
+    // Sin `parentId` (una copia descargada antes de que hubiera hilos) es raíz.
+    while (current.parentId) {
       if (visited.has(current.id)) return null;
       visited.add(current.id);
       const parent = byId.get(current.parentId);
@@ -29,9 +30,9 @@ export function groupThreads(comments: ReviewComment[]): Map<string, Thread[]> {
     return current;
   };
 
-  const threads = new Map<string, Thread>();
+  const threads = new Map<string, Thread<T>>();
   for (const comment of [...comments].sort(byDate)) {
-    if (comment.parentId === null) {
+    if (!comment.parentId) {
       threads.set(comment.id, { root: comment, replies: [] });
       continue;
     }
@@ -39,9 +40,13 @@ export function groupThreads(comments: ReviewComment[]): Map<string, Thread[]> {
     const thread = root ? threads.get(root.id) : undefined;
     if (thread) thread.replies.push(comment);
   }
+  return [...threads.values()];
+}
 
+/** Los hilos de un documento, por bloque. */
+export function groupThreads(comments: ReviewComment[]): Map<string, Thread[]> {
   const byBlock = new Map<string, Thread[]>();
-  for (const thread of threads.values()) {
+  for (const thread of threadsOf(comments)) {
     const list = byBlock.get(thread.root.blockId) ?? [];
     list.push(thread);
     byBlock.set(thread.root.blockId, list);

@@ -1,4 +1,5 @@
 import type { Label } from '../review/label.types';
+import type { ThreadComment } from '../review/review.types';
 import type { RichDoc } from './description.types';
 
 /** En qué va una tarea: por hacer, en curso o hecha. */
@@ -77,19 +78,11 @@ export type TaskPatch = {
   blockId?: string | null;
 };
 
-/** Un comentario en una tarea. */
-export type TaskComment = {
-  id: string;
+/** Un comentario de una tarea: el mismo que el de un documento, sin bloque. */
+export type TaskComment = ThreadComment & {
   taskId: string;
-  authorId: string;
-  authorName: string;
-  authorMunicipality: string | null;
   /** Versión de la imagen de perfil de quien comentó (para pedirla); null si no tiene. */
   authorAvatarAt: string | null;
-  text: string;
-  createdAt: string;
-  /** Cuándo se editó el texto; null si nunca. */
-  editedAt: string | null;
 };
 
 /** Una persona a quien se puede asignar una tarea. */

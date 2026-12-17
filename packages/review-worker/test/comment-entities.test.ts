@@ -74,11 +74,13 @@ beforeEach(async () => {
 });
 
 describe('comentarios de documentos y de tareas en la misma tabla', () => {
-  it('uno de tarea no aparece en el documento, sus contadores, las novedades ni sus avisos', async () => {
+  it('uno de tarea no aparece en el documento, sus contadores ni los avisos de hilos; en las novedades sale como tarea', async () => {
     const task = await onTask(luis, '@Ana en la tarea');
     expect((await review()).comments).toEqual([]);
     expect(await counters()).toEqual([0, 0]);
-    expect((await since(0)).comments).toEqual([]);
+    expect((await since(0)).comments.map((c) => c.entity)).toEqual([
+      { kind: 'task', id: TASK, title: 'Algo', path: '/tareas' },
+    ]);
     const notices = await feed();
     expect(notices.threads).toEqual([]);
     expect(notices.tasks.map((n) => n.text)).toEqual(['@Ana en la tarea']);
@@ -129,7 +131,7 @@ describe('comentarios de documentos y de tareas en la misma tabla', () => {
     ]);
   });
 
-  it('el borrado de uno de tarea es suave: no se lista, no se edita, no avisa y no libera el cursor', async () => {
+  it('el borrado de uno de tarea es suave: se lista sin texto, no se edita, no avisa y no libera el cursor', async () => {
     await onTask(luis, 'queda');
     const gone = await onTask(luis, 'se va');
     const seqOf = async (id: string) =>
@@ -143,7 +145,7 @@ describe('comentarios de documentos y de tareas en la misma tabla', () => {
 
     const deleted = await seqOf(gone);
     expect(deleted).toMatchObject({ text: null });
-    expect((await taskList()).map((c) => c.text)).toEqual(['queda']);
+    expect((await taskList()).map((c) => c.text)).toEqual(['queda', null]);
     expect((await send(luis, 'PATCH', path, { text: 'vuelve' })).status).toBe(
       404,
     );

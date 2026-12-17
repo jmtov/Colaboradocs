@@ -559,6 +559,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
                 if (event.type === 'document') bumpDocument(event.actorName);
                 void refresh();
               }
+              if (event.type === 'tasks') tasks.noteChange();
               // Un comentario nuevo o una publicación nueva.
               if (event.type !== 'approvals') void notifications.load();
             },

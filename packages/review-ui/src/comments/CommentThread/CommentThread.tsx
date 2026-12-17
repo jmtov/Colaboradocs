@@ -1,51 +1,45 @@
 import type {
-  ReviewComment,
   ReviewerLabel,
   Thread,
+  ThreadComment,
 } from '@colaboradocs/review-core';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import ReplyIcon from 'lucide-solid/icons/reply';
 import { createSignal, Show } from 'solid-js';
-import Button from '../../../Button/Button';
-import CollapseToggle from '../../../comments/CollapseToggle/CollapseToggle';
-import CommentComposer from '../../../comments/CommentComposer/CommentComposer';
-import CommentItem from '../../../comments/CommentItem/CommentItem';
-import CommentText from '../../../comments/CommentText/CommentText';
-import ForById from '../../../comments/ForById/ForById';
-import { useOverlay } from '../../../overlay/useOverlay';
-import { useReview } from '../../../ReviewProvider/review.context';
-import { formatCommentTime } from '../../../time/time.utils';
-import styles from './ThreadView.module.css';
+import Button from '../../Button/Button';
+import { useOverlay } from '../../overlay/useOverlay';
+import { useReview } from '../../ReviewProvider/review.context';
+import { formatCommentTime } from '../../time/time.utils';
+import CollapseToggle from '../CollapseToggle/CollapseToggle';
+import CommentComposer from '../CommentComposer/CommentComposer';
+import CommentItem from '../CommentItem/CommentItem';
+import CommentText from '../CommentText/CommentText';
+import type { CommentSource } from '../comments.types';
+import ForById from '../ForById/ForById';
+import styles from './CommentThread.module.css';
 
 type Props = {
-  thread: Thread;
-  /** Extracto del bloque, para guardarlo junto a cada respuesta. */
-  excerpt: string;
+  thread: Thread<ThreadComment>;
+  source: CommentSource;
 };
 
-export default function ThreadView(props: Props) {
+export default function CommentThread(props: Props) {
   const review = useReview();
   const overlay = useOverlay();
   const [replying, setReplying] = createSignal(false);
   const [collapsed, setCollapsed] = createSignal(false);
   const [editingId, setEditingId] = createSignal<string | null>(null);
 
-  const me = () => review.snapshot()?.me;
-  const isMine = (comment: ReviewComment) => comment.authorId === me()?.id;
-  const canModerate = (comment: ReviewComment) =>
-    isMine(comment) || me()?.isAdmin === true;
+  const isMine = (comment: ThreadComment) =>
+    comment.authorId === props.source.me()?.id;
+  const canModerate = (comment: ThreadComment) =>
+    isMine(comment) || props.source.me()?.isAdmin === true;
   const root = () => props.thread.root;
-  /** Escrito sin conexión y todavía en la cola: el servidor aún no lo conoce (su id es el de la entrada). */
-  const isPending = (comment: ReviewComment) =>
-    review.sync.waiting().some((entry) => entry.id === comment.id);
+  const isPending = (comment: ThreadComment) =>
+    props.source.isPending(comment.id);
 
   async function sendReply(text: string) {
-    const saved = await review.addComment({
-      blockId: root().blockId,
-      parentId: root().id,
-      text,
-      blockExcerpt: props.excerpt,
-    });
+    const saved = await props.source.reply(root(), text);
     if (saved) {
       setReplying(false);
       setCollapsed(false);
@@ -53,7 +47,7 @@ export default function ThreadView(props: Props) {
     return saved;
   }
 
-  const people = () => Object.values(review.snapshot()?.reviewers ?? {});
+  const people = () => props.source.people();
 
   /** La hoja de persona de la app; sin ella, no se toca. */
   function openPerson(id: string | null, person: ReviewerLabel) {
@@ -75,7 +69,7 @@ export default function ThreadView(props: Props) {
     )?.[0] ?? null;
 
   async function saveEdit(id: string, text: string) {
-    const saved = await review.editComment(id, text);
+    const saved = await props.source.edit(id, text);
     if (saved) setEditingId(null);
     return saved;
   }
@@ -95,7 +89,7 @@ export default function ThreadView(props: Props) {
   );
 
   /** `comment` es una función: los datos cambian con cada sondeo y la fila no se vuelve a crear. */
-  const resolvedLabel = (comment: ReviewComment) =>
+  const resolvedLabel = (comment: ThreadComment) =>
     [
       comment.resolvedByName
         ? `Resuelto por ${comment.resolvedByName}`
@@ -105,8 +99,8 @@ export default function ThreadView(props: Props) {
       .filter(Boolean)
       .join(' · ');
 
-  function renderComment(comment: () => ReviewComment, isReply: boolean) {
-    const author = () => review.snapshot()?.reviewers[comment().authorId];
+  function renderComment(comment: () => ThreadComment, isReply: boolean) {
+    const avatarAt = () => props.source.avatarAt(comment());
     /** Sigue ahí y el servidor ya lo conoce: se puede tocar. */
     const live = () => comment().text !== null && !isPending(comment());
     const removable = () => live() && canModerate(comment());
@@ -120,7 +114,7 @@ export default function ThreadView(props: Props) {
           avatar={review.personAvatar?.({
             id: comment().authorId,
             name: comment().authorName,
-            avatarAt: author()?.avatarAt ?? null,
+            avatarAt: avatarAt(),
           })}
           onAuthor={
             review.personSheet &&
@@ -128,7 +122,7 @@ export default function ThreadView(props: Props) {
               openPerson(comment().authorId, {
                 name: comment().authorName,
                 municipality: comment().authorMunicipality,
-                avatarAt: author()?.avatarAt,
+                avatarAt: avatarAt(),
               }))
           }
           when={
@@ -154,7 +148,11 @@ export default function ThreadView(props: Props) {
           }
           onResolve={
             resolvable()
-              ? () => void review.setResolved(comment().id, !comment().resolved)
+              ? () =>
+                  void props.source.setResolved(
+                    comment().id,
+                    !comment().resolved,
+                  )
               : undefined
           }
           footer={
@@ -170,7 +168,7 @@ export default function ThreadView(props: Props) {
           }
           onDelete={
             removable()
-              ? () => void review.deleteComment(comment().id)
+              ? () => void props.source.remove(comment().id)
               : undefined
           }
         >
@@ -199,6 +197,7 @@ export default function ThreadView(props: Props) {
               submitLabel="Guardar"
               initialValue={comment().text ?? ''}
               people={people()}
+              maxLength={props.source.maxLength}
               onSubmit={(text) => saveEdit(comment().id, text)}
               onCancel={() => setEditingId(null)}
             />
@@ -242,6 +241,7 @@ export default function ThreadView(props: Props) {
                   placeholder="Escribe tu respuesta"
                   submitLabel="Responder"
                   people={people()}
+                  maxLength={props.source.maxLength}
                   onSubmit={sendReply}
                   onCancel={() => setReplying(false)}
                 />

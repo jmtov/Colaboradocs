@@ -38,25 +38,29 @@ export type ReviewerLabel = {
   avatarAt?: string | null;
 };
 
-export type ReviewComment = {
-  /** Cuándo y quién lo marcó resuelto; null si está abierto (el nombre, también si es anterior a guardarlo). */
-  resolvedAt?: string | null;
-  resolvedByName?: string | null;
-  /** Cuándo se editó por última vez; sin esto o null, nunca. */
-  editedAt?: string | null;
+/** Lo que comparten un comentario de documento y uno de tarea: con esto se arman los hilos. */
+export type ThreadComment = {
   id: string;
-  blockId: string;
   /** null en un comentario raíz; id del comentario al que responde si no. */
   parentId: string | null;
   authorId: string;
   authorName: string;
   authorMunicipality: string | null;
-  /** null cuando el autor lo eliminó. */
+  /** null cuando se eliminó. */
   text: string | null;
+  createdAt: string;
+  /** Cuándo se editó por última vez; sin esto o null, nunca. */
+  editedAt?: string | null;
+  resolved: boolean;
+  /** Cuándo y quién lo marcó resuelto; null si está abierto (el nombre, también si es anterior a guardarlo). */
+  resolvedAt?: string | null;
+  resolvedByName?: string | null;
+};
+
+export type ReviewComment = ThreadComment & {
+  blockId: string;
   /** Primeras palabras del bloque al comentar: sirve para reconocer huérfanos. */
   blockExcerpt: string;
-  createdAt: string;
-  resolved: boolean;
 };
 
 export type BlockApproval = {
@@ -164,11 +168,40 @@ export type DocumentSummary = {
   lastActivityAt: string | null;
 };
 
-/** Comentarios nuevos de todos los documentos (`GET /api/comments?since=`). */
+/** De qué es un comentario. Una entidad nueva se suma aquí y en `comment/comment.entities.ts`. */
+export type CommentEntityKind = 'document' | 'task';
+
+/** La cosa comentada, como la necesita quien no sabe qué es: un nombre y a dónde ir. */
+export type CommentEntity = {
+  kind: CommentEntityKind;
+  id: string;
+  title: string;
+  /** Ruta en la web. */
+  path: string;
+};
+
+/** Un comentario de cualquier cosa. */
+export type FeedComment = {
+  id: string;
+  parentId: string | null;
+  authorName: string;
+  /** null cuando se eliminó. */
+  text: string | null;
+  /** La parte comentada (el párrafo de un documento); null si es de la cosa entera. */
+  excerpt: string | null;
+};
+
+/** Comentarios nuevos de todo (`GET /api/comments?since=`). */
 export type CommentFeed = {
   /** Va en el `since` de la siguiente consulta. */
   cursor: number;
-  comments: (ReviewComment & { documentId: string })[];
+  comments: (FeedComment & { entity: CommentEntity })[];
+};
+
+/** El hilo de un comentario (`GET /api/comments/:id/thread`), la raíz primero. */
+export type CommentThreadData = {
+  entity: CommentEntity;
+  comments: FeedComment[];
 };
 
 /**

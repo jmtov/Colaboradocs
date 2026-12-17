@@ -125,7 +125,10 @@ describe('comentarios de una tarea', () => {
   it('rechaza un comentario vacío o demasiado largo, y una tarea que no existe', async () => {
     const task = await anaTaskForLuis();
     expect((await comment(luisToken, task.id, '   ')).status).toBe(400);
-    expect((await comment(luisToken, task.id, 'x'.repeat(1001))).status).toBe(
+    expect((await comment(luisToken, task.id, 'x'.repeat(2000))).status).toBe(
+      201,
+    );
+    expect((await comment(luisToken, task.id, 'x'.repeat(2001))).status).toBe(
       400,
     );
     expect((await comment(luisToken, 'no-existe', 'Hola')).status).toBe(404);
@@ -154,7 +157,11 @@ describe('comentarios de una tarea', () => {
         )
       ).status,
     ).toBe(204);
-    expect(await list(luisToken, task.id)).toEqual([]);
+    // Quedan en la lista, sin texto: «Comentario eliminado».
+    expect((await list(luisToken, task.id)).map((c) => c.text)).toEqual([
+      null,
+      null,
+    ]);
   });
 
   it('edita el suyo y queda marcado como editado; el de otra persona no, ni siendo admin', async () => {

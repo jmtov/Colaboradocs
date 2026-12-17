@@ -79,9 +79,14 @@ describe('createSyncStore', () => {
       { done: true },
       { idempotencyKey: 'op-1', expectedVersion: 3 },
     );
-    expect(api.postTaskComment).toHaveBeenCalledWith('t1', 'Hola', {
-      idempotencyKey: 'op-2',
-    });
+    expect(api.postTaskComment).toHaveBeenCalledWith(
+      't1',
+      'Hola',
+      {
+        idempotencyKey: 'op-2',
+      },
+      undefined,
+    );
     expect(api.postComment).toHaveBeenCalledWith(
       expect.objectContaining({ blockId: 'b-1' }),
       { idempotencyKey: 'op-3', documentId: 'doc-1' },
@@ -275,9 +280,14 @@ describe('createSyncStore', () => {
     });
     await reopened.connect();
     await reopened.flush();
-    expect(api.postTaskComment).toHaveBeenCalledWith('t1', 'Guardado', {
-      idempotencyKey: 'op-1',
-    });
+    expect(api.postTaskComment).toHaveBeenCalledWith(
+      't1',
+      'Guardado',
+      {
+        idempotencyKey: 'op-1',
+      },
+      undefined,
+    );
   });
 
   it('lo de otra persona no se envía con esta sesión', async () => {
@@ -362,5 +372,27 @@ describe('createSyncStore', () => {
         approved: true,
       }),
     ).toBe('approval:d:b');
+  });
+
+  it('una respuesta a un comentario de tarea se envía con a quién responde, también tras esperar', async () => {
+    const { sync, api } = setup();
+    await sync.connect();
+    api.postTaskComment.mockRejectedValue(new ApiRequestError('network', 0));
+    await sync.queue({
+      kind: 'task.comment',
+      taskId: 't1',
+      text: 'Respuesta',
+      parentId: 'c1',
+    });
+    await sync.flush();
+    api.postTaskComment.mockReset();
+    api.postTaskComment.mockResolvedValue({});
+    await sync.flush();
+    expect(api.postTaskComment).toHaveBeenCalledWith(
+      't1',
+      'Respuesta',
+      { idempotencyKey: 'op-1' },
+      'c1',
+    );
   });
 });

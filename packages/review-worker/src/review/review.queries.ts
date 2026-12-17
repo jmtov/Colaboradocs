@@ -1,10 +1,8 @@
 import type {
   BlockApproval,
-  CommentFeed,
   NewComment,
   ReviewComment,
 } from '@colaboradocs/review-core';
-import { auditStatements } from '@/shared/audit.queries';
 
 type CommentRow = {
   id: string;
@@ -126,27 +124,6 @@ export async function updateCommentText(
     .run();
 }
 
-/** Marca o reabre un hilo y lo deja en el historial (de ahí sale quién lo resolvió). */
-export async function setCommentResolved(
-  db: D1Database,
-  documentId: string,
-  commentId: string,
-  resolved: boolean,
-  actorId: string,
-  nowIso: string,
-): Promise<void> {
-  await db.batch([
-    db
-      .prepare('UPDATE comments SET resolved_at = ? WHERE id = ?')
-      .bind(resolved ? nowIso : null, commentId),
-    ...auditStatements(db, 'document', documentId, actorId, nowIso, [
-      resolved
-        ? { field: 'comment_resolved', from: null, to: commentId }
-        : { field: 'comment_reopened', from: commentId, to: null },
-    ]),
-  ]);
-}
-
 export async function listApprovals(
   db: D1Database,
   documentId: string,
@@ -191,39 +168,4 @@ export async function removeApproval(
     )
     .bind(documentId, blockId, reviewerId)
     .run();
-}
-
-/** Cuántos comentarios trae como máximo una consulta de novedades. */
-const FEED_LIMIT = 100;
-
-export async function latestCommentCursor(db: D1Database): Promise<number> {
-  const row = await db
-    .prepare('SELECT COALESCE(MAX(rowid), 0) AS cursor FROM comments')
-    .first<{ cursor: number }>();
-  return row?.cursor ?? 0;
-}
-
-/**
- * El cursor es el `rowid`: D1 escribe de a uno, así que sigue el orden de guardado (la fecha no
- * lo garantiza) y mudar un hilo de bloque no lo cambia. Un comentario nunca se borra de la tabla.
- */
-// El `+` de `+c.entity_kind` deja que recorra por rowid en vez de usar el índice por entidad.
-export async function listCommentsSince(
-  db: D1Database,
-  since: number,
-): Promise<CommentFeed> {
-  const { results } = await db
-    .prepare(
-      `${COMMENT_SELECT.replace('SELECT c.id', 'SELECT c.rowid AS seq, c.entity_id AS document_id, c.id')}
-       WHERE +c.entity_kind = 'document' AND c.rowid > ? ORDER BY c.rowid LIMIT ?`,
-    )
-    .bind(since, FEED_LIMIT)
-    .all<CommentRow & { seq: number; document_id: string }>();
-  return {
-    cursor: results.at(-1)?.seq ?? since,
-    comments: results.map((row) => ({
-      ...toComment(row),
-      documentId: row.document_id,
-    })),
-  };
 }
