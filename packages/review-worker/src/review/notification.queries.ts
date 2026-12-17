@@ -1,5 +1,6 @@
 import {
   groupThreads,
+  type NotificationChange,
   type Notifications,
   type NotificationThread,
   type ReviewComment,
@@ -87,6 +88,48 @@ function participates(
   );
 }
 
+/** Las publicaciones sobre un documento que ya existía, hechas por otra persona; en orden. */
+const PUBLISHED = `
+  SELECT a.rowid AS seq, a.entity_id AS documentId, d.title AS documentTitle,
+         a.to_value AS version, r.id AS actorId, r.name AS actorName,
+         av.updated_at AS actorAvatarAt, a.at
+  FROM audit_events a
+  JOIN documents d ON d.id = a.entity_id AND d.archived_at IS NULL
+  JOIN reviewers r ON r.id = a.actor_id
+  LEFT JOIN avatars av ON av.reviewer_id = r.id
+  WHERE a.entity_kind = 'document' AND a.field = 'published' AND a.actor_id != ?
+  ORDER BY a.rowid`;
+
+/** La última publicación de cada documento que le toca. */
+async function listChanges(
+  db: D1Database,
+  reviewerId: string,
+  concerns: (documentId: string) => boolean,
+): Promise<NotificationChange[]> {
+  const [published, baseline, reads] = await Promise.all([
+    db
+      .prepare(PUBLISHED)
+      .bind(reviewerId)
+      .all<Omit<NotificationChange, 'unread'>>(),
+    db.prepare('SELECT seq FROM change_baseline').first<{ seq: number }>(),
+    db
+      .prepare(
+        'SELECT document_id, seq FROM change_reads WHERE reviewer_id = ?',
+      )
+      .bind(reviewerId)
+      .all<{ document_id: string; seq: number }>(),
+  ]);
+  const marks = new Map(reads.results.map((r) => [r.document_id, r.seq]));
+  const floor = Math.max(baseline?.seq ?? 0, marks.get(ALL_THREADS) ?? 0);
+  const latest = new Map(published.results.map((c) => [c.documentId, c]));
+  return [...latest.values()]
+    .filter((change) => concerns(change.documentId))
+    .map((change) => ({
+      ...change,
+      unread: change.seq > Math.max(floor, marks.get(change.documentId) ?? 0),
+    }));
+}
+
 /** Los hilos que le tocan: donde participa, y todos los de lo que edita. */
 export async function listNotifications(
   db: D1Database,
@@ -100,18 +143,17 @@ export async function listNotifications(
   ]);
   const byDocument = Map.groupBy(results, (row) => row.document_id);
   const threads: NotificationThread[] = [];
+  // Comentar en un documento (o que te mencionen en él) basta para saber de sus cambios.
+  const joined = new Set<string>();
   for (const [documentId, rows] of byDocument) {
     const seqOf = new Map(rows.map((row) => [row.id, row.seq]));
     const grouped = groupThreads(rows.map(toComment));
     for (const thread of [...grouped.values()].flat()) {
       const { root, replies } = thread;
       const all = [root, ...replies];
-      if (
-        !edited.has(documentId) &&
-        !participates(all, reviewerId, people.results)
-      ) {
-        continue;
-      }
+      const takesPart = participates(all, reviewerId, people.results);
+      if (takesPart) joined.add(documentId);
+      if (!edited.has(documentId) && !takesPart) continue;
       const alive = all.filter((c) => c.text !== null);
       const last = alive.at(-1);
       if (!last) continue;
@@ -143,8 +185,16 @@ export async function listNotifications(
       Number(b.unread > 0) - Number(a.unread > 0) ||
       b.lastAt.localeCompare(a.lastAt),
   );
+  const changes = await listChanges(
+    db,
+    reviewerId,
+    (documentId) => edited.has(documentId) || joined.has(documentId),
+  );
   return {
-    unread: threads.reduce((total, t) => total + t.unread, 0),
+    unread:
+      threads.reduce((total, t) => total + t.unread, 0) +
+      changes.filter((change) => change.unread).length,
+    changes,
     threads,
   };
 }
@@ -175,16 +225,39 @@ export async function markThreadRead(
   return true;
 }
 
+export async function markChangeRead(
+  db: D1Database,
+  reviewerId: string,
+  documentId: string,
+  seq: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO change_reads (reviewer_id, document_id, seq) VALUES (?, ?, ?)
+       ON CONFLICT (reviewer_id, document_id) DO UPDATE SET seq = MAX(seq, excluded.seq)`,
+    )
+    .bind(reviewerId, documentId, seq)
+    .run();
+}
+
 export async function markAllRead(
   db: D1Database,
   reviewerId: string,
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO comment_reads (reviewer_id, thread_id, seq)
-       SELECT ?, ?, COALESCE(MAX(rowid), 0) FROM comments WHERE true
-       ON CONFLICT (reviewer_id, thread_id) DO UPDATE SET seq = excluded.seq`,
-    )
-    .bind(reviewerId, ALL_THREADS)
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO comment_reads (reviewer_id, thread_id, seq)
+         SELECT ?, ?, COALESCE(MAX(rowid), 0) FROM comments WHERE true
+         ON CONFLICT (reviewer_id, thread_id) DO UPDATE SET seq = excluded.seq`,
+      )
+      .bind(reviewerId, ALL_THREADS),
+    db
+      .prepare(
+        `INSERT INTO change_reads (reviewer_id, document_id, seq)
+         SELECT ?, ?, COALESCE(MAX(rowid), 0) FROM audit_events WHERE true
+         ON CONFLICT (reviewer_id, document_id) DO UPDATE SET seq = excluded.seq`,
+      )
+      .bind(reviewerId, ALL_THREADS),
+  ]);
 }

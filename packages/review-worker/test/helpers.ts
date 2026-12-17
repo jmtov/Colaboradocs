@@ -110,6 +110,7 @@ export async function resetDatabase() {
     'task_labels',
     'approvals',
     'comment_reads',
+    'change_reads',
     'comments',
     'devices',
     'avatars',

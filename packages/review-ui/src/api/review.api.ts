@@ -864,6 +864,13 @@ export function createReviewApi(options: ApiOptions) {
         `/documents/${documentId}`,
       );
     },
+    async markChangeRead(documentId: string, seq: number): Promise<void> {
+      await request(
+        '/changes/read',
+        { method: 'PUT', body: JSON.stringify({ seq }) },
+        `/documents/${encodeURIComponent(documentId)}`,
+      );
+    },
     async markAllRead(): Promise<void> {
       await request('/read-all', { method: 'POST' }, '/notifications');
     },

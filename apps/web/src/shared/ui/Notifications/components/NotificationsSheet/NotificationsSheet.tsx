@@ -6,6 +6,12 @@ import NotificationItem from '../NotificationItem/NotificationItem';
 import { useNotificationsSheet } from './NotificationsSheet.hooks';
 import styles from './NotificationsSheet.module.css';
 
+const EMPTY = {
+  unread: 'Nada sin leer.',
+  open: 'No hay hilos sin resolver.',
+  all: 'Todavía no hay avisos.',
+};
+
 export default function NotificationsSheet(props: SheetLayerProps) {
   const sheet = useNotificationsSheet({ close: () => props.close() });
 
@@ -23,30 +29,22 @@ export default function NotificationsSheet(props: SheetLayerProps) {
           tabs={[
             { key: 'unread', name: 'Sin leer' },
             { key: 'open', name: 'Sin resolver' },
+            { key: 'all', name: 'Todo' },
           ]}
           active={sheet.view()}
           onSelect={sheet.setView}
         />
         <Show
-          when={sheet.threads().length > 0}
-          fallback={
-            <EmptyState
-              compact
-              title={
-                sheet.view() === 'unread'
-                  ? 'Nada sin leer.'
-                  : 'No hay hilos sin resolver.'
-              }
-            />
-          }
+          when={sheet.notices().length > 0}
+          fallback={<EmptyState compact title={EMPTY[sheet.view()]} />}
         >
           <ul class={styles.list}>
-            <For each={sheet.threads()}>
-              {(thread) => (
+            <For each={sheet.notices()}>
+              {(notice) => (
                 <li>
                   <NotificationItem
-                    thread={thread}
-                    onOpen={() => sheet.open(thread)}
+                    notice={notice}
+                    onOpen={() => sheet.open(notice)}
                   />
                 </li>
               )}

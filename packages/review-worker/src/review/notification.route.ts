@@ -3,6 +3,7 @@ import { requireReviewer } from '@/access/auth.middleware';
 import {
   listNotifications,
   markAllRead,
+  markChangeRead,
   markThreadRead,
 } from '@/review/notification.queries';
 import type { AppEnv } from '@/shared/env.types';
@@ -16,6 +17,21 @@ export const notificationRoute = new Hono<AppEnv>()
 
   .post('/notifications/read-all', requireReviewer, async (c) => {
     await markAllRead(c.env.DB, c.get('reviewer').id);
+    return c.body(null, 204);
+  })
+
+  .put('/documents/:documentId/changes/read', async (c) => {
+    const body = await readJsonObject(c);
+    const seq = body?.seq;
+    if (typeof seq !== 'number' || !Number.isInteger(seq)) {
+      return errorResponse(c, 'invalid_request');
+    }
+    await markChangeRead(
+      c.env.DB,
+      c.get('reviewer').id,
+      c.req.param('documentId'),
+      seq,
+    );
     return c.body(null, 204);
   })
 

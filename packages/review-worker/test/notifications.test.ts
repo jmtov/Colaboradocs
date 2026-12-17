@@ -87,7 +87,7 @@ describe('notificaciones', () => {
     const other = await comment(ana, 'otro hilo');
     await comment(claude, 'sigue', other);
     await env.DB.prepare("UPDATE documents SET archived_at = '1'").run();
-    expect(await feed()).toEqual({ unread: 0, threads: [] });
+    expect(await feed()).toEqual({ unread: 0, changes: [], threads: [] });
   });
 
   it('no avisa de un hilo ajeno, tampoco a un admin', async () => {
@@ -95,7 +95,7 @@ describe('notificaciones', () => {
     const admin = await tokenFor(
       await createReviewer('Root', { isAdmin: true }),
     );
-    expect(await feed()).toEqual({ unread: 0, threads: [] });
+    expect(await feed()).toEqual({ unread: 0, changes: [], threads: [] });
     expect((await feed(admin)).threads).toEqual([]);
   });
 
@@ -117,5 +117,61 @@ describe('notificaciones', () => {
     await comment(claude, 'entre otros');
     await env.DB.prepare(sql).bind(anaId).run();
     expect((await feed()).unread).toBe(1);
+  });
+});
+
+describe('cambios en documentos', () => {
+  const publish = (actorId: string, version: string) =>
+    env.DB.prepare(
+      `INSERT INTO audit_events (id, entity_kind, entity_id, actor_id, at, field, from_value, to_value)
+       VALUES (?, 'document', 'principios', ?, ?, 'published', '1', ?)`,
+    )
+      .bind(crypto.randomUUID(), actorId, version, version)
+      .run();
+  const seen = (seq: number) =>
+    authed(ana, '/documents/principios/changes/read', {
+      method: 'PUT',
+      body: JSON.stringify({ seq }),
+    });
+  let otherId: string;
+
+  beforeEach(async () => {
+    otherId = (await createReviewer('Luis')).id;
+  });
+
+  it('avisa la última publicación a quien comentó, y no a quien no tiene que ver', async () => {
+    await publish(otherId, '2');
+    expect((await feed()).changes).toEqual([]);
+
+    await comment(ana, 'una duda');
+    await publish(otherId, '3');
+    const mine = await feed();
+    expect(mine.changes.map((c) => [c.version, c.actorName, c.unread])).toEqual(
+      [['3', 'Luis', true]],
+    );
+    expect(mine.unread).toBe(1);
+  });
+
+  it('no avisa lo que una misma publicó', async () => {
+    await env.DB.prepare('UPDATE documents SET created_by = ?')
+      .bind(anaId)
+      .run();
+    await publish(anaId, '2');
+    expect((await feed()).changes).toEqual([]);
+  });
+
+  it('vista una publicación, solo la siguiente es nueva; «marcar todo» también las da por vistas', async () => {
+    await env.DB.prepare('UPDATE documents SET created_by = ?')
+      .bind(anaId)
+      .run();
+    await publish(otherId, '2');
+    const [first] = (await feed()).changes;
+    expect((await seen(first?.seq ?? 0)).status).toBe(204);
+    expect((await feed()).unread).toBe(0);
+
+    await publish(otherId, '3');
+    expect((await feed()).unread).toBe(1);
+    await authed(ana, '/notifications/read-all', { method: 'POST' });
+    expect((await feed()).unread).toBe(0);
   });
 });

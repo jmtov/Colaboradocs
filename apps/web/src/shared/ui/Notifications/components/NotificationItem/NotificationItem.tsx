@@ -1,20 +1,19 @@
-import type { NotificationThread } from '@colaboradocs/review-core';
 import { formatRelativeTime } from '@colaboradocs/review-ui';
 import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { Show } from 'solid-js';
 import { usePersonAvatar } from '@/person/person.hooks';
-import { kindLabel } from '../../notifications.utils';
+import type { Notice } from '../../notifications.utils';
 import styles from './NotificationItem.module.css';
 
 type Props = {
-  thread: NotificationThread;
+  notice: Notice;
   onOpen: () => void;
 };
 
 /** Un aviso: de qué tipo es, sobre qué, quién y qué dijo. */
 export default function NotificationItem(props: Props) {
   const avatar = usePersonAvatar();
-  const unread = () => props.thread.unread;
+  const unread = () => props.notice.unread;
 
   return (
     <button type="button" class={styles.item} onClick={() => props.onOpen()}>
@@ -23,25 +22,25 @@ export default function NotificationItem(props: Props) {
           <Show when={unread() > 0}>
             <span class={styles.dot} aria-hidden="true" />
           </Show>
-          <span>{kindLabel(props.thread.documentId)}</span>
-          <Show when={unread() > 0}>
+          <span>{props.notice.kind}</span>
+          <Show when={unread() > 1}>
             <span>{unread()} sin leer</span>
           </Show>
           <span class={styles.time}>
-            {formatRelativeTime(props.thread.lastAt, Date.now())}
+            {formatRelativeTime(props.notice.at, Date.now())}
           </span>
         </span>
-        <span class={styles.title}>{props.thread.documentTitle}</span>
+        <span class={styles.title}>{props.notice.title}</span>
         <span class={styles.author}>
           {avatar(
-            props.thread.lastAuthorId,
-            props.thread.lastAuthor,
-            props.thread.lastAuthorAvatarAt,
+            props.notice.authorId,
+            props.notice.authorName,
+            props.notice.authorAvatarAt,
             'xs',
           )()}
-          {props.thread.lastAuthor}
+          {props.notice.authorName}
         </span>
-        <span class={styles.text}>{props.thread.lastText}</span>
+        <span class={styles.text}>{props.notice.text}</span>
       </span>
       <ChevronRightIcon class={styles.chevron} aria-hidden="true" />
     </button>

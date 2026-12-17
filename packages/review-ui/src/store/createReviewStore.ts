@@ -468,6 +468,16 @@ export function createReviewStore(options: ReviewStoreOptions) {
   }
 
   /** Una conexión por sesión: cambiar de documento no la rehace. */
+  /** Tener el documento abierto es haber visto su publicación. */
+  function seeOpenDocument() {
+    createEffect(() => {
+      const change = notifications
+        .data()
+        ?.changes.find((c) => c.unread && c.documentId === documentId());
+      if (change) untrack(() => void notifications.markChangeRead(change));
+    });
+  }
+
   function startLive() {
     // Solo cuando la instancia ya contestó las notificaciones: así se sabe que lo soporta.
     const available = createMemo(
@@ -486,7 +496,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
             onOpen: catchUp,
             onEvent: (event) => {
               if (event.documentId === documentId()) void refresh();
-              if (event.type === 'comments') void notifications.load();
+              // Un comentario nuevo o una publicación nueva.
+              if (event.type !== 'approvals') void notifications.load();
             },
           }),
         ),
@@ -504,6 +515,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     start: () => {
       start();
       startLive();
+      seeOpenDocument();
     },
     login,
     logout: () => logout(),

@@ -2,41 +2,54 @@ import type { NotificationThread } from '@colaboradocs/review-core';
 import { ThreadSheet, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { navigate } from '@/shared/router/router';
-import { threadPath } from '../../notifications.utils';
+import {
+  listNotices,
+  type Notice,
+  type NoticeView,
+  threadPath,
+} from '../../notifications.utils';
 
 export function useNotificationsSheet(options: { close: () => void }) {
   const review = useReview();
   const overlay = useOverlay();
-  const all = () => review.notifications.data()?.threads ?? [];
-  const hasUnread = () => all().some((thread) => thread.unread > 0);
+  const list = (view: NoticeView) =>
+    listNotices(
+      review.notifications.data()?.threads ?? [],
+      review.notifications.data()?.changes ?? [],
+      view,
+    );
+  const hasUnread = () => list('unread').length > 0;
   // Se abre en lo que haya: sin nada nuevo, en los pendientes.
-  const [view, setView] = createSignal<'unread' | 'open'>(
+  const [view, setView] = createSignal<NoticeView>(
     hasUnread() ? 'unread' : 'open',
   );
+
+  function openThread(thread: NotificationThread) {
+    const path = threadPath(thread.documentId);
+    if (window.location.pathname !== path) navigate(path);
+    // Las presentaciones muestran sus comentarios en su propia página.
+    if (thread.documentId.startsWith('deck:')) return;
+    document
+      .querySelector(`[data-block-id="${thread.blockId}"]`)
+      ?.scrollIntoView({ block: 'center' });
+    // La hoja del hilo sirve aunque el párrafo ya no exista: lleva su extracto.
+    void overlay.sheet(ThreadSheet, {
+      blockId: thread.blockId,
+      blockText: thread.blockExcerpt,
+    });
+  }
 
   return {
     view,
     setView,
     hasUnread,
-    threads: () =>
-      all().filter((thread) =>
-        view() === 'unread' ? thread.unread > 0 : !thread.resolved,
-      ),
+    notices: () => list(view()),
     markAll: () => void review.notifications.markAll(),
-    open(thread: NotificationThread) {
+    open({ source }: Notice) {
       options.close();
-      const path = threadPath(thread.documentId);
-      if (window.location.pathname !== path) navigate(path);
-      // Las presentaciones muestran sus comentarios en su propia página.
-      if (thread.documentId.startsWith('deck:')) return;
-      document
-        .querySelector(`[data-block-id="${thread.blockId}"]`)
-        ?.scrollIntoView({ block: 'center' });
-      // La hoja del hilo sirve aunque el párrafo ya no exista: lleva su extracto.
-      void overlay.sheet(ThreadSheet, {
-        blockId: thread.blockId,
-        blockText: thread.blockExcerpt,
-      });
+      if ('thread' in source) return openThread(source.thread);
+      void review.notifications.markChangeRead(source.change);
+      navigate(threadPath(source.change.documentId));
     },
   };
 }

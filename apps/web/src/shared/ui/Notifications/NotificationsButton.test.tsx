@@ -39,7 +39,20 @@ beforeEach(async () => {
       calls.push(`${init?.method ?? 'GET'} ${url}`);
       const body = url.endsWith('/notifications')
         ? {
-            unread: 2,
+            unread: 3,
+            changes: [
+              {
+                documentId: 'otro',
+                documentTitle: 'Documento cambiado',
+                version: '2',
+                actorId: 'r2',
+                actorName: 'Claude',
+                actorAvatarAt: null,
+                at: '2026-11-11T10:00:00.000Z',
+                seq: 7,
+                unread: true,
+              },
+            ],
             threads: [
               thread('nuevo', { unread: 2, resolved: true }),
               thread('pendiente', {}),
@@ -88,20 +101,36 @@ const sheet = () => document.querySelector('dialog')?.textContent ?? '';
 
 describe('campana de notificaciones', () => {
   it('cuenta solo lo sin leer y abre en ello; «Sin resolver» muestra los pendientes', async () => {
-    const bell = button('Notificaciones: 2 sin leer');
+    const bell = button('Notificaciones: 3 sin leer');
     // El botón sigue siendo de solo ícono: la cuenta va al lado, no dentro.
     expect(bell.textContent).toBe('');
-    expect(bell.nextElementSibling?.textContent).toBe('2');
+    expect(bell.nextElementSibling?.textContent).toBe('3');
     await press(bell);
     expect(sheet()).toContain('Documento nuevo');
     expect(sheet()).not.toContain('Documento pendiente');
+    expect(sheet()).toContain('Publicó la versión 2');
     await press(button('Sin resolver'));
     expect(sheet()).toContain('Documento pendiente');
     expect(sheet()).not.toContain('Documento nuevo');
+    expect(sheet()).not.toContain('Documento cambiado');
+    await press(button('Todo'));
+    expect(sheet()).toContain('Documento nuevo');
+    expect(sheet()).toContain('Documento pendiente');
+    expect(sheet()).toContain('Documento cambiado');
+  });
+
+  it('abrir un aviso de cambios lo da por visto y lleva al documento', async () => {
+    await press(button('Notificaciones: 3 sin leer'));
+    const notice = [...document.querySelectorAll('button')].find((item) =>
+      item.textContent?.includes('Publicó la versión 2'),
+    );
+    await press(notice as Element);
+    expect(calls).toContain('PUT /api/documents/otro/changes/read');
+    expect(window.location.pathname).toBe('/d/otro');
   });
 
   it('«Marcar todo como leído» lo manda al servidor', async () => {
-    await press(button('Notificaciones: 2 sin leer'));
+    await press(button('Notificaciones: 3 sin leer'));
     await press(button('Marcar todo como leído'));
     expect(calls).toContain('POST /api/notifications/read-all');
   });

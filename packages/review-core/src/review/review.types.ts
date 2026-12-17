@@ -195,8 +195,24 @@ export type NotificationThread = {
   resolved: boolean;
 };
 
+/** La última publicación de un documento que le toca a quien pregunta, hecha por otra persona. */
+export type NotificationChange = {
+  documentId: string;
+  documentTitle: string;
+  version: string;
+  actorId: string;
+  actorName: string;
+  actorAvatarAt: string | null;
+  at: string;
+  /** Hasta dónde marcar como visto. */
+  seq: number;
+  unread: boolean;
+};
+
 export type Notifications = {
+  /** Comentarios sin leer más documentos con cambios sin ver. */
   unread: number;
+  changes: NotificationChange[];
   /** Primero lo sin leer; dentro de cada grupo, lo más reciente. */
   threads: NotificationThread[];
 };
