@@ -3,7 +3,7 @@
   gap: var(--space-3);
   align-items: center;
   width: 100%;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-3);
   border: 0;
   background: none;
   text-align: start;
@@ -59,7 +59,7 @@
   padding-inline-start: var(--space-2);
   border-inline-start: var(--border-w-heavy) solid var(--line);
   color: var(--muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -67,6 +67,7 @@
 .text {
   display: -webkit-box;
   overflow: hidden;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

@@ -1,7 +1,8 @@
+/* El margen lateral ya lo pone el cuerpo de la hoja. */
 .content {
   display: grid;
   gap: var(--space-3);
-  padding: 0 var(--gutter) var(--space-4);
+  padding-bottom: var(--space-4);
 }
 
 .list {
