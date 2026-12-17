@@ -23,6 +23,8 @@
   --radius-action: 0;
   --radius-menu: 0;
   --radius-surface: 0;
+  /* `Tabs` es la única pieza de la lib que redondea por su cuenta */
+  --tabs-radius: 0;
 }
 
 /* `Button`: el aspecto del botón de la app. El «físico» (despegue y sombra larga) sale de la regla
