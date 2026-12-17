@@ -53,7 +53,6 @@ export default function Hero(props: Props) {
             {(open) => (
               <button
                 type="button"
-                data-flat
                 class={`${styles.credits} ${styles.creditsButton}`}
                 title="Ver el historial de versiones"
                 aria-haspopup="dialog"

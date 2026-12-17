@@ -8,7 +8,7 @@
   width: 100%;
 }
 
-.panel > button {
+.panel > [data-part="button"] {
   width: auto;
 }
 

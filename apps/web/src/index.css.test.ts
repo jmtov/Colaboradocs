@@ -62,10 +62,15 @@ describe('index.css', () => {
     expect(css).toMatch(/:hover::after\s*\{[^}]*pointer-events:\s*auto/);
   });
 
-  it('solo se aplica con cursor real, y no a lo deshabilitado ni a lo marcado como plano', () => {
+  it('solo se aplica con cursor real, y solo a lo que lo pide: ningún button lo lleva por ser button', () => {
     expect(css).toMatch(/@media \(hover: hover\)/);
-    expect(css).toMatch(/button:not\(:disabled\):not\(\s*\[data-flat\],/);
-    expect(css).toContain('[data-part="menu-item"]');
+    expect(css).toMatch(
+      /button:not\(:disabled\):is\(\s*\[data-lift\],\s*\[data-part="button"\]/,
+    );
+    // todo selector de `button` del relieve pasa por la lista de quienes lo piden
+    const lifted = css.match(/\bbutton:not\([^)]*\)[^\n]*/g) ?? [];
+    expect(lifted.length).toBeGreaterThan(0);
+    for (const selector of lifted) expect(selector).toContain(':is(');
   });
 
   it('todas las esquinas son rectas', () => {

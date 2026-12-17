@@ -25,7 +25,6 @@ export default function MenuItem(props: Props) {
       class={styles.item}
       classList={{ [styles.danger]: props.danger }}
       data-icon-tone={props.iconTone}
-      data-flat
       disabled={props.disabled}
       onClick={() => props.onClick()}
     >

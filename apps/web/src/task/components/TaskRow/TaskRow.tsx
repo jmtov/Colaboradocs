@@ -79,6 +79,7 @@ export default function TaskRow(props: Props) {
       </Show>
       <Show when={!props.hideCheck}>
         <button
+          data-lift
           type="button"
           class={styles.check}
           aria-pressed={done()}

@@ -26,7 +26,6 @@ export default function EditorOutline(props: Props) {
           {(section) => (
             <button
               type="button"
-              data-flat
               class={styles.link}
               classList={{
                 [styles.current ?? '']: section.id === props.currentId,
@@ -48,7 +47,6 @@ export default function EditorOutline(props: Props) {
         </For>
         <button
           type="button"
-          data-flat
           class={`${styles.link} ${styles.sources}`}
           aria-label="Glosario"
           onClick={props.onGlossary}
@@ -56,12 +54,7 @@ export default function EditorOutline(props: Props) {
           <span class={styles.number}>{props.glossaryCount}</span>
           <span class={styles.title}>Glosario</span>
         </button>
-        <button
-          type="button"
-          data-flat
-          class={styles.link}
-          onClick={props.onSources}
-        >
+        <button type="button" class={styles.link} onClick={props.onSources}>
           <span class={styles.number}>{props.sourcesCount}</span>
           <span class={styles.title}>Bibliografía</span>
         </button>

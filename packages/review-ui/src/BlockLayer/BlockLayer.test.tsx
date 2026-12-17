@@ -112,7 +112,7 @@ describe('insignias de un bloque', () => {
     expect(dialog()?.textContent).toContain('Primer párrafo');
   });
 
-  it('los botones del hilo llevan la sombra levantada (no son data-flat)', async () => {
+  it('los botones del hilo llevan la sombra levantada (data-lift)', async () => {
     await wait();
     press(pills('b1')[1]);
     await wait();
@@ -120,7 +120,7 @@ describe('insignias de un bloque', () => {
       (button) => button.textContent?.trim() === 'Responder',
     );
     expect(reply).toBeDefined();
-    expect(reply?.hasAttribute('data-flat')).toBe(false);
+    expect(reply?.hasAttribute('data-lift')).toBe(true);
   });
 
   it('tocar la pastilla de OK abre quién dio OK y cuándo, del más antiguo al más reciente', async () => {

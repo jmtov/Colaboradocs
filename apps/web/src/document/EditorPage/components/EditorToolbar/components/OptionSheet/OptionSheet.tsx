@@ -19,6 +19,7 @@ export default function OptionSheet(props: OptionSheetProps) {
           {(option) => (
             <li class={styles.item}>
               <button
+                data-lift
                 type="button"
                 class={styles.option}
                 aria-pressed={

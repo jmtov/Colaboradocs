@@ -124,6 +124,7 @@ export default function PositionField(props: PositionFieldProps) {
                       (!!drag() && covered(cell(), drag()));
                     return (
                       <button
+                        data-lift
                         type="button"
                         class={styles.cell}
                         classList={{

@@ -86,7 +86,6 @@ export default function PersonSheet(props: Props) {
                   <li>
                     <button
                       type="button"
-                      data-flat
                       class={styles.label}
                       onClick={() => openLabel(label.id)}
                     >

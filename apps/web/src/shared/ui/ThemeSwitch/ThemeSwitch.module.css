@@ -1,5 +1,5 @@
 /* Con `fill`, las tres opciones se reparten el ancho. */
-.fill > button {
+.fill > [data-part="button"] {
   flex: 1;
   justify-content: center;
 }

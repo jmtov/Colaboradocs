@@ -11,7 +11,12 @@ type Props = {
 export default function AddCard(props: Props) {
   return (
     <li class={styles.item}>
-      <button type="button" class={styles.add} onClick={props.onClick}>
+      <button
+        data-lift
+        type="button"
+        class={styles.add}
+        onClick={props.onClick}
+      >
         <PlusIcon class={styles.icon} />
         <span class={styles.label}>{props.label}</span>
         <span class={styles.hint}>{props.hint}</span>

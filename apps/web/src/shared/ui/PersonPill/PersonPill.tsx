@@ -17,7 +17,6 @@ export default function PersonPill(props: Props) {
   return (
     <button
       type="button"
-      data-flat
       data-variant={props.variant ?? 'pill'}
       class={styles.pill}
       title={props.title}

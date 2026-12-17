@@ -338,8 +338,8 @@ describe('Tareas', () => {
       rows[0]?.querySelector('[class*="meta"]')?.textContent,
     ).not.toContain('Vencida');
     expect(
-      rows[0]?.querySelector('button[data-text]')?.hasAttribute('data-flat'),
-    ).toBe(true);
+      rows[0]?.querySelector('button[data-text]')?.hasAttribute('data-lift'),
+    ).toBe(false);
     // en el detalle sí está, como enlace
     const openTitle = rows[0]?.querySelector<HTMLElement>('button[data-text]');
     openTitle?.click();

@@ -36,7 +36,6 @@ export default function RichTextEditor(props: Props) {
   ) => (
     <button
       type="button"
-      data-flat
       class={styles.tool}
       aria-label={label}
       aria-pressed={editor.active(name, attrs)}
@@ -100,7 +99,6 @@ export default function RichTextEditor(props: Props) {
           />
           <button
             type="button"
-            data-flat
             class={styles.action}
             onClick={editor.applyLink}
           >
@@ -108,7 +106,6 @@ export default function RichTextEditor(props: Props) {
           </button>
           <button
             type="button"
-            data-flat
             class={styles.action}
             onClick={editor.removeLink}
           >

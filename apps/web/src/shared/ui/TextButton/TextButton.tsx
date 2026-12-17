@@ -15,7 +15,6 @@ export default function TextButton(props: Props) {
   return (
     <button
       type="button"
-      data-flat
       data-text
       class={`${styles.button} ${props.resting ? styles.resting : ''} ${props.class ?? ''}`}
       onClick={() => props.onClick()}

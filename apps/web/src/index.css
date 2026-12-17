@@ -425,8 +425,9 @@
      mismos --lift hacia abajo y a la izquierda, dentro del marco: lo que sale del marco no
      se ve (clip-path) y en el lado contrario se ve el marco (::before). El contenido del
      botón baja con la cara.
-   Valen todos los <button> salvo los marcados con data-flat (ítems de menús y listas,
-   texto) y los enlaces marcados con data-lift (tarjetas). `:where` mantiene la
+   Es a pedido: ningún <button> lo lleva por ser botón. Lo tienen los botones de `ui`
+   (Button, IconButton, Chip) y lo que se marque con data-lift (botones con borde propio y
+   enlaces-tarjeta). data-flat se lo quita a un IconButton. `:where` mantiene la
    especificidad en cero para que un componente pueda sobrescribirlo. El despegue, solo con cursor
      real: en pantallas táctiles el hover se queda pegado. El hundido al presionar, siempre.
 
@@ -450,15 +451,12 @@
 }
 
 :where(
-  button:not(:disabled):not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:not(:disabled):is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 ) {
   --lift: 3px;
@@ -488,15 +486,12 @@
 
 /* Levantado: la sombra larga, entre la cara y el marco. */
 :where(
-  button:not(:disabled):not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:not(:disabled):is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 )::after {
   content: "";
@@ -516,15 +511,12 @@
 
 /* Hundido: lo que la cara deja al descubierto del marco, arriba y a la derecha. */
 :where(
-  button:not(:disabled):not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:not(:disabled):is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 )::before {
   content: "";
@@ -545,15 +537,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :where(
-    button:not(:disabled):not(
-      [data-flat],
-      [data-part="menu-item"],
-      [data-part="collapsible-toggle"],
-      [data-part="select-item"],
-      [data-part="page-tab"],
-      [data-part="search-clear"],
-      [data-part="field-row"]
-    ),
+    button:not(:disabled):is(
+      [data-lift],
+      [data-part="button"],
+      [data-part="icon-button"],
+      [data-part="chip"]
+    ):not([data-flat]),
     :is(a[data-lift], a[data-part="button"])
   ) {
     /* Va sin capa y reemplaza al `transition` de la lib: hay que repetir el color, el fondo y
@@ -569,15 +558,12 @@
 
 @media (hover: hover) {
   :where(
-    button:not(:disabled):not(
-      [data-flat],
-      [data-part="menu-item"],
-      [data-part="collapsible-toggle"],
-      [data-part="select-item"],
-      [data-part="page-tab"],
-      [data-part="search-clear"],
-      [data-part="field-row"]
-    ),
+    button:not(:disabled):is(
+      [data-lift],
+      [data-part="button"],
+      [data-part="icon-button"],
+      [data-part="chip"]
+    ):not([data-flat]),
     :is(a[data-lift], a[data-part="button"])
   ):hover {
     --t: var(--lift);
@@ -585,15 +571,12 @@
 
   /* Con el cursor encima, la sombra es parte del elemento (clicable). */
   :where(
-    button:not(:disabled):not(
-      [data-flat],
-      [data-part="menu-item"],
-      [data-part="collapsible-toggle"],
-      [data-part="select-item"],
-      [data-part="page-tab"],
-      [data-part="search-clear"],
-      [data-part="field-row"]
-    ),
+    button:not(:disabled):is(
+      [data-lift],
+      [data-part="button"],
+      [data-part="icon-button"],
+      [data-part="chip"]
+    ):not([data-flat]),
     :is(a[data-lift], a[data-part="button"])
   ):hover::after {
     pointer-events: auto;
@@ -603,15 +586,12 @@
 /* Al presionar se hunde lo mismo que se despega (y el marco recorta la cara), con cursor o con
    el dedo. Baja rápido, para que un toque corto se alcance a ver; al soltar sube animado. */
 :where(
-  button:not(:disabled):not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:not(:disabled):is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 ):active {
   --t: calc(var(--lift) * -1);
@@ -620,15 +600,12 @@
 }
 
 :where(
-  button:not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 ) {
   -webkit-tap-highlight-color: transparent;
@@ -637,15 +614,12 @@
 /* Encendido: la cara baja --lift y solo se ve lo que queda dentro del marco (el recorte de
    arriba). Va después del hover: al empatar en especificidad, gana. */
 :where(
-  button:not(:disabled):not(
-    [data-flat],
-    [data-part="menu-item"],
-    [data-part="collapsible-toggle"],
-    [data-part="select-item"],
-    [data-part="page-tab"],
-    [data-part="search-clear"],
-    [data-part="field-row"]
-  ),
+  button:not(:disabled):is(
+    [data-lift],
+    [data-part="button"],
+    [data-part="icon-button"],
+    [data-part="chip"]
+  ):not([data-flat]),
   :is(a[data-lift], a[data-part="button"])
 )[aria-pressed="true"] {
   --t: calc(var(--lift) * -1);

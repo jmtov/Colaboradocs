@@ -29,6 +29,7 @@ export default function SectionCards(props: Props) {
         <For each={props.sections}>
           {(section) => (
             <button
+              data-lift
               type="button"
               class={styles.card}
               onClick={() => props.onGo(section.id)}

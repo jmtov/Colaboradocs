@@ -35,7 +35,6 @@ export default function BlockListSheet(props: Props) {
               <button
                 type="button"
                 class={styles.item}
-                data-flat
                 onClick={() => props.close(item.id)}
               >
                 <span class={styles.body}>

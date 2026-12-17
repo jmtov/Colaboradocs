@@ -79,7 +79,6 @@ export default function TopBar(props: Props) {
           <button
             type="button"
             class={styles.contents}
-            data-flat
             aria-haspopup="dialog"
             title="Ver el contenido del documento"
             onClick={props.onOpenContents}

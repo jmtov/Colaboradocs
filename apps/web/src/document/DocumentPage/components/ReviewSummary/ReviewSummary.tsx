@@ -17,7 +17,12 @@ export default function ReviewSummary(props: { tiles: Tile[] }) {
       <div class={styles.summary}>
         <For each={props.tiles}>
           {(tile) => (
-            <button type="button" class={styles.tile} onClick={tile.onClick}>
+            <button
+              data-lift
+              type="button"
+              class={styles.tile}
+              onClick={tile.onClick}
+            >
               <span class={styles.label}>{tile.label}</span>
               <span class={styles.value}>{tile.value}</span>
             </button>

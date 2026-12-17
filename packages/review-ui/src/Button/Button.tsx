@@ -47,6 +47,7 @@ export default function Button(props: Props) {
       when={props.href}
       fallback={
         <button
+          data-lift
           ref={props.ref as (element: HTMLButtonElement) => void}
           type={props.submit ? 'submit' : 'button'}
           class={classes()}
@@ -73,7 +74,7 @@ export default function Button(props: Props) {
         <a
           href={href()}
           class={classes()}
-          // data-lift: el despegue y el hundido de index.css, como en los <button>
+          // data-lift: el despegue y el hundido de index.css, como en los <button data-lift>
           data-lift
           classList={{ [styles.iconOnly]: props.children === undefined }}
           aria-label={props['aria-label']}

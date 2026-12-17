@@ -76,6 +76,7 @@ export default function GridSizeField(props: GridSizeFieldProps) {
             <For each={SIDE}>
               {(col) => (
                 <button
+                  data-lift
                   type="button"
                   class={styles.cell}
                   classList={{
