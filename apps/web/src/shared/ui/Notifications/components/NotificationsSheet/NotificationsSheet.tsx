@@ -1,7 +1,8 @@
 import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Button, EmptyState, Row, Sheet, Tabs } from '@enrique/ui';
+import { Button, EmptyState, Sheet, Tabs } from '@enrique/ui';
 import CheckCheckIcon from 'lucide-solid/icons/check-check';
 import { For, Show } from 'solid-js';
+import NotificationItem from '../NotificationItem/NotificationItem';
 import { useNotificationsSheet } from './NotificationsSheet.hooks';
 import styles from './NotificationsSheet.module.css';
 
@@ -39,30 +40,18 @@ export default function NotificationsSheet(props: SheetLayerProps) {
             />
           }
         >
-          <For each={sheet.threads()}>
-            {(thread) => (
-              <Row
-                title={thread.documentTitle}
-                description={
-                  <span class={styles.description}>
-                    <span class={styles.muted}>«{thread.blockExcerpt}»</span>
-                    <span>
-                      <strong>{thread.lastAuthor}:</strong> {thread.lastText}
-                    </span>
-                    <span class={styles.muted}>
-                      {sheet.when(thread.lastAt)}
-                    </span>
-                  </span>
-                }
-                trailing={
-                  <Show when={thread.unread > 0}>
-                    <span class={styles.count}>{thread.unread}</span>
-                  </Show>
-                }
-                onClick={() => sheet.open(thread)}
-              />
-            )}
-          </For>
+          <ul class={styles.list}>
+            <For each={sheet.threads()}>
+              {(thread) => (
+                <li>
+                  <NotificationItem
+                    thread={thread}
+                    onOpen={() => sheet.open(thread)}
+                  />
+                </li>
+              )}
+            </For>
+          </ul>
         </Show>
         <Show when={sheet.hasUnread()}>
           <Button icon={CheckCheckIcon} onClick={sheet.markAll}>

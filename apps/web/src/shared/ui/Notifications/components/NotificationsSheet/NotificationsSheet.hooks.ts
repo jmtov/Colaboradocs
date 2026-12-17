@@ -1,10 +1,5 @@
 import type { NotificationThread } from '@colaboradocs/review-core';
-import {
-  formatRelativeTime,
-  ThreadSheet,
-  useOverlay,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { ThreadSheet, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { navigate } from '@/shared/router/router';
 import { threadPath } from '../../notifications.utils';
@@ -27,7 +22,6 @@ export function useNotificationsSheet(options: { close: () => void }) {
       all().filter((thread) =>
         view() === 'unread' ? thread.unread > 0 : !thread.resolved,
       ),
-    when: (at: string) => formatRelativeTime(at, Date.now()),
     markAll: () => void review.notifications.markAll(),
     open(thread: NotificationThread) {
       options.close();

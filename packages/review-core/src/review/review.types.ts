@@ -175,7 +175,7 @@ export type LiveEvent = {
   documentId: string;
 };
 
-/** Un hilo que pide atención: tiene algo sin leer o sigue sin resolver. */
+/** Un hilo que le toca a quien pregunta y pide atención: tiene algo sin leer o sigue sin resolver. */
 export type NotificationThread = {
   documentId: string;
   documentTitle: string;
@@ -185,6 +185,9 @@ export type NotificationThread = {
   /** El último comentario del hilo. */
   lastCommentId: string;
   lastAuthor: string;
+  lastAuthorId: string;
+  /** Cuándo subió su foto; null sin foto. */
+  lastAuthorAvatarAt: string | null;
   lastText: string;
   lastAt: string;
   /** Comentarios de otras personas que quien pregunta no ha visto. */

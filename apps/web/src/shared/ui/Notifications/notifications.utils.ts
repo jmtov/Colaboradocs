@@ -4,3 +4,9 @@ export function threadPath(documentId: string): string {
     ? `/p/${encodeURIComponent(documentId.slice('deck:'.length))}`
     : `/d/${encodeURIComponent(documentId)}`;
 }
+
+export function kindLabel(documentId: string): string {
+  return documentId.startsWith('deck:')
+    ? 'Comentario en presentación'
+    : 'Comentario en documento';
+}

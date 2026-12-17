@@ -9,6 +9,7 @@ import {
   tokenFor,
 } from './helpers';
 
+let anaId: string;
 let ana: string;
 let claude: string;
 
@@ -32,7 +33,9 @@ const read = (token: string, rootId: string, lastCommentId: string) =>
 
 beforeEach(async () => {
   await resetDatabase();
-  ana = await tokenFor(await createReviewer('Ana'));
+  const created = await createReviewer('Ana');
+  anaId = created.id;
+  ana = await tokenFor(created);
   claude = await tokenFor(await createReviewer('Claude', { isAgent: true }));
   await env.DB.prepare(
     `INSERT INTO documents (id, title, version, updated, content, created_at, updated_at)
@@ -81,8 +84,38 @@ describe('notificaciones', () => {
     });
     expect((await feed()).threads).toEqual([]);
 
-    await comment(claude, 'otro hilo');
+    const other = await comment(ana, 'otro hilo');
+    await comment(claude, 'sigue', other);
     await env.DB.prepare("UPDATE documents SET archived_at = '1'").run();
     expect(await feed()).toEqual({ unread: 0, threads: [] });
+  });
+
+  it('no avisa de un hilo ajeno, tampoco a un admin', async () => {
+    await comment(claude, 'entre otros');
+    const admin = await tokenFor(
+      await createReviewer('Root', { isAdmin: true }),
+    );
+    expect(await feed()).toEqual({ unread: 0, threads: [] });
+    expect((await feed(admin)).threads).toEqual([]);
+  });
+
+  it('avisa a quien mencionan, sin confundirla con un nombre más largo', async () => {
+    await createReviewer('Ana María');
+    await comment(claude, 'oye @Ana María, mira');
+    expect((await feed()).threads).toEqual([]);
+    await comment(claude, 'oye @Ana, mira');
+    expect((await feed()).unread).toBe(1);
+  });
+
+  it.each([
+    ['lo creó', 'UPDATE documents SET created_by = ?'],
+    [
+      'es editora',
+      "INSERT INTO document_editors (document_id, kind, ref_id) VALUES ('principios', 'person', ?)",
+    ],
+  ])('avisa de todos los hilos a quien %s', async (_, sql) => {
+    await comment(claude, 'entre otros');
+    await env.DB.prepare(sql).bind(anaId).run();
+    expect((await feed()).unread).toBe(1);
   });
 });

@@ -3,10 +3,15 @@ import {
   type Notifications,
   type NotificationThread,
   type ReviewComment,
+  type ReviewerLabel,
+  splitMentions,
 } from '@colaboradocs/review-core';
+import { listOwnEditedIds } from '@/document/editors.queries';
 
 /** La marca de «todo leído» en `comment_reads`. */
 const ALL_THREADS = '*';
+
+type Person = ReviewerLabel & { id: string };
 
 type Row = {
   seq: number;
@@ -17,6 +22,7 @@ type Row = {
   parent_id: string | null;
   reviewer_id: string;
   author_name: string;
+  author_avatar_at: string | null;
   text: string | null;
   block_excerpt: string;
   resolved_at: string | null;
@@ -26,10 +32,12 @@ type Row = {
 /** Los comentarios de documentos y presentaciones que no están archivados. */
 const LIVE_COMMENTS = `
   SELECT c.rowid AS seq, c.document_id, COALESCE(d.title, k.title) AS title, c.id, c.block_id,
-         c.parent_id, c.reviewer_id, r.name AS author_name, c.text, c.block_excerpt,
+         c.parent_id, c.reviewer_id, r.name AS author_name, av.updated_at AS author_avatar_at,
+         c.text, c.block_excerpt,
          c.resolved_at, c.created_at
   FROM comments c
   JOIN reviewers r ON r.id = c.reviewer_id
+  LEFT JOIN avatars av ON av.reviewer_id = r.id
   LEFT JOIN documents d ON d.id = c.document_id AND d.archived_at IS NULL
   LEFT JOIN decks k ON 'deck:' || k.id = c.document_id AND k.archived_at IS NULL
   WHERE d.id IS NOT NULL OR k.id IS NOT NULL
@@ -63,13 +71,32 @@ async function readMarks(db: D1Database, reviewerId: string) {
   return (threadId: string) => Math.max(floor, marks.get(threadId) ?? 0);
 }
 
+/** ¿Escribió en el hilo, o la mencionan en él? Los demás nombres evitan que «@Ana María» cuente para «Ana». */
+function participates(
+  comments: ReviewComment[],
+  reviewerId: string,
+  people: Person[],
+): boolean {
+  const me = people.find((person) => person.id === reviewerId);
+  return comments.some(
+    (comment) =>
+      comment.authorId === reviewerId ||
+      splitMentions(comment.text ?? '', people).some(
+        (part) => part.kind === 'mention' && part.person === me,
+      ),
+  );
+}
+
+/** Los hilos que le tocan: donde participa, y todos los de lo que edita. */
 export async function listNotifications(
   db: D1Database,
   reviewerId: string,
 ): Promise<Notifications> {
-  const [{ results }, readUpTo] = await Promise.all([
+  const [{ results }, readUpTo, edited, people] = await Promise.all([
     db.prepare(LIVE_COMMENTS).all<Row>(),
     readMarks(db, reviewerId),
+    listOwnEditedIds(db, reviewerId),
+    db.prepare('SELECT id, name, municipality FROM reviewers').all<Person>(),
   ]);
   const byDocument = Map.groupBy(results, (row) => row.document_id);
   const threads: NotificationThread[] = [];
@@ -78,7 +105,14 @@ export async function listNotifications(
     const grouped = groupThreads(rows.map(toComment));
     for (const thread of [...grouped.values()].flat()) {
       const { root, replies } = thread;
-      const alive = [root, ...replies].filter((c) => c.text !== null);
+      const all = [root, ...replies];
+      if (
+        !edited.has(documentId) &&
+        !participates(all, reviewerId, people.results)
+      ) {
+        continue;
+      }
+      const alive = all.filter((c) => c.text !== null);
       const last = alive.at(-1);
       if (!last) continue;
       const mark = readUpTo(root.id);
@@ -94,6 +128,9 @@ export async function listNotifications(
         blockExcerpt: root.blockExcerpt,
         lastCommentId: last.id,
         lastAuthor: last.authorName,
+        lastAuthorId: last.authorId,
+        lastAuthorAvatarAt:
+          rows.find((row) => row.id === last.id)?.author_avatar_at ?? null,
         lastText: last.text ?? '',
         lastAt: last.createdAt,
         unread,

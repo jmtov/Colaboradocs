@@ -4,15 +4,13 @@
   padding: 0 var(--gutter) var(--space-4);
 }
 
-.description {
+.list {
   display: grid;
-  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.muted {
-  color: var(--muted);
-}
-
-.count {
-  font-weight: var(--font-weight-bold);
+.list > li + li {
+  border-top: var(--border-w) solid var(--line);
 }

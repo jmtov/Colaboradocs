@@ -14,6 +14,8 @@ const thread = (rootId: string, over: object) => ({
   blockExcerpt: 'Un párrafo',
   lastCommentId: `${rootId}-last`,
   lastAuthor: 'Claude',
+  lastAuthorId: 'r2',
+  lastAuthorAvatarAt: null,
   lastText: 'respondí',
   lastAt: '2026-11-10T10:00:00.000Z',
   unread: 0,

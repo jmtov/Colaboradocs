@@ -51,6 +51,24 @@ export function editableDraftFilter(personId: string): {
   };
 }
 
+/**
+ * Lo que esa persona edita, sin el «un admin edita todo»: documentos (creados o donde es editora)
+ * y presentaciones que creó (`deck:<id>`).
+ */
+export async function listOwnEditedIds(
+  db: D1Database,
+  personId: string,
+): Promise<Set<string>> {
+  const { results } = await db
+    .prepare(
+      `SELECT g.id FROM documents g WHERE ${editsCondition('g.id')}
+       UNION SELECT 'deck:' || k.id FROM decks k WHERE k.created_by = ?`,
+    )
+    .bind(personId, personId, personId, personId)
+    .all<{ id: string }>();
+  return new Set(results.map((row) => row.id));
+}
+
 type Who = { id: string; name: string } | null;
 
 /** Quién creó el documento y cuándo, y quién lo publicó por última vez (del historial) y cuándo. */
