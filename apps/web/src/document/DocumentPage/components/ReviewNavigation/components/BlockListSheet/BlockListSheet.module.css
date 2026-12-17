@@ -1,51 +1,9 @@
 .list {
   display: grid;
-  gap: 0.125rem;
 }
 
-.item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  padding: 0.625rem var(--space-2);
-  color: var(--fg);
-  text-align: left;
-  background: none;
-  border: 0;
-}
-
-.item:hover,
-.item:focus-visible {
-  background: var(--tint);
-}
-
-.body {
-  display: grid;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.section {
-  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
-  color: var(--muted);
-}
-
-.text {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--font-size-md);
-  line-height: var(--leading-normal);
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.icon {
-  flex: none;
-  width: 1.125em;
-  height: 1.125em;
-  color: var(--faint);
+.list > * + * {
+  border-top: var(--border-w) solid var(--line);
 }
 
 .empty {

@@ -15,6 +15,7 @@ import { useOverlay } from '../overlay/useOverlay';
 import { useReview } from '../ReviewProvider/review.context';
 import ThreadSheet from '../ThreadSheet/ThreadSheet';
 import styles from './BlockLayer.module.css';
+import { blockTextOf } from './blockText.utils';
 
 /**
  * Una fila de tabla vive dentro de un contenedor que se desliza y recortaría la
@@ -48,15 +49,6 @@ function pinBelowRow(host: HTMLElement, row: HTMLElement): () => void {
 function badgeMount(block: HTMLElement): HTMLElement {
   if (block.tagName !== 'TR') return block;
   return (block.lastElementChild as HTMLElement | null) ?? block;
-}
-
-/** El texto de un bloque; el de una fila, con sus celdas separadas. */
-function blockTextOf(block: HTMLElement | null): string {
-  if (!block) return '';
-  if (block.tagName !== 'TR') return block.textContent ?? '';
-  return Array.from(block.children)
-    .map((cell) => (cell.textContent ?? '').trim())
-    .join(' · ');
 }
 
 export function useBlockLayer() {

@@ -4,7 +4,7 @@ import {
   groupThreads,
   openThreadCount,
 } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { blockTextOf, useOverlay, useReview } from '@colaboradocs/review-ui';
 import {
   createEffect,
   createMemo,
@@ -101,6 +101,24 @@ export function useReviewNavigation(
     return '';
   }
 
+  function lastCommentOf(id: string): NavItem['comment'] {
+    const said = (threadsByBlock().get(id) ?? [])
+      .filter((thread) => !thread.root.resolved)
+      .flatMap((thread) => [thread.root, ...thread.replies])
+      .filter((comment) => comment.text !== null)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const last = said.at(-1);
+    if (!last) return undefined;
+    const author = review.snapshot()?.reviewers[last.authorId];
+    return {
+      authorId: last.authorId,
+      authorName: last.authorName,
+      authorAvatarAt: author?.avatarAt ?? null,
+      text: last.text ?? '',
+      at: last.createdAt,
+    };
+  }
+
   function sectionOf(element: HTMLElement): string {
     const container = element.closest<HTMLElement>('[id^="sec-"]');
     const found = sections().find(
@@ -114,9 +132,10 @@ export function useReviewNavigation(
       const element = findBlock(id);
       return {
         id,
-        text: excerpt(element?.textContent ?? '', EXCERPT_MAX_LENGTH),
+        text: excerpt(blockTextOf(element), EXCERPT_MAX_LENGTH),
         section: element ? sectionOf(element) : '',
         meta: metaFor(kind, id),
+        comment: kind === 'threads' ? lastCommentOf(id) : undefined,
       };
     });
   }

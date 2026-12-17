@@ -21,6 +21,7 @@ export {
 } from './ActionMenu/popover.utils';
 export { ApiRequestError, fetchSpace } from './api/review.api';
 export { default as BlockLayer } from './BlockLayer/BlockLayer';
+export { blockTextOf } from './BlockLayer/blockText.utils';
 export { default as BottomSheet } from './BottomSheet/BottomSheet';
 export { default as Button } from './Button/Button';
 export { default as ConfirmSheet } from './ConfirmSheet/ConfirmSheet';

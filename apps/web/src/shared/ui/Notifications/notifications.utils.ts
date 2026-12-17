@@ -3,6 +3,7 @@ import type {
   NotificationTask,
   NotificationThread,
 } from '@colaboradocs/review-core';
+import type { FeedEntry } from '../FeedItem/FeedItem.types';
 
 /** La página donde viven los comentarios de un documento o una presentación (`deck:<id>`). */
 export function threadPath(documentId: string): string {
@@ -12,24 +13,12 @@ export function threadPath(documentId: string): string {
 }
 
 /** Un aviso ya listo para pintar, sea de lo que sea. */
-export type Notice = {
+export type Notice = FeedEntry & {
   key: string;
-  authorId: string;
-  authorName: string;
-  authorAvatarAt: string | null;
-  /** Qué hizo, a continuación del nombre. */
-  action: string;
-  /** El pedazo de documento donde se comentó. */
-  quote?: string;
-  /** Lo principal: lo que dijo, o la tarea que asignó. */
-  text?: string;
-  /** Dónde pasó: el documento o la tarea. */
-  context?: string;
-  at: string;
-  /** Cuántas cosas nuevas trae; 0, ya visto. */
   unread: number;
   /** Solo los hilos de comentarios se resuelven. */
   open: boolean;
+  at: string;
   source:
     | { thread: NotificationThread }
     | { change: NotificationChange }

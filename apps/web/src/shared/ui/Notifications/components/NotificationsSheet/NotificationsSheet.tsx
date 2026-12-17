@@ -4,7 +4,7 @@ import BellOffIcon from 'lucide-solid/icons/bell-off';
 import CheckCheckIcon from 'lucide-solid/icons/check-check';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import { For, Show } from 'solid-js';
-import NotificationItem from '../NotificationItem/NotificationItem';
+import FeedItem from '../../../FeedItem/FeedItem';
 import { useNotificationsSheet } from './NotificationsSheet.hooks';
 import styles from './NotificationsSheet.module.css';
 
@@ -52,10 +52,7 @@ export default function NotificationsSheet(props: SheetLayerProps) {
             <For each={sheet.notices()}>
               {(notice) => (
                 <li>
-                  <NotificationItem
-                    notice={notice}
-                    onOpen={() => sheet.open(notice)}
-                  />
+                  <FeedItem entry={notice} onOpen={() => sheet.open(notice)} />
                 </li>
               )}
             </For>

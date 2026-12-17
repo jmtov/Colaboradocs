@@ -128,10 +128,14 @@ describe('recorrer hilos abiertos', () => {
     await wait();
     void navigation.openList('threads');
     await wait();
-    expect(listed()).toEqual([
-      '1. Plazos · 1 hiloPrimer bloque',
-      '1. Plazos · 1 hiloSegundo bloque',
-    ]);
+    const items = listed();
+    expect(items).toHaveLength(2);
+    expect(items[0]).toContain('comentó');
+    expect(items[0]).toContain('Primer bloque');
+    expect(items[1]).toContain('Segundo bloque');
+    // Con un solo hilo no se cuenta, y la sección va al final.
+    expect(items[0]).not.toContain('hilo');
+    expect(items[0]?.endsWith('1. Plazos')).toBe(true);
   });
 
   it('elegir uno cierra la hoja, muestra la barra «1 / 2» y marca el bloque', async () => {
@@ -176,6 +180,6 @@ describe('recorrer hilos abiertos', () => {
     await wait();
     void navigation.openList('approved');
     await wait();
-    expect(listed()).toEqual(['1. Plazos · ✓ 1Tercer bloque']);
+    expect(listed()).toEqual(['Tercer bloque1. Plazos · ✓ 1']);
   });
 });

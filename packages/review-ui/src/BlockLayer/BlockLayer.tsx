@@ -4,6 +4,7 @@ import BlockActionBar from '../BlockActionBar/BlockActionBar';
 import BlockBadges from '../BlockBadges/BlockBadges';
 import { useBlockLayer } from './BlockLayer.hooks';
 import styles from './BlockLayer.module.css';
+import { BLOCK_ADDON_ATTRIBUTE } from './blockText.utils';
 
 type Props = {
   /** Contenido con elementos `data-block-id` (uno por bloque revisable). */
@@ -48,7 +49,10 @@ export default function BlockLayer(props: Props) {
             {(element) => (
               <Portal
                 mount={element()}
-                ref={(container) => container.classList.add(styles.badgeHost)}
+                ref={(container) => {
+                  container.classList.add(styles.badgeHost);
+                  container.setAttribute(BLOCK_ADDON_ATTRIBUTE, '');
+                }}
               >
                 <BlockBadges
                   approvals={layer.approvalCount(id)}

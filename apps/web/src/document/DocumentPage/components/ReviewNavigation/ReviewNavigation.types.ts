@@ -10,4 +10,12 @@ export type NavItem = {
   section: string;
   /** «2 hilos», «✓ 3»; vacío si no aplica. */
   meta: string;
+  /** Lo último que se dijo en sus hilos abiertos. */
+  comment?: {
+    authorId: string;
+    authorName: string;
+    authorAvatarAt: string | null;
+    text: string;
+    at: string;
+  };
 };
