@@ -49,6 +49,10 @@ Los documentos, presentaciones, temas, comentarios, OK, tareas y personas viven 
 
 ![Del archivo o el editor, al borrador, a publicar, a la revisión y a las tareas](diagramas/documento.svg)
 
+### Novedades en los comentarios
+
+`GET /api/comments?since=<cursor>` (con sesión) trae los comentarios nuevos de todos los documentos, hasta 100, cada uno con su `documentId`, y el `cursor` para la siguiente consulta. Sin `since` devuelve solo el cursor actual, sin repasar la historia. Lo usa claude-comments para avisar a una sesión cuando alguien etiqueta a `@claude`.
+
 ### Presentaciones
 
 Un deck es un JSON (una cuadrícula de hasta 4×4 con bloques) que se dibuja con un tema. El editor (`/p/<id>/editar`) guarda un borrador, muestra la vista previa en vivo y publica; lo publicado se ve en `/p/<id>` como un HTML autocontenido. Sus comentarios y OK usan las mismas tablas que los de un documento (`document_id = 'deck:<id>'`). Esquema completo en [`ESQUEMA.md`](packages/deck-core/ESQUEMA.md).

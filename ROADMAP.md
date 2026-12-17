@@ -281,7 +281,7 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [ ] Lista visible de hilos huérfanos en la web (hoy no se ven en ninguna parte).
 
 ### 2. Comentarios para el agente (consultando)
-- `GET /api/comments?since=`: comentarios nuevos de todos los documentos, con cursor sin pérdidas.
+- [x] `GET /api/comments?since=`: comentarios nuevos de todos los documentos, con cursor sin pérdidas.
 - En claude-comments: fuente nueva que consulta cada 5–10 s, con dispositivo fijo para el PIN del agente.
 - Dispara solo con `@claude` o `@claude/<sesión>` escrito por autores permitidos (lista en configuración local).
 - El hilo queda en la sesión que lo recibe; sin sesión abierta, queda pendiente.

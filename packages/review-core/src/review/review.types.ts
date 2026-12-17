@@ -158,3 +158,10 @@ export type DocumentSummary = {
   /** Último comentario u OK; null si aún no hay actividad. */
   lastActivityAt: string | null;
 };
+
+/** Comentarios nuevos de todos los documentos (`GET /api/comments?since=`). */
+export type CommentFeed = {
+  /** Va en el `since` de la siguiente consulta. */
+  cursor: number;
+  comments: (ReviewComment & { documentId: string })[];
+};

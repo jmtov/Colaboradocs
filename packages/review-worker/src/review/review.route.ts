@@ -5,14 +5,17 @@ import {
   type ReviewSnapshot,
 } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
+import { requireReviewer } from '@/access/auth.middleware';
 import { listReviewerLabels } from '@/access/reviewers.queries';
 import {
   addApproval,
   clearCommentText,
   findComment,
   insertComment,
+  latestCommentCursor,
   listApprovals,
   listComments,
+  listCommentsSince,
   removeApproval,
   setCommentResolved,
 } from '@/review/review.queries';
@@ -22,8 +25,22 @@ import { idempotent } from '@/shared/idempotency.middleware';
 
 const BLOCK_ID_PATTERN = /^[a-z0-9-]{1,100}$/;
 
-/** Comentarios y OK de un documento. La sesión y el id del documento los exige `index.ts`. */
+/**
+ * Comentarios y OK de un documento (la sesión y el id del documento los exige `index.ts`) y las
+ * novedades de todos, que piden sesión aquí.
+ */
 export const reviewRoute = new Hono<AppEnv>()
+  // Sin `since` no se repasa la historia: devuelve solo el cursor de donde empezar.
+  .get('/comments', requireReviewer, async (c) => {
+    const since = c.req.query('since');
+    if (since === undefined) {
+      const cursor = await latestCommentCursor(c.env.DB);
+      return c.json({ cursor, comments: [] });
+    }
+    if (!/^\d{1,15}$/.test(since)) return errorResponse(c, 'invalid_request');
+    return c.json(await listCommentsSince(c.env.DB, Number(since)));
+  })
+
   .get('/documents/:documentId/review', async (c) => {
     const documentId = c.req.param('documentId');
     const snapshot: ReviewSnapshot = {
