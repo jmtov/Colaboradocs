@@ -269,3 +269,34 @@ Falta:
 - [x] Permiso de la ruta nueva añadido a `ADMIN_ROUTES` (`review-core/permissions.utils.ts`, `documents:draft`); bundle del Worker (`wrangler --dry-run`) sin `mammoth`.
 - [x] `npm install`, biome, tsc y vitest (`review-core`, `review-worker`, `doc-import`) verdes (2026-12-11).
 - [x] Commiteado y pusheado (4085f71); **el despliegue lo pide Quique** (ambos nodos con `telar/scripts/deploy.mjs`). Al terminar, avisar a la sesión «Guía SCRUM para equipo no técnico» (la guía se sube con la herramienta; no tocar su guía).
+
+## Plan: avisos de cambios e hilos con un agente (2026-12-17)
+
+Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se entera y responde en el mismo hilo. Base para colaboración en vivo.
+
+### 1. Hilos que sobreviven a la edición
+- [x] Al publicar o reemplazar, comparar bloques de la versión anterior y la nueva, por sección (`documentBlocks`, sin DOM, con prueba de paridad contra `buildProse`).
+- [x] Mover el hilo al bloque más parecido, solo sobre un umbral; si hay duda, queda huérfano. El aviso del editor ya no cuenta los hilos que se mudan.
+- [x] Los OK no se mueven: aprobaban el texto anterior.
+- [ ] Lista visible de hilos huérfanos en la web (hoy no se ven en ninguna parte).
+
+### 2. Comentarios para el agente (consultando)
+- `GET /api/comments?since=`: comentarios nuevos de todos los documentos, con cursor sin pérdidas.
+- En claude-comments: fuente nueva que consulta cada 5–10 s, con dispositivo fijo para el PIN del agente.
+- Dispara solo con `@claude` o `@claude/<sesión>` escrito por autores permitidos (lista en configuración local).
+- El hilo queda en la sesión que lo recibe; sin sesión abierta, queda pendiente.
+- La respuesta se publica por la API como el agente, sin repetirse al reintentar.
+- Mapa local documento → carpeta de proyecto para un `@claude` sin sesión.
+
+### 3. Avisos en vivo
+- Un Durable Object por instancia, WebSocket con hibernación.
+- Evento sin contenido: `{ tipo, documentId, id }`.
+- Ticket de un solo uso para conectar, igual para web y daemon.
+- La web vuelve a pedir lo que cambió; el daemon deja de consultar. Al reconectar, `?since=`.
+- Indicador «Claude está escuchando».
+
+### Fuera de alcance
+Edición simultánea (CRDT), presencia por documento, cursores, autocompletar menciones, hilos de presentaciones en el paso 1.
+
+### Orden y despliegue
+Un commit por paso. Migraciones y despliegue solo cuando se pidan.

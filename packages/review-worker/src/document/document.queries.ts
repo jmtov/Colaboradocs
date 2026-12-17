@@ -2,8 +2,11 @@ import {
   type DocumentContent,
   type DocumentListItem,
   type DocumentVersionItem,
+  documentBlocks,
+  excerptOf,
   kindFromStored,
   migrateLegacyKeys,
+  remapBlocks,
   type SpaceInfo,
 } from '@colaboradocs/review-core';
 import { auditStatements } from '@/shared/audit.queries';
@@ -132,6 +135,35 @@ export async function findDocument(
 }
 
 /**
+ * Los hilos de un párrafo editado pasan al bloque nuevo que más se le parece (`remapBlocks`);
+ * los OK se quedan, porque aprobaban el texto anterior.
+ */
+async function threadMoveStatements(
+  db: D1Database,
+  current: DocumentContent,
+  next: DocumentContent,
+): Promise<D1PreparedStatement[]> {
+  const { results } = await db
+    .prepare('SELECT DISTINCT block_id FROM comments WHERE document_id = ?')
+    .bind(next.id)
+    .all<{ block_id: string }>();
+  if (results.length === 0) return [];
+  const after = documentBlocks(next);
+  const moves = remapBlocks(
+    documentBlocks(current),
+    after,
+    results.map((row) => row.block_id),
+  );
+  return [...moves].map(([from, to]) =>
+    db
+      .prepare(
+        'UPDATE comments SET block_id = ?, block_excerpt = ? WHERE document_id = ? AND block_id = ?',
+      )
+      .bind(to, excerptOf(after.get(to) ?? ''), next.id, from),
+  );
+}
+
+/**
  * Crea el documento o lo reemplaza (y lo reactiva si estaba archivado). Lo que
  * había queda en `document_versions`. Devuelve si era nuevo.
  */
@@ -173,7 +205,14 @@ export async function saveDocument(
     return { created: true };
   }
 
+  const moves = await threadMoveStatements(
+    db,
+    JSON.parse(existing.content) as DocumentContent,
+    document,
+  );
+
   await db.batch([
+    ...moves,
     db
       .prepare(
         'INSERT INTO document_versions (document_id, content, saved_by, saved_at) VALUES (?, ?, ?, ?)',

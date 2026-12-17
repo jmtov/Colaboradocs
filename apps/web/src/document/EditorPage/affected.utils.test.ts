@@ -59,7 +59,7 @@ describe('affectedBlocks', () => {
 
   it('editar un párrafo pierde sus comentarios y OK, y lo dice con el texto original', () => {
     const [uno, dos] = [idOf(before, 0), idOf(before, 1)];
-    const edited = '<p>Uno cambiado</p><p>Dos</p><p>Tres</p>';
+    const edited = '<p>Algo muy distinto</p><p>Dos</p><p>Tres</p>';
     const result = affectedBlocks(
       doc(before),
       doc(edited),
@@ -69,6 +69,14 @@ describe('affectedBlocks', () => {
     expect(result).toEqual([
       { blockId: uno, excerpt: 'Uno', comments: 2, approvals: 1 },
     ]);
+  });
+
+  it('un retoque no pierde los comentarios (el hilo se muda), pero sí el OK', () => {
+    const uno = idOf(before, 0);
+    const edited = '<p>Uno cambiado</p><p>Dos</p><p>Tres</p>';
+    expect(
+      affectedBlocks(doc(before), doc(edited), [comment(uno)], [ok(uno)]),
+    ).toEqual([{ blockId: uno, excerpt: 'Uno', comments: 0, approvals: 1 }]);
   });
 
   it('un OK solo, sin comentarios, también cuenta', () => {

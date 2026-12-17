@@ -3,6 +3,7 @@ import {
   type BlockApproval,
   excerptOf,
   type ReviewComment,
+  remapBlocks,
 } from '@colaboradocs/review-core';
 import { buildProse } from '@/document/prose/buildProse';
 
@@ -61,8 +62,19 @@ export function affectedBlocks(
     return created;
   };
 
+  // Los hilos que el Worker pasará al párrafo nuevo no se pierden.
+  const moves = remapBlocks(
+    before,
+    after,
+    comments.map((comment) => comment.blockId),
+  );
+
   for (const comment of comments) {
-    if (comment.text !== null && lost(comment.blockId)) {
+    if (
+      comment.text !== null &&
+      lost(comment.blockId) &&
+      !moves.has(comment.blockId)
+    ) {
       entry(comment.blockId).comments += 1;
     }
   }

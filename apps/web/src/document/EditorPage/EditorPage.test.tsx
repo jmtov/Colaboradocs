@@ -883,7 +883,7 @@ describe('EditorPage', () => {
     const editor = await editorOf(host);
     await wait(500);
     expect(host.textContent).not.toContain('pierden');
-    typeAtEndOf(editor, 'Hola', ' cambiado');
+    typeAtEndOf(editor, 'Hola', ' con muchas palabras nuevas');
     await wait(700);
     expect(host.textContent).toContain(
       'Con estos cambios, 1 bloque pierden 1 comentario y 0 OK',
@@ -1681,7 +1681,7 @@ describe('EditorPage', () => {
     });
     const host = mount();
     const editor = await editorOf(host);
-    typeAtEndOf(editor, 'Hola', ' cambiado');
+    typeAtEndOf(editor, 'Hola', ' con muchas palabras nuevas');
     await wait(20);
     button(host, 'Publicar…').click();
     await wait(300);
