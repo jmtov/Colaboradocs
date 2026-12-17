@@ -87,7 +87,9 @@ const sheet = () => document.querySelector('dialog')?.textContent ?? '';
 describe('campana de notificaciones', () => {
   it('cuenta solo lo sin leer y abre en ello; «Sin resolver» muestra los pendientes', async () => {
     const bell = button('Notificaciones: 2 sin leer');
-    expect(bell.textContent?.trim()).toBe('2');
+    // El botón sigue siendo de solo ícono: la cuenta va al lado, no dentro.
+    expect(bell.textContent).toBe('');
+    expect(bell.nextElementSibling?.textContent).toBe('2');
     await press(bell);
     expect(sheet()).toContain('Documento nuevo');
     expect(sheet()).not.toContain('Documento pendiente');

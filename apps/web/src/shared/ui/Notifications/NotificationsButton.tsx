@@ -1,7 +1,7 @@
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
 import BellIcon from 'lucide-solid/icons/bell';
 import { Show } from 'solid-js';
+import IndicatorButton from '@/shared/ui/IndicatorButton/IndicatorButton';
 import NotificationsSheet from './components/NotificationsSheet/NotificationsSheet';
 
 /** La campana del encabezado, con cuántos comentarios hay sin leer. */
@@ -12,18 +12,16 @@ export default function NotificationsButton() {
 
   return (
     <Show when={review.notifications.data()}>
-      <Button
+      <IndicatorButton
         icon={BellIcon}
-        size="sm"
+        count={unread()}
         label={
           unread() > 0
             ? `Notificaciones: ${unread()} sin leer`
             : 'Notificaciones'
         }
         onClick={() => void overlay.sheet(NotificationsSheet, {})}
-      >
-        <Show when={unread() > 0}>{unread()}</Show>
-      </Button>
+      />
     </Show>
   );
 }

@@ -1,0 +1,36 @@
+/* Botón e indicador en la misma celda: se superponen sin posicionar nada. */
+.wrap {
+  --indicator-size: 1.125rem;
+  --indicator-overhang: 30%;
+
+  display: inline-grid;
+}
+
+.wrap > * {
+  grid-area: 1 / 1;
+}
+
+.indicator {
+  display: grid;
+  place-content: center;
+  place-self: end;
+  min-width: var(--indicator-size);
+  height: var(--indicator-size);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--indicator-size);
+  translate: var(--indicator-overhang) var(--indicator-overhang);
+  /* El toque es del botón, también sobre el indicador. */
+  pointer-events: none;
+  z-index: var(--z-raised);
+}
+
+@media print {
+  .wrap {
+    display: none;
+  }
+}
