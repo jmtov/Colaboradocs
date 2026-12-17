@@ -10,7 +10,8 @@ export default defineConfig(async () => {
         main: './src/index.ts',
         miniflare: {
           compatibilityDate: '2026-07-01',
-          d1Databases: ['DB'],
+          // Las `MIGRATION_*` empiezan vacías: las usan las pruebas de migraciones con datos.
+          d1Databases: ['DB', 'MIGRATION_DB', 'MIGRATION_EMPTY_DB'],
           durableObjects: {
             LIVE: { className: 'LiveHub', useSQLite: true },
           },

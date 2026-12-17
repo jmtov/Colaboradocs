@@ -25,9 +25,10 @@ const ACTOR_JOIN = (column: string) => `
   LEFT JOIN avatars av ON av.reviewer_id = r.id`;
 
 const COMMENTS = `
-  SELECT c.rowid AS seq, c.task_id AS taskId, c.author_id AS actorId, ${ACTOR},
+  SELECT c.rowid AS seq, c.entity_id AS taskId, c.reviewer_id AS actorId, ${ACTOR},
          c.created_at AS at, c.text
-  FROM task_comments c ${ACTOR_JOIN('c.author_id')}
+  FROM comments c ${ACTOR_JOIN('c.reviewer_id')}
+  WHERE c.entity_kind = 'task' AND c.text IS NOT NULL
   ORDER BY c.rowid`;
 
 /**
@@ -134,7 +135,7 @@ export function markAllTasksStatements(
   db: D1Database,
   reviewerId: string,
 ): D1PreparedStatement[] {
-  const all = (kind: Kind, table: 'task_comments' | 'audit_events') =>
+  const all = (kind: Kind, table: 'comments' | 'audit_events') =>
     db
       .prepare(
         `INSERT INTO task_reads (reviewer_id, item, seq)
@@ -142,5 +143,5 @@ export function markAllTasksStatements(
          ON CONFLICT (reviewer_id, item) DO UPDATE SET seq = excluded.seq`,
       )
       .bind(reviewerId, `${kind}:*`);
-  return [all('comment', 'task_comments'), all('assignment', 'audit_events')];
+  return [all('comment', 'comments'), all('assignment', 'audit_events')];
 }

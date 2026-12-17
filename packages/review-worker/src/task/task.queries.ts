@@ -428,7 +428,11 @@ export async function deleteTask(
     db
       .prepare("DELETE FROM item_labels WHERE kind = 'task' AND item_id = ?")
       .bind(id),
-    db.prepare('DELETE FROM task_comments WHERE task_id = ?').bind(id),
+    db
+      .prepare(
+        "UPDATE comments SET text = NULL WHERE entity_kind = 'task' AND entity_id = ?",
+      )
+      .bind(id),
     db.prepare('DELETE FROM tasks WHERE id = ?').bind(id),
   ]);
 }
@@ -460,12 +464,15 @@ function toComment(row: CommentRow): TaskComment {
 }
 
 const COMMENT_SELECT = `
-  SELECT c.id, c.task_id, c.author_id, r.name AS author_name,
+  SELECT c.id, c.entity_id AS task_id, c.reviewer_id AS author_id, r.name AS author_name,
          r.municipality AS author_municipality, av.updated_at AS author_avatar_at,
          c.text, c.created_at, c.edited_at
-  FROM task_comments c
-  JOIN reviewers r ON r.id = c.author_id
-  LEFT JOIN avatars av ON av.reviewer_id = c.author_id`;
+  FROM comments c
+  JOIN reviewers r ON r.id = c.reviewer_id
+  LEFT JOIN avatars av ON av.reviewer_id = c.reviewer_id`;
+
+// Uno borrado queda en la tabla sin texto: aquí no se muestra.
+const TASK_COMMENT = "c.entity_kind = 'task' AND c.text IS NOT NULL";
 
 /** Los comentarios de la tarea, del más antiguo al más reciente. */
 export async function listTaskComments(
@@ -474,7 +481,7 @@ export async function listTaskComments(
 ): Promise<TaskComment[]> {
   const { results } = await db
     .prepare(
-      `${COMMENT_SELECT} WHERE c.task_id = ? ORDER BY c.created_at, c.id`,
+      `${COMMENT_SELECT} WHERE ${TASK_COMMENT} AND c.entity_id = ? ORDER BY c.created_at, c.id`,
     )
     .bind(taskId)
     .all<CommentRow>();
@@ -486,7 +493,7 @@ export async function findTaskComment(
   id: string,
 ): Promise<TaskComment | null> {
   const row = await db
-    .prepare(`${COMMENT_SELECT} WHERE c.id = ?`)
+    .prepare(`${COMMENT_SELECT} WHERE ${TASK_COMMENT} AND c.id = ?`)
     .bind(id)
     .first<CommentRow>();
   return row ? toComment(row) : null;
@@ -499,7 +506,7 @@ export async function insertTaskComment(
 ): Promise<void> {
   await db
     .prepare(
-      'INSERT INTO task_comments (id, task_id, author_id, text, created_at) VALUES (?, ?, ?, ?, ?)',
+      "INSERT INTO comments (id, entity_kind, entity_id, reviewer_id, text, created_at) VALUES (?, 'task', ?, ?, ?, ?)",
     )
     .bind(comment.id, comment.taskId, comment.authorId, comment.text, nowIso)
     .run();
@@ -513,7 +520,7 @@ export async function updateTaskComment(
   nowIso: string,
 ): Promise<void> {
   await db
-    .prepare('UPDATE task_comments SET text = ?, edited_at = ? WHERE id = ?')
+    .prepare('UPDATE comments SET text = ?, edited_at = ? WHERE id = ?')
     .bind(text, nowIso, id)
     .run();
 }
@@ -522,7 +529,10 @@ export async function deleteTaskComment(
   db: D1Database,
   id: string,
 ): Promise<void> {
-  await db.prepare('DELETE FROM task_comments WHERE id = ?').bind(id).run();
+  await db
+    .prepare('UPDATE comments SET text = NULL WHERE id = ?')
+    .bind(id)
+    .run();
 }
 
 /** Las personas con acceso, para elegir a quién asignar una tarea. */

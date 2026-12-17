@@ -294,6 +294,7 @@ export const tasksRoute = new Hono<AppEnv>()
       checked.value.text,
       new Date().toISOString(),
     );
+    emitLive(c, TASKS_CHANGED);
     return c.json(await findTaskComment(c.env.DB, comment.id));
   })
 
@@ -307,6 +308,7 @@ export const tasksRoute = new Hono<AppEnv>()
       return errorResponse(c, 'forbidden');
     }
     await deleteTaskComment(c.env.DB, comment.id);
+    emitLive(c, TASKS_CHANGED);
     return c.body(null, 204);
   })
 

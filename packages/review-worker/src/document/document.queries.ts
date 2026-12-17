@@ -61,11 +61,11 @@ export async function listDocuments(
               c.last_at AS comment_last, a.last_at AS approval_last
        FROM documents d
        LEFT JOIN (
-         SELECT document_id,
+         SELECT entity_id AS document_id,
                 SUM(CASE WHEN text IS NOT NULL THEN 1 ELSE 0 END) AS total,
                 SUM(CASE WHEN parent_id IS NULL AND resolved_at IS NULL AND text IS NOT NULL THEN 1 ELSE 0 END) AS open_threads,
                 MAX(created_at) AS last_at
-         FROM comments GROUP BY document_id
+         FROM comments WHERE entity_kind = 'document' GROUP BY entity_id
        ) c ON c.document_id = d.id
        LEFT JOIN (
          SELECT document_id, COUNT(*) AS total, MAX(created_at) AS last_at
@@ -144,7 +144,9 @@ async function threadMoveStatements(
   next: DocumentContent,
 ): Promise<D1PreparedStatement[]> {
   const { results } = await db
-    .prepare('SELECT DISTINCT block_id FROM comments WHERE document_id = ?')
+    .prepare(
+      "SELECT DISTINCT anchor AS block_id FROM comments WHERE entity_kind = 'document' AND entity_id = ?",
+    )
     .bind(next.id)
     .all<{ block_id: string }>();
   if (results.length === 0) return [];
@@ -157,7 +159,7 @@ async function threadMoveStatements(
   return [...moves].map(([from, to]) =>
     db
       .prepare(
-        'UPDATE comments SET block_id = ?, block_excerpt = ? WHERE document_id = ? AND block_id = ?',
+        "UPDATE comments SET anchor = ?, excerpt = ? WHERE entity_kind = 'document' AND entity_id = ? AND anchor = ?",
       )
       .bind(to, excerptOf(after.get(to) ?? ''), next.id, from),
   );

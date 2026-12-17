@@ -104,7 +104,7 @@ El PIN no se puede volver a ver: solo se guarda el HMAC. Para entregar uno hay q
 
 ## Datos y auth (lo no obvio)
 
-- Tablas: `reviewers`, `devices`, `login_failures`, `comments`, `approvals`, `documents`, `document_versions`, `document_drafts`, `settings`. `comments` y `approvals` apuntan a un `document_id` **sin clave foránea**: sobreviven si el documento se archiva o se reemplaza; **los revisores son globales** (un PIN sirve en todos los documentos del despliegue).
+- Tablas: `reviewers`, `devices`, `login_failures`, `comments`, `approvals`, `documents`, `document_versions`, `document_drafts`, `settings`. `comments` (de documentos y tareas: `entity_kind` y `entity_id`; `anchor` es el bloque) y `approvals` apuntan a su entidad **sin clave foránea**: sobreviven si el documento se archiva o se reemplaza; **los revisores son globales** (un PIN sirve en todos los documentos del despliegue).
 - El PIN no se guarda: solo `HMAC(TOKEN_SECRET, pin)`. Cambiar `TOKEN_SECRET` invalida todos los PIN.
 - Cada petición vuelve a verificar en D1 que el revisor no esté revocado y que el dispositivo siga registrado: revocar o resetear corta el acceso al instante, aunque el token no haya vencido.
 - `reviewers.promoted_by` (migración 0003): quién hizo admin a cada persona; define la cadena de bloqueo. Los admins creados por CLI quedan en `NULL` y solo se gestionan por CLI.

@@ -37,16 +37,17 @@ type Row = {
 
 /** Los comentarios de documentos y presentaciones que no están archivados. */
 const LIVE_COMMENTS = `
-  SELECT c.rowid AS seq, c.document_id, COALESCE(d.title, k.title) AS title, c.id, c.block_id,
+  SELECT c.rowid AS seq, c.entity_id AS document_id, COALESCE(d.title, k.title) AS title, c.id,
+         c.anchor AS block_id,
          c.parent_id, c.reviewer_id, r.name AS author_name, av.updated_at AS author_avatar_at,
-         c.text, c.block_excerpt,
+         c.text, c.excerpt AS block_excerpt,
          c.resolved_at, c.created_at
   FROM comments c
   JOIN reviewers r ON r.id = c.reviewer_id
   LEFT JOIN avatars av ON av.reviewer_id = r.id
-  LEFT JOIN documents d ON d.id = c.document_id AND d.archived_at IS NULL
-  LEFT JOIN decks k ON 'deck:' || k.id = c.document_id AND k.archived_at IS NULL
-  WHERE d.id IS NOT NULL OR k.id IS NOT NULL
+  LEFT JOIN documents d ON d.id = c.entity_id AND d.archived_at IS NULL
+  LEFT JOIN decks k ON 'deck:' || k.id = c.entity_id AND k.archived_at IS NULL
+  WHERE c.entity_kind = 'document' AND (d.id IS NOT NULL OR k.id IS NOT NULL)
   ORDER BY c.rowid`;
 
 function toComment(row: Row): ReviewComment {
@@ -224,7 +225,7 @@ export async function markThreadRead(
 ): Promise<boolean> {
   const row = await db
     .prepare(
-      'SELECT rowid AS seq FROM comments WHERE document_id = ? AND id = ?',
+      "SELECT rowid AS seq FROM comments WHERE entity_kind = 'document' AND entity_id = ? AND id = ?",
     )
     .bind(documentId, lastCommentId)
     .first<{ seq: number }>();

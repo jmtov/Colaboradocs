@@ -208,7 +208,7 @@ describe('comentarios de una tarea', () => {
       204,
     );
     const left = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM task_comments',
+      "SELECT COUNT(*) AS n FROM comments WHERE entity_kind = 'task' AND text IS NOT NULL",
     ).first<{ n: number }>();
     expect(left?.n).toBe(0);
   });

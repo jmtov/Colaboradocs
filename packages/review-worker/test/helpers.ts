@@ -98,7 +98,6 @@ export async function resetDatabase() {
     'themes',
     'audit_events',
     'idempotency_keys',
-    'task_comments',
     'pins',
     'tasks',
     'item_labels',

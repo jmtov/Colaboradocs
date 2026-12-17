@@ -22,10 +22,10 @@ type CommentRow = {
 };
 
 const COMMENT_SELECT = `
-  SELECT c.id, c.block_id, c.parent_id, c.reviewer_id, r.name AS author_name, r.municipality AS author_municipality,
-         c.text, c.block_excerpt, c.resolved_at, c.created_at, c.edited_at,
+  SELECT c.id, c.anchor AS block_id, c.parent_id, c.reviewer_id, r.name AS author_name, r.municipality AS author_municipality,
+         c.text, c.excerpt AS block_excerpt, c.resolved_at, c.created_at, c.edited_at,
          (SELECT rb.name FROM audit_events a JOIN reviewers rb ON rb.id = a.actor_id
-           WHERE a.entity_kind = 'document' AND a.entity_id = c.document_id
+           WHERE a.entity_kind = 'document' AND a.entity_id = c.entity_id
              AND a.field = 'comment_resolved' AND a.to_value = c.id
            ORDER BY a.rowid DESC LIMIT 1) AS resolved_by_name
   FROM comments c
@@ -54,7 +54,9 @@ export async function listComments(
   documentId: string,
 ): Promise<ReviewComment[]> {
   const { results } = await db
-    .prepare(`${COMMENT_SELECT} WHERE c.document_id = ? ORDER BY c.created_at`)
+    .prepare(
+      `${COMMENT_SELECT} WHERE c.entity_kind = 'document' AND c.entity_id = ? ORDER BY c.created_at`,
+    )
     .bind(documentId)
     .all<CommentRow>();
   return results.map(toComment);
@@ -66,7 +68,9 @@ export async function findComment(
   commentId: string,
 ): Promise<ReviewComment | null> {
   const row = await db
-    .prepare(`${COMMENT_SELECT} WHERE c.document_id = ? AND c.id = ?`)
+    .prepare(
+      `${COMMENT_SELECT} WHERE c.entity_kind = 'document' AND c.entity_id = ? AND c.id = ?`,
+    )
     .bind(documentId, commentId)
     .first<CommentRow>();
   return row ? toComment(row) : null;
@@ -83,8 +87,8 @@ export async function insertComment(
   await db
     .prepare(
       `INSERT INTO comments
-         (id, document_id, block_id, parent_id, reviewer_id, text, block_excerpt, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, entity_kind, entity_id, anchor, parent_id, reviewer_id, text, excerpt, created_at)
+       VALUES (?, 'document', ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -203,14 +207,15 @@ export async function latestCommentCursor(db: D1Database): Promise<number> {
  * El cursor es el `rowid`: D1 escribe de a uno, así que sigue el orden de guardado (la fecha no
  * lo garantiza) y mudar un hilo de bloque no lo cambia. Un comentario nunca se borra de la tabla.
  */
+// El `+` de `+c.entity_kind` deja que recorra por rowid en vez de usar el índice por entidad.
 export async function listCommentsSince(
   db: D1Database,
   since: number,
 ): Promise<CommentFeed> {
   const { results } = await db
     .prepare(
-      `${COMMENT_SELECT.replace('SELECT c.id', 'SELECT c.rowid AS seq, c.document_id, c.id')}
-       WHERE c.rowid > ? ORDER BY c.rowid LIMIT ?`,
+      `${COMMENT_SELECT.replace('SELECT c.id', 'SELECT c.rowid AS seq, c.entity_id AS document_id, c.id')}
+       WHERE +c.entity_kind = 'document' AND c.rowid > ? ORDER BY c.rowid LIMIT ?`,
     )
     .bind(since, FEED_LIMIT)
     .all<CommentRow & { seq: number; document_id: string }>();
