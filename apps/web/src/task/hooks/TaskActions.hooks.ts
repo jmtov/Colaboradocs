@@ -152,6 +152,7 @@ export function useTaskActions() {
 
   /** El detalle de la tarea; «Editar» desde ahí abre el formulario. */
   async function open(task: Task) {
+    void review.notifications.markTaskRead(task.id);
     // El detalle muestra cada etiqueta bajo el nombre de su grupo: hace falta el catálogo.
     if (review.labels.labels().length === 0) await review.labels.load();
     const result = await overlay.sheet(TaskDetailSheet, {

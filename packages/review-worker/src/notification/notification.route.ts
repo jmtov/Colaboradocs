@@ -5,14 +5,15 @@ import {
   markAllRead,
   markChangeRead,
   markThreadRead,
-} from '@/review/notification.queries';
+} from '@/notification/notification.queries';
+import { markTaskRead } from '@/notification/task-notification.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 
 /** Lo que pide atención en todos los documentos, y hasta dónde ha leído cada quien. */
 export const notificationRoute = new Hono<AppEnv>()
   .get('/notifications', requireReviewer, async (c) =>
-    c.json(await listNotifications(c.env.DB, c.get('reviewer').id)),
+    c.json(await listNotifications(c.env.DB, c.get('reviewer'))),
   )
 
   .post('/notifications/read-all', requireReviewer, async (c) => {
@@ -30,6 +31,27 @@ export const notificationRoute = new Hono<AppEnv>()
       c.env.DB,
       c.get('reviewer').id,
       c.req.param('documentId'),
+      seq,
+    );
+    return c.body(null, 204);
+  })
+
+  .put('/notifications/tasks/:taskId', requireReviewer, async (c) => {
+    const body = await readJsonObject(c);
+    const kind = body?.kind;
+    const seq = body?.seq;
+    if (
+      (kind !== 'comment' && kind !== 'assignment') ||
+      typeof seq !== 'number' ||
+      !Number.isInteger(seq)
+    ) {
+      return errorResponse(c, 'invalid_request');
+    }
+    await markTaskRead(
+      c.env.DB,
+      c.get('reviewer').id,
+      c.req.param('taskId'),
+      kind,
       seq,
     );
     return c.body(null, 204);

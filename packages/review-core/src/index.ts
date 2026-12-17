@@ -13,6 +13,7 @@ export * from './document/document-editors.utils';
 export * from './document/document-groups.utils';
 export * from './document/html-blocks.utils';
 export * from './document/image.utils';
+export * from './notification/notification.types';
 export * from './review/approvals.utils';
 export * from './review/audit.types';
 export * from './review/blocks.utils';

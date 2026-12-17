@@ -2,7 +2,14 @@
 import { ReviewProvider } from '@colaboradocs/review-ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import NotificationsButton from './NotificationsButton';
+import { registerTaskOpener } from './taskOpener';
+
+registerTaskOpener(() => {
+  const tasks = useTaskActions();
+  return (task) => void tasks.open(task);
+});
 
 const me = { id: 'r1', name: 'Ana', isAdmin: false, municipality: null };
 
@@ -39,7 +46,29 @@ beforeEach(async () => {
       calls.push(`${init?.method ?? 'GET'} ${url}`);
       const body = url.endsWith('/notifications')
         ? {
-            unread: 3,
+            unread: 4,
+            tasks: [
+              {
+                kind: 'assignment',
+                task: {
+                  id: 't1',
+                  title: 'Imprimir volantes',
+                  labels: [],
+                  status: 'todo',
+                  description: null,
+                  dueDate: null,
+                  assigneeId: 'r1',
+                  assigneeName: 'Ana',
+                },
+                actorId: 'r2',
+                actorName: 'Claude',
+                actorAvatarAt: null,
+                text: '',
+                at: '2026-11-12T10:00:00.000Z',
+                seq: 9,
+                unread: 1,
+              },
+            ],
             changes: [
               {
                 documentId: 'otro',
@@ -101,10 +130,10 @@ const sheet = () => document.querySelector('dialog')?.textContent ?? '';
 
 describe('campana de notificaciones', () => {
   it('cuenta solo lo sin leer y abre en ello; «Sin resolver» muestra los pendientes', async () => {
-    const bell = button('Notificaciones: 3 sin leer');
+    const bell = button('Notificaciones: 4 sin leer');
     // El botón sigue siendo de solo ícono: la cuenta va al lado, no dentro.
     expect(bell.textContent).toBe('');
-    expect(bell.nextElementSibling?.textContent).toBe('3');
+    expect(bell.nextElementSibling?.textContent).toBe('4');
     await press(bell);
     expect(sheet()).toContain('Documento nuevo');
     expect(sheet()).not.toContain('Documento pendiente');
@@ -120,7 +149,7 @@ describe('campana de notificaciones', () => {
   });
 
   it('abrir un aviso de cambios lo da por visto y lleva al documento', async () => {
-    await press(button('Notificaciones: 3 sin leer'));
+    await press(button('Notificaciones: 4 sin leer'));
     const notice = [...document.querySelectorAll('button')].find((item) =>
       item.textContent?.includes('Publicó la versión 2'),
     );
@@ -130,8 +159,18 @@ describe('campana de notificaciones', () => {
   });
 
   it('«Marcar todo como leído» lo manda al servidor', async () => {
-    await press(button('Notificaciones: 3 sin leer'));
+    await press(button('Notificaciones: 4 sin leer'));
     await press(button('Marcar todo como leído'));
     expect(calls).toContain('POST /api/notifications/read-all');
+  });
+
+  it('un aviso de tarea abre su detalle y lo da por visto', async () => {
+    await press(button('Notificaciones: 4 sin leer'));
+    const notice = [...document.querySelectorAll('button')].find((item) =>
+      item.textContent?.includes('Te asignó esta tarea'),
+    );
+    await press(notice as Element);
+    expect(calls).toContain('PUT /api/notifications/tasks/t1');
+    expect(document.body.textContent).toContain('Sin descripción.');
   });
 });

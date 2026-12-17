@@ -23,6 +23,7 @@ import {
   labelPermissionsFor,
   managedLabelIdsFor,
 } from '@/shared/label-role.queries';
+import { emitLive } from '@/shared/live.utils';
 import {
   deleteTask,
   deleteTaskComment,
@@ -55,6 +56,8 @@ async function viewerOf(
     managedLabelIds: await managedLabelIdsFor(db, reviewer.id),
   };
 }
+
+const TASKS_CHANGED = { type: 'tasks', documentId: '' } as const;
 
 export const tasksRoute = new Hono<AppEnv>()
   .use('/tasks', requireReviewer)
@@ -136,6 +139,7 @@ export const tasksRoute = new Hono<AppEnv>()
       id,
       new Date().toISOString(),
     );
+    emitLive(c, TASKS_CHANGED);
     return c.json(await findTask(c.env.DB, id), 201);
   })
 
@@ -167,6 +171,7 @@ export const tasksRoute = new Hono<AppEnv>()
       reviewer.id,
       new Date().toISOString(),
     );
+    emitLive(c, TASKS_CHANGED);
     return c.json(await findTasks(c.env.DB, ids), 201);
   })
 
@@ -241,6 +246,7 @@ export const tasksRoute = new Hono<AppEnv>()
         },
       );
     }
+    emitLive(c, TASKS_CHANGED);
     return c.json(await findTask(c.env.DB, task.id));
   })
 
@@ -268,6 +274,7 @@ export const tasksRoute = new Hono<AppEnv>()
       { id, taskId: task.id, authorId: reviewer.id, text: checked.value.text },
       new Date().toISOString(),
     );
+    emitLive(c, TASKS_CHANGED);
     return c.json(await findTaskComment(c.env.DB, id), 201);
   })
 

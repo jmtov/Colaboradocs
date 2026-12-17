@@ -111,6 +111,7 @@ export async function resetDatabase() {
     'approvals',
     'comment_reads',
     'change_reads',
+    'task_reads',
     'comments',
     'devices',
     'avatars',

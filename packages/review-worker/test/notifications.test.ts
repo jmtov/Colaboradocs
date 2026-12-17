@@ -87,7 +87,12 @@ describe('notificaciones', () => {
     const other = await comment(ana, 'otro hilo');
     await comment(claude, 'sigue', other);
     await env.DB.prepare("UPDATE documents SET archived_at = '1'").run();
-    expect(await feed()).toEqual({ unread: 0, changes: [], threads: [] });
+    expect(await feed()).toEqual({
+      unread: 0,
+      changes: [],
+      tasks: [],
+      threads: [],
+    });
   });
 
   it('no avisa de un hilo ajeno, tampoco a un admin', async () => {
@@ -95,7 +100,12 @@ describe('notificaciones', () => {
     const admin = await tokenFor(
       await createReviewer('Root', { isAdmin: true }),
     );
-    expect(await feed()).toEqual({ unread: 0, changes: [], threads: [] });
+    expect(await feed()).toEqual({
+      unread: 0,
+      changes: [],
+      tasks: [],
+      threads: [],
+    });
     expect((await feed(admin)).threads).toEqual([]);
   });
 
@@ -173,5 +183,84 @@ describe('cambios en documentos', () => {
     expect((await feed()).unread).toBe(1);
     await authed(ana, '/notifications/read-all', { method: 'POST' });
     expect((await feed()).unread).toBe(0);
+  });
+});
+
+describe('avisos de tareas', () => {
+  let luisId: string;
+  let luis: string;
+  let admin: string;
+
+  beforeEach(async () => {
+    const created = await createReviewer('Luis');
+    luisId = created.id;
+    luis = await tokenFor(created);
+    admin = await tokenFor(await createReviewer('Root', { isAdmin: true }));
+  });
+
+  const json = (token: string, path: string, method: string, body: object) =>
+    authed(token, path, { method, body: JSON.stringify(body) });
+
+  async function createTask(assigneeId: string) {
+    const response = await json(admin, '/tasks', 'POST', {
+      title: 'Volantes',
+      assigneeId,
+    });
+    expect(response.status).toBe(201);
+    return ((await response.json()) as { id: string }).id;
+  }
+
+  const notes = async (token: string) =>
+    (await feed(token)).tasks.map((n) => [n.kind, n.actorName, n.unread]);
+
+  it('avisa la asignación solo a quien la recibe, al crearla o al reasignarla', async () => {
+    const id = await createTask(anaId);
+    expect(await notes(ana)).toEqual([['assignment', 'Root', 1]]);
+    expect(await notes(luis)).toEqual([]);
+
+    await json(admin, `/tasks/${id}`, 'PATCH', { assigneeId: luisId });
+    expect(await notes(ana)).toEqual([]);
+    expect(await notes(luis)).toEqual([['assignment', 'Root', 1]]);
+  });
+
+  it('avisa un comentario ajeno a quien la tiene, la creó, comentó o mencionan', async () => {
+    const id = await createTask(anaId);
+    const say = (token: string, text: string) =>
+      json(token, `/tasks/${id}/comments`, 'POST', { text });
+    const comments = async (token: string) =>
+      (await notes(token)).filter(([kind]) => kind === 'comment');
+
+    await say(claude, 'empiezo');
+    expect(await comments(ana)).toEqual([['comment', 'Claude', 1]]);
+    expect(await comments(admin)).toEqual([['comment', 'Claude', 1]]);
+    expect(await comments(claude)).toEqual([]);
+    expect(await comments(luis)).toEqual([]);
+
+    await say(claude, 'oye @Luis');
+    expect(await comments(luis)).toEqual([['comment', 'Claude', 2]]);
+  });
+
+  it('vistos, dejan de contar: uno por uno o con «marcar todo»', async () => {
+    const id = await createTask(anaId);
+    await json(claude, `/tasks/${id}/comments`, 'POST', { text: 'hola' });
+    const before = await feed();
+    expect(before.unread).toBe(2);
+    const [first] = before.tasks;
+    const marked = await json(ana, `/notifications/tasks/${id}`, 'PUT', {
+      kind: first?.kind,
+      seq: first?.seq,
+    });
+    expect(marked.status).toBe(204);
+    expect((await feed()).unread).toBe(1);
+    await authed(ana, '/notifications/read-all', { method: 'POST' });
+    expect((await feed()).unread).toBe(0);
+  });
+
+  it('tomarse una tarea no es que se la asignen', async () => {
+    const id = await createTask(luisId);
+    const other = await createReviewer('Otra', { isAdmin: true });
+    const otra = await tokenFor(other);
+    await json(otra, `/tasks/${id}`, 'PATCH', { assigneeId: other.id });
+    expect(await notes(otra)).toEqual([]);
   });
 });

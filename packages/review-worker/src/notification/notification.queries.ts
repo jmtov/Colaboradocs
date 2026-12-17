@@ -4,10 +4,15 @@ import {
   type Notifications,
   type NotificationThread,
   type ReviewComment,
+  type Reviewer,
   type ReviewerLabel,
   splitMentions,
 } from '@colaboradocs/review-core';
 import { listOwnEditedIds } from '@/document/editors.queries';
+import {
+  listTaskNotifications,
+  markAllTasksStatements,
+} from '@/notification/task-notification.queries';
 
 /** La marca de «todo leído» en `comment_reads`. */
 const ALL_THREADS = '*';
@@ -133,8 +138,9 @@ async function listChanges(
 /** Los hilos que le tocan: donde participa, y todos los de lo que edita. */
 export async function listNotifications(
   db: D1Database,
-  reviewerId: string,
+  reviewer: Reviewer,
 ): Promise<Notifications> {
+  const reviewerId = reviewer.id;
   const [{ results }, readUpTo, edited, people] = await Promise.all([
     db.prepare(LIVE_COMMENTS).all<Row>(),
     readMarks(db, reviewerId),
@@ -190,11 +196,13 @@ export async function listNotifications(
     reviewerId,
     (documentId) => edited.has(documentId) || joined.has(documentId),
   );
+  const tasks = await listTaskNotifications(db, reviewer, people.results);
   return {
     unread:
-      threads.reduce((total, t) => total + t.unread, 0) +
+      [...threads, ...tasks].reduce((total, t) => total + t.unread, 0) +
       changes.filter((change) => change.unread).length,
     changes,
+    tasks,
     threads,
   };
 }
@@ -259,5 +267,6 @@ export async function markAllRead(
          ON CONFLICT (reviewer_id, document_id) DO UPDATE SET seq = excluded.seq`,
       )
       .bind(reviewerId, ALL_THREADS),
+    ...markAllTasksStatements(db, reviewerId),
   ]);
 }

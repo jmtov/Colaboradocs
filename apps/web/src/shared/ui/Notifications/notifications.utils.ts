@@ -1,5 +1,6 @@
 import type {
   NotificationChange,
+  NotificationTask,
   NotificationThread,
 } from '@colaboradocs/review-core';
 
@@ -24,7 +25,10 @@ export type Notice = {
   unread: number;
   /** Solo los hilos de comentarios se resuelven. */
   open: boolean;
-  source: { thread: NotificationThread } | { change: NotificationChange };
+  source:
+    | { thread: NotificationThread }
+    | { change: NotificationChange }
+    | { task: NotificationTask };
 };
 
 export type NoticeView = 'unread' | 'open' | 'all';
@@ -59,13 +63,33 @@ const fromChange = (change: NotificationChange): Notice => ({
   source: { change },
 });
 
+const fromTask = (notice: NotificationTask): Notice => ({
+  key: `${notice.kind}:${notice.task.id}`,
+  kind:
+    notice.kind === 'comment' ? 'Comentario en tarea' : 'Asignación de tarea',
+  title: notice.task.title,
+  authorId: notice.actorId,
+  authorName: notice.actorName,
+  authorAvatarAt: notice.actorAvatarAt,
+  text: notice.kind === 'comment' ? notice.text : 'Te asignó esta tarea',
+  at: notice.at,
+  unread: notice.unread,
+  open: false,
+  source: { task: notice },
+});
+
 /** Los avisos de una pestaña: primero lo nuevo y, dentro de cada grupo, lo más reciente. */
 export function listNotices(
   threads: NotificationThread[],
   changes: NotificationChange[],
+  tasks: NotificationTask[],
   view: NoticeView,
 ): Notice[] {
-  return [...threads.map(fromThread), ...changes.map(fromChange)]
+  return [
+    ...threads.map(fromThread),
+    ...changes.map(fromChange),
+    ...tasks.map(fromTask),
+  ]
     .filter((notice) => {
       if (view === 'unread') return notice.unread > 0;
       return view === 'all' || notice.open;

@@ -1,5 +1,5 @@
 import { SELF } from 'cloudflare:test';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   api,
   authed,
@@ -57,6 +57,33 @@ describe('canal en vivo', () => {
       type: 'comments',
       documentId: 'principios',
     });
+    webSocket.close();
+  });
+
+  it('avisa de una tarea nueva y de un comentario en ella', async () => {
+    const admin = await tokenFor(
+      await createReviewer('Root', { isAdmin: true }),
+    );
+    const { webSocket } = await open(await ticket());
+    if (!webSocket) throw new Error('sin socket');
+    const events: unknown[] = [];
+    webSocket.addEventListener('message', (event) =>
+      events.push(JSON.parse(String(event.data))),
+    );
+    webSocket.accept();
+
+    const post = async (path: string, body: object) =>
+      (await (
+        await authed(admin, path, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        })
+      ).json()) as { id: string };
+    const task = await post('/tasks', { title: 'Volantes' });
+    await post(`/tasks/${task.id}/comments`, { text: 'hola' });
+
+    const tasks = { type: 'tasks', documentId: '' };
+    await vi.waitFor(() => expect(events).toEqual([tasks, tasks]));
     webSocket.close();
   });
 });

@@ -8,14 +8,17 @@ import {
   type NoticeView,
   threadPath,
 } from '../../notifications.utils';
+import { useTaskOpener } from '../../taskOpener';
 
 export function useNotificationsSheet(options: { close: () => void }) {
   const review = useReview();
   const overlay = useOverlay();
+  const openTask = useTaskOpener();
   const list = (view: NoticeView) =>
     listNotices(
       review.notifications.data()?.threads ?? [],
       review.notifications.data()?.changes ?? [],
+      review.notifications.data()?.tasks ?? [],
       view,
     );
   const hasUnread = () => list('unread').length > 0;
@@ -48,6 +51,8 @@ export function useNotificationsSheet(options: { close: () => void }) {
     open({ source }: Notice) {
       options.close();
       if ('thread' in source) return openThread(source.thread);
+      // El detalle de la tarea se abre encima de la página en que se esté.
+      if ('task' in source) return openTask(source.task.task);
       void review.notifications.markChangeRead(source.change);
       navigate(threadPath(source.change.documentId));
     },

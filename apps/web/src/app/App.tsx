@@ -18,8 +18,10 @@ import {
   registerNotices,
 } from '@/shared/ui/HeaderSection/notices';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
+import { registerTaskOpener } from '@/shared/ui/Notifications/taskOpener';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
+import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
 import StatusBar from './StatusBar/StatusBar';
@@ -100,6 +102,10 @@ function HomeRoute(props: { name: string; tab: HomeTab }) {
 
 // Las barras de aviso van dentro de cada encabezado (`HeaderSection`, de `shared/`): se le entrega el componente.
 registerNotices(StatusBar);
+registerTaskOpener(() => {
+  const tasks = useTaskActions();
+  return (task) => void tasks.open(task);
+});
 
 export default function App() {
   const app = useApp();

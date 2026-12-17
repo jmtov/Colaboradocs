@@ -171,48 +171,7 @@ export type CommentFeed = {
  * la API, que es donde se deciden los permisos.
  */
 export type LiveEvent = {
-  type: 'comments' | 'approvals' | 'document';
+  /** `tasks` no es de un documento: llega con `documentId` vacío. */
+  type: 'comments' | 'approvals' | 'document' | 'tasks';
   documentId: string;
-};
-
-/** Un hilo que le toca a quien pregunta y pide atención: tiene algo sin leer o sigue sin resolver. */
-export type NotificationThread = {
-  documentId: string;
-  documentTitle: string;
-  rootId: string;
-  blockId: string;
-  blockExcerpt: string;
-  /** El último comentario del hilo. */
-  lastCommentId: string;
-  lastAuthor: string;
-  lastAuthorId: string;
-  /** Cuándo subió su foto; null sin foto. */
-  lastAuthorAvatarAt: string | null;
-  lastText: string;
-  lastAt: string;
-  /** Comentarios de otras personas que quien pregunta no ha visto. */
-  unread: number;
-  resolved: boolean;
-};
-
-/** La última publicación de un documento que le toca a quien pregunta, hecha por otra persona. */
-export type NotificationChange = {
-  documentId: string;
-  documentTitle: string;
-  version: string;
-  actorId: string;
-  actorName: string;
-  actorAvatarAt: string | null;
-  at: string;
-  /** Hasta dónde marcar como visto. */
-  seq: number;
-  unread: boolean;
-};
-
-export type Notifications = {
-  /** Comentarios sin leer más documentos con cambios sin ver. */
-  unread: number;
-  changes: NotificationChange[];
-  /** Primero lo sin leer; dentro de cada grupo, lo más reciente. */
-  threads: NotificationThread[];
 };

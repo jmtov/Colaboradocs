@@ -871,6 +871,17 @@ export function createReviewApi(options: ApiOptions) {
         `/documents/${encodeURIComponent(documentId)}`,
       );
     },
+    async markTaskNoticeRead(
+      taskId: string,
+      kind: 'comment' | 'assignment',
+      seq: number,
+    ): Promise<void> {
+      await request(
+        `/tasks/${encodeURIComponent(taskId)}`,
+        { method: 'PUT', body: JSON.stringify({ kind, seq }) },
+        '/notifications',
+      );
+    },
     async markAllRead(): Promise<void> {
       await request('/read-all', { method: 'POST' }, '/notifications');
     },
