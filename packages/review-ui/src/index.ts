@@ -28,6 +28,7 @@ export { default as ConfirmSheet } from './ConfirmSheet/ConfirmSheet';
 export { default as CommentComposer } from './comments/CommentComposer/CommentComposer';
 export { default as CommentItem } from './comments/CommentItem/CommentItem';
 export { default as CommentText } from './comments/CommentText/CommentText';
+export { default as ForById } from './comments/ForById/ForById';
 export { default as MenuConfirm } from './MenuConfirm/MenuConfirm';
 export { default as MenuItem } from './MenuItem/MenuItem';
 export { default as MenuPanel } from './MenuPanel/MenuPanel';

@@ -60,6 +60,58 @@ describe('canal en vivo', () => {
     webSocket.close();
   });
 
+  it('avisa que se publicó un documento y quién lo publicó', async () => {
+    const admin = await tokenFor(
+      await createReviewer('Root', { isAdmin: true }),
+    );
+    const { webSocket } = await open(await ticket());
+    if (!webSocket) throw new Error('sin socket');
+    const events: unknown[] = [];
+    webSocket.addEventListener('message', (event) =>
+      events.push(JSON.parse(String(event.data))),
+    );
+    webSocket.accept();
+
+    const content = {
+      id: 'mi-doc',
+      title: 'Documento',
+      version: '0.1',
+      updated: '2026-11-10',
+      sources: [],
+      sections: [
+        {
+          id: 'intro',
+          num: '1',
+          title: 'Introducción',
+          status: 'borrador',
+          html: '<p>Hola</p>',
+        },
+      ],
+    };
+    const send = async (method: string, path: string, body: object) => {
+      const response = await authed(admin, `/admin/documents/mi-doc${path}`, {
+        method,
+        body: JSON.stringify(body),
+      });
+      expect(response.ok).toBe(true);
+    };
+    // Las dos formas de publicar: subir el documento y publicar su borrador.
+    await send('PUT', '', content);
+    await send('PUT', '/draft', {
+      content: { ...content, version: '0.2' },
+      expectedRevision: 0,
+    });
+    await send('POST', '/publish', { expectedRevision: 1 });
+
+    const published = {
+      type: 'document',
+      documentId: 'mi-doc',
+      actorName: 'Root',
+    };
+    await vi.waitFor(() => expect(events).toEqual([published, published]));
+    webSocket.close();
+  });
+
   it('avisa de una tarea nueva y de un comentario en ella', async () => {
     const admin = await tokenFor(
       await createReviewer('Root', { isAdmin: true }),

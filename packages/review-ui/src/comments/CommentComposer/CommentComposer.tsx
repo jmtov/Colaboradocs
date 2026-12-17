@@ -63,26 +63,27 @@ export default function CommentComposer(props: Props) {
         active={mentions.active()}
         onPick={mentions.pick}
       />
-      <div class={styles.row}>
+      <footer class={styles.footer}>
         <Show when={text().length >= maxLength() - COUNTER_MARGIN}>
           <span class={styles.count}>
             {text().length}/{maxLength()}
           </span>
         </Show>
         <Show when={props.onCancel}>
-          <Button icon={CloseIcon} onClick={props.onCancel}>
+          <Button icon={CloseIcon} size="sm" onClick={props.onCancel}>
             Cancelar
           </Button>
         </Show>
         <Button
           icon={SendIcon}
+          size="sm"
           variant="primary"
           disabled={busy() || !text().trim()}
           onClick={send}
         >
           {busy() ? 'Enviando…' : props.submitLabel}
         </Button>
-      </div>
+      </footer>
     </div>
   );
 }

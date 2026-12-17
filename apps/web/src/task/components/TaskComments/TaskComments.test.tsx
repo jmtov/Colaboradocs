@@ -168,6 +168,34 @@ describe('TaskComments: lo que espera en la cola', () => {
     expect(host.textContent).not.toContain('Comentarios (');
   });
 
+  it('al volver a pedir la lista, lo que se está editando no se pierde', async () => {
+    listComments.mockImplementation(async () => [sent('c1', 'Original')]);
+    const host = await mount();
+    host
+      .querySelector('[popover]')
+      ?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+    [...host.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Editar')
+      ?.click();
+    await wait(400);
+    const field = () => host.querySelector<HTMLTextAreaElement>('li textarea');
+    const box = field();
+    if (!box) throw new Error('falta la caja de edición');
+    box.value = 'A medio escribir';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // La cola envía uno: la lista se vuelve a pedir y llega con objetos nuevos.
+    setPending([
+      { id: 'k1', text: 'Uno', createdAt: '2026-12-12T11:00:00.000Z' },
+    ]);
+    await wait();
+    setPending([]);
+    await wait();
+    expect(listComments).toHaveBeenCalledTimes(2);
+    expect(field()).toBe(box);
+    expect(box.value).toBe('A medio escribir');
+  });
+
   it('los pendientes de otra tarea no se mezclan', async () => {
     setPending([
       { id: 'k1', text: 'De t1', createdAt: '2026-12-12T11:00:00.000Z' },

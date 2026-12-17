@@ -300,6 +300,16 @@ export function createReviewStore(options: ReviewStoreOptions) {
     return true;
   }
 
+  /** Devuelve true si se guardó. */
+  async function editComment(commentId: string, text: string) {
+    const done = await run(
+      () => api.editComment(commentId, text),
+      'No se pudo editar el comentario.',
+    );
+    if (done) await refresh();
+    return done;
+  }
+
   async function deleteComment(commentId: string) {
     const done = await run(
       () => api.deleteComment(commentId),
@@ -470,7 +480,6 @@ export function createReviewStore(options: ReviewStoreOptions) {
     });
   }
 
-  /** Una conexión por sesión: cambiar de documento no la rehace. */
   /** Tener el documento abierto es haber visto su publicación. */
   function seeOpenDocument() {
     createEffect(() => {
@@ -481,6 +490,53 @@ export function createReviewStore(options: ReviewStoreOptions) {
     });
   }
 
+  // El id de un bloque sale de su texto: al publicar un cambio, el servidor pasa sus comentarios a
+  // otro. Aquí se anota la mudanza (vista en los comentarios) para quien se quedó con el id viejo.
+  const commentBlocks = new Map<string, string>();
+  const blockMoves = createMemo(
+    (moves: Map<string, string>) => {
+      const snapshot = rawSnapshot();
+      // Sin revisión se está cambiando de documento, y los ids de bloque pueden repetirse entre dos.
+      if (!snapshot) {
+        moves.clear();
+        commentBlocks.clear();
+      }
+      for (const { id, blockId } of snapshot?.comments ?? []) {
+        const before = commentBlocks.get(id);
+        if (before && before !== blockId) {
+          moves.set(before, blockId);
+          // Si el texto volvió a ser el de antes, ese id deja de estar mudado.
+          moves.delete(blockId);
+        }
+        commentBlocks.set(id, blockId);
+      }
+      return moves;
+    },
+    new Map<string, string>(),
+    { equals: false },
+  );
+
+  /** El id que tiene hoy un bloque. */
+  function currentBlockId(blockId: string): string {
+    const moves = blockMoves();
+    let current = blockId;
+    const visited = new Set<string>();
+    while (!visited.has(current)) {
+      visited.add(current);
+      current = moves.get(current) ?? current;
+    }
+    return current;
+  }
+
+  // Sube cuando el documento abierto pudo cambiar: quien muestra su contenido lo vuelve a pedir.
+  const [documentRevision, setDocumentRevision] = createSignal(0);
+  let publisher: string | undefined;
+  const bumpDocument = (by?: string) => {
+    publisher = by;
+    setDocumentRevision((value) => value + 1);
+  };
+
+  /** Una conexión por sesión: cambiar de documento no la rehace. */
   function startLive() {
     // Solo cuando la instancia ya contestó las notificaciones: así se sabe que lo soporta.
     const available = createMemo(
@@ -489,6 +545,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     createEffect(() => {
       if (!available()) return;
       const catchUp = () => {
+        bumpDocument();
         void refresh();
         void notifications.load();
       };
@@ -498,7 +555,10 @@ export function createReviewStore(options: ReviewStoreOptions) {
             ticket: api.liveTicket,
             onOpen: catchUp,
             onEvent: (event) => {
-              if (event.documentId === documentId()) void refresh();
+              if (event.documentId === documentId()) {
+                if (event.type === 'document') bumpDocument(event.actorName);
+                void refresh();
+              }
               // Un comentario nuevo o una publicación nueva.
               if (event.type !== 'approvals') void notifications.load();
             },
@@ -527,7 +587,12 @@ export function createReviewStore(options: ReviewStoreOptions) {
     notifications,
     /** Lo que se hizo sin red y espera para enviarse (o no se pudo enviar). */
     sync,
+    documentRevision,
+    /** Quién publicó en el último aviso; sin dato si no vino de uno (una reconexión). */
+    documentPublisher: () => publisher,
+    currentBlockId,
     addComment,
+    editComment,
     deleteComment,
     setResolved,
     toggleApproval,

@@ -18,6 +18,7 @@ import {
   listCommentsSince,
   removeApproval,
   setCommentResolved,
+  updateCommentText,
 } from '@/review/review.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
@@ -106,6 +107,35 @@ export const reviewRoute = new Hono<AppEnv>()
     return c.json(created, 201);
   })
 
+  // Editar es solo de quien lo escribió (un admin puede borrarlo, no reescribirlo).
+  .patch('/documents/:documentId/comments/:commentId', async (c) => {
+    const documentId = c.req.param('documentId');
+    const comment = await findComment(
+      c.env.DB,
+      documentId,
+      c.req.param('commentId'),
+    );
+    if (!comment || comment.text === null) {
+      return errorResponse(c, 'not_found');
+    }
+    if (comment.authorId !== c.get('reviewer').id) {
+      return errorResponse(c, 'forbidden');
+    }
+    const body = await readJsonObject(c);
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!text || text.length > MAX_COMMENT_LENGTH) {
+      return errorResponse(c, 'invalid_request');
+    }
+    await updateCommentText(
+      c.env.DB,
+      comment.id,
+      text,
+      new Date().toISOString(),
+    );
+    emitLive(c, { type: 'comments', documentId });
+    return c.body(null, 204);
+  })
+
   .delete('/documents/:documentId/comments/:commentId', async (c) => {
     const comment = await findComment(
       c.env.DB,
@@ -143,8 +173,11 @@ export const reviewRoute = new Hono<AppEnv>()
     }
     await setCommentResolved(
       c.env.DB,
+      c.req.param('documentId'),
       comment.id,
-      body.resolved ? new Date().toISOString() : null,
+      body.resolved,
+      reviewer.id,
+      new Date().toISOString(),
     );
     emitLive(c, {
       type: 'comments',

@@ -3,6 +3,7 @@ import {
   ApiRequestError,
   fetchSpace,
   useReview,
+  useSnackbar,
 } from '@colaboradocs/review-ui';
 import {
   createEffect,
@@ -28,7 +29,8 @@ const DEFAULT_SPACE: SpaceInfo = { name: 'Documentos' };
 /** Estado de la ruta de un documento: pide su contenido a la API al abrirlo. */
 export function useDocumentRoute(id: () => string) {
   const review = useReview();
-  const [content, { refetch }] = createResource(id, (next) =>
+  const snackbar = useSnackbar();
+  const [content, { refetch, mutate }] = createResource(id, (next) =>
     review.fetchContent(next),
   );
   const notFound = () => {
@@ -36,6 +38,26 @@ export function useDocumentRoute(id: () => string) {
     return error instanceof ApiRequestError && error.code === 'not_found';
   };
   const multiple = () => (review.documents()?.length ?? 0) > 1;
+
+  /**
+   * Trae la publicación nueva sin pasar por la carga: la página solo cambia si el contenido cambió.
+   * Si falla, se sigue viendo lo que había; el próximo aviso lo reintenta.
+   */
+  async function update() {
+    const open = id();
+    const by = review.documentPublisher();
+    if (content.error || !content()) return;
+    const fresh = await review.fetchContent(open).catch(() => undefined);
+    if (!fresh || id() !== open) return;
+    if (JSON.stringify(fresh) === JSON.stringify(content())) return;
+    mutate(() => fresh);
+    snackbar.success(
+      by ? `${by} actualizó el documento.` : 'El documento se actualizó.',
+    );
+  }
+  createEffect(
+    on(review.documentRevision, () => void update(), { defer: true }),
+  );
 
   return { content, refetch, notFound, multiple };
 }

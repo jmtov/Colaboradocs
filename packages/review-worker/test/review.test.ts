@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:test';
 import type { ReviewComment, ReviewSnapshot } from '@colaboradocs/review-core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -182,6 +183,53 @@ describe('comentarios', () => {
     expect((await resolve(autoraToken, root.id, false)).status).toBe(204);
     comments = (await snapshot(autoraToken)).comments;
     expect(comments.find((c) => c.id === root.id)?.resolved).toBe(false);
+  });
+
+  it('dice quién resolvió un hilo y cuándo; al reabrirlo se borra', async () => {
+    const token = await tokenFor(await createReviewer('Autora3'));
+    const admin = await tokenFor(
+      await createReviewer('Admin3', { isAdmin: true }),
+    );
+    const { id } = (await (
+      await postComment(token, { blockId: 'b-quien', text: 'raíz' })
+    ).json()) as ReviewComment;
+    const resolve = (by: string, resolved: boolean) =>
+      authed(by, `/documents/${DOCUMENT}/comments/${id}/resolved`, {
+        method: 'PUT',
+        body: JSON.stringify({ resolved }),
+      });
+    const root = async () =>
+      (await snapshot(token)).comments.find((c) => c.id === id);
+    const history = async () =>
+      (
+        await env.DB.prepare(
+          `SELECT field FROM audit_events
+            WHERE entity_id = ? AND (from_value = ? OR to_value = ?) ORDER BY rowid`,
+        )
+          .bind(DOCUMENT, id, id)
+          .all<{ field: string }>()
+      ).results.map((row) => row.field);
+
+    await resolve(admin, true);
+    expect(await root()).toMatchObject({
+      resolvedByName: 'Admin3',
+      resolvedAt: expect.any(String),
+    });
+
+    await resolve(token, false);
+    expect(await root()).toMatchObject({
+      resolved: false,
+      resolvedAt: null,
+    });
+
+    // Manda el último que lo resolvió, no el primero.
+    await resolve(token, true);
+    expect((await root())?.resolvedByName).toBe('Autora3');
+    expect(await history()).toEqual([
+      'comment_resolved',
+      'comment_reopened',
+      'comment_resolved',
+    ]);
   });
 });
 

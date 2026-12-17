@@ -4,6 +4,7 @@ import type {
   NewComment,
   ReviewComment,
 } from '@colaboradocs/review-core';
+import { auditStatements } from '@/shared/audit.queries';
 
 type CommentRow = {
   id: string;
@@ -15,12 +16,18 @@ type CommentRow = {
   text: string | null;
   block_excerpt: string;
   resolved_at: string | null;
+  resolved_by_name: string | null;
   created_at: string;
+  edited_at: string | null;
 };
 
 const COMMENT_SELECT = `
   SELECT c.id, c.block_id, c.parent_id, c.reviewer_id, r.name AS author_name, r.municipality AS author_municipality,
-         c.text, c.block_excerpt, c.resolved_at, c.created_at
+         c.text, c.block_excerpt, c.resolved_at, c.created_at, c.edited_at,
+         (SELECT rb.name FROM audit_events a JOIN reviewers rb ON rb.id = a.actor_id
+           WHERE a.entity_kind = 'document' AND a.entity_id = c.document_id
+             AND a.field = 'comment_resolved' AND a.to_value = c.id
+           ORDER BY a.rowid DESC LIMIT 1) AS resolved_by_name
   FROM comments c
   JOIN reviewers r ON r.id = c.reviewer_id`;
 
@@ -35,7 +42,10 @@ function toComment(row: CommentRow): ReviewComment {
     text: row.text,
     blockExcerpt: row.block_excerpt,
     createdAt: row.created_at,
+    editedAt: row.edited_at,
     resolved: row.resolved_at !== null,
+    resolvedAt: row.resolved_at,
+    resolvedByName: row.resolved_by_name,
   };
 }
 
@@ -100,15 +110,37 @@ export async function clearCommentText(
     .run();
 }
 
-export async function setCommentResolved(
+export async function updateCommentText(
   db: D1Database,
   commentId: string,
-  resolvedAt: string | null,
+  text: string,
+  nowIso: string,
 ): Promise<void> {
   await db
-    .prepare('UPDATE comments SET resolved_at = ? WHERE id = ?')
-    .bind(resolvedAt, commentId)
+    .prepare('UPDATE comments SET text = ?, edited_at = ? WHERE id = ?')
+    .bind(text, nowIso, commentId)
     .run();
+}
+
+/** Marca o reabre un hilo y lo deja en el historial (de ahí sale quién lo resolvió). */
+export async function setCommentResolved(
+  db: D1Database,
+  documentId: string,
+  commentId: string,
+  resolved: boolean,
+  actorId: string,
+  nowIso: string,
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare('UPDATE comments SET resolved_at = ? WHERE id = ?')
+      .bind(resolved ? nowIso : null, commentId),
+    ...auditStatements(db, 'document', documentId, actorId, nowIso, [
+      resolved
+        ? { field: 'comment_resolved', from: null, to: commentId }
+        : { field: 'comment_reopened', from: commentId, to: null },
+    ]),
+  ]);
 }
 
 export async function listApprovals(

@@ -1,0 +1,40 @@
+.toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  background: none;
+  cursor: pointer;
+}
+
+/* Dentro de un título, la letra es la del título (los botones no la heredan solos). */
+.toggle.title {
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.toggle:hover {
+  color: var(--fg);
+}
+
+.chevron {
+  width: 1em;
+  height: 1em;
+  transition: transform var(--duration-medium) var(--ease-smooth);
+}
+
+.toggle[aria-expanded="false"] > .chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

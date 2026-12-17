@@ -117,7 +117,7 @@ describe('insignias de un bloque', () => {
     press(pills('b1')[1]);
     await wait();
     const reply = [...(dialog()?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent?.trim() === 'Responder',
+      (button) => button.getAttribute('aria-label') === 'Responder',
     );
     expect(reply).toBeDefined();
     expect(reply?.hasAttribute('data-lift')).toBe(true);

@@ -5,10 +5,14 @@
 
 .list {
   display: grid;
-  gap: var(--space-3);
   padding: 0;
   margin: 0;
   list-style: none;
+}
+
+/* Sin aire entre cajas: cada una comparte su borde de arriba con la anterior. */
+.list > li + li [data-comment] {
+  border-top: 0;
 }
 
 .error {

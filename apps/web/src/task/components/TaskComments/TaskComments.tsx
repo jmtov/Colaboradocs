@@ -6,12 +6,13 @@ import {
   CommentComposer,
   CommentItem,
   CommentText,
+  ForById,
   formatCommentTime,
   useOverlay,
   useReview,
 } from '@colaboradocs/review-ui';
 import { Avatar, SectionTitle } from '@enrique/ui';
-import { For, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
 import { useTaskComments } from './TaskComments.hooks';
@@ -61,44 +62,47 @@ export default function TaskComments(props: Props) {
 
       <Show when={(list.comments() ?? []).length > 0}>
         <ul class={styles.list}>
-          <For each={list.comments()}>
+          <ForById each={list.comments() ?? []} id={(comment) => comment.id}>
             {(comment) => (
               <li>
                 <CommentItem
-                  authorName={comment.authorName}
+                  authorName={comment().authorName}
                   avatar={
                     <Avatar
-                      name={comment.authorName}
+                      name={comment().authorName}
                       src={review.peopleAvatars.urlFor(
-                        comment.authorId,
-                        comment.authorAvatarAt,
+                        comment().authorId,
+                        comment().authorAvatarAt,
                       )}
                       size="xs"
                     />
                   }
-                  onAuthor={() => openAuthor(comment)}
-                  when={when(comment)}
+                  onAuthor={() => openAuthor(comment())}
+                  when={when(comment())}
                   onEdit={
-                    list.canEdit(comment)
-                      ? () => list.startEdit(comment)
+                    list.canEdit(comment())
+                      ? () => list.startEdit(comment())
                       : undefined
                   }
                   onDelete={
-                    list.canRemove(comment)
-                      ? () => void list.remove(comment)
+                    list.canRemove(comment())
+                      ? () => void list.remove(comment())
                       : undefined
                   }
                 >
                   <Show
-                    when={list.editingId() === comment.id}
+                    when={list.editingId() === comment().id}
                     fallback={
-                      <CommentText text={comment.text} people={list.people()} />
+                      <CommentText
+                        text={comment().text}
+                        people={list.people()}
+                      />
                     }
                   >
                     <CommentComposer
                       placeholder="Editar el comentario"
                       submitLabel="Guardar"
-                      initialValue={comment.text}
+                      initialValue={comment().text}
                       maxLength={MAX_TASK_COMMENT_LENGTH}
                       people={list.people()}
                       onSubmit={list.saveEdit}
@@ -108,7 +112,7 @@ export default function TaskComments(props: Props) {
                 </CommentItem>
               </li>
             )}
-          </For>
+          </ForById>
         </ul>
       </Show>
       <Show when={list.error()}>

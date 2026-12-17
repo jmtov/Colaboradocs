@@ -8,20 +8,30 @@
   border-left: var(--border-w-strong) solid var(--line);
 }
 
+/* De extremo a extremo de la hoja: sale del relleno que ella pone. */
+.divider {
+  margin: 0 calc(-1 * var(--sheet-inline));
+  border: 0;
+  border-top: var(--border-w) solid var(--line);
+}
+
 .list {
   display: grid;
-  gap: var(--space-4);
 }
 
-.empty {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--muted);
+/*
+ * Sin aire entre hilos: el principal no repite el borde del de encima. Tras un bloque sangrado sí
+ * lo lleva, porque ese bloque no llega hasta la izquierda.
+ */
+.list
+  > section:not(:has([data-branches]))
+  + section
+  > :first-child
+  [data-comment] {
+  border-top: 0;
 }
 
-.label {
-  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--muted);
+.resolved {
+  display: grid;
+  gap: var(--space-3);
 }

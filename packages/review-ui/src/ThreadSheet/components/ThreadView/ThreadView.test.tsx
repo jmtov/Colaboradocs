@@ -7,6 +7,7 @@ import ThreadView from './ThreadView';
 
 const [waiting, setWaiting] = createSignal<{ id: string }[]>([]);
 const deleteComment = vi.fn();
+const setResolved = vi.fn();
 
 vi.mock('../../../ReviewProvider/review.context', () => ({
   useReview: () => ({
@@ -14,7 +15,7 @@ vi.mock('../../../ReviewProvider/review.context', () => ({
     sync: { waiting },
     addComment: vi.fn(),
     deleteComment,
-    setResolved: vi.fn(),
+    setResolved,
   }),
 }));
 vi.mock('../../../overlay/useOverlay', () => ({
@@ -69,17 +70,26 @@ async function chooseInMenu(host: HTMLElement, label: string) {
   await new Promise((resolve) => setTimeout(resolve, 400));
 }
 
+const replyButtons = (host: HTMLElement) =>
+  host.querySelectorAll('button[aria-label="Responder"]').length;
+
 const labels = (host: HTMLElement) =>
   [...host.querySelectorAll('button')].map((b) => b.textContent?.trim());
 
 describe('ThreadView: comentarios que esperan en la cola', () => {
-  it('uno enviado muestra su hora y sus acciones', () => {
+  it('uno enviado muestra su hora, «Responder» y su menú', () => {
     const host = mount({ root: comment('c1'), replies: [] });
     expect(host.textContent).not.toContain('pendiente de enviar');
-    expect(labels(host)).toEqual(
-      expect.arrayContaining(['Responder', 'Marcar resuelto']),
-    );
+    expect(replyButtons(host)).toBe(1);
     expect(menus(host)).toBe(1);
+  });
+
+  it('con respuestas se responde desde el final del hilo; «resuelto» se marca desde el menú de la raíz', async () => {
+    const host = mount({ root: comment('c1'), replies: [comment('r1', 'c1')] });
+    expect(replyButtons(host)).toBe(0);
+    expect(labels(host)).toContain('Responder en el hilo');
+    await chooseInMenu(host, 'Marcar resuelto');
+    expect(setResolved).toHaveBeenCalledWith('c1', true);
   });
 
   it('«Eliminar» está en el menú del comentario', async () => {
@@ -102,9 +112,7 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
     expect(host.textContent?.match(/pendiente de enviar/g)).toHaveLength(1);
     // Solo la respuesta pendiente pierde su menú; la raíz lo conserva.
     expect(menus(host)).toBe(1);
-    expect(labels(host)).toEqual(
-      expect.arrayContaining(['Responder', 'Marcar resuelto']),
-    );
+    expect(labels(host)).toContain('Responder en el hilo');
   });
 
   it('al enviarse, se quita la marca y vuelven las acciones', () => {
@@ -113,6 +121,72 @@ describe('ThreadView: comentarios que esperan en la cola', () => {
     expect(host.textContent).toContain('pendiente de enviar');
     setWaiting([]);
     expect(host.textContent).not.toContain('pendiente de enviar');
-    expect(labels(host)).toContain('Responder');
+    expect(replyButtons(host)).toBe(1);
+  });
+});
+
+const press = (host: HTMLElement, label: string) =>
+  [...host.querySelectorAll('button')]
+    .find(
+      (button) =>
+        button.textContent?.trim() === label ||
+        button.getAttribute('aria-label') === label,
+    )
+    ?.click();
+
+describe('ThreadView: plegar y responder', () => {
+  const thread = () => ({
+    root: comment('c1'),
+    replies: [comment('r1', 'c1'), comment('r2', 'c1')],
+  });
+
+  it('plegado esconde las respuestas y pasa «Responder» a la raíz', () => {
+    const host = mount(thread());
+    expect(host.textContent).toContain('2 respuestas');
+    expect(host.textContent).toContain('Texto de r1');
+
+    press(host, '2 respuestas');
+    expect(host.textContent).not.toContain('Texto de r1');
+    expect(labels(host)).not.toContain('Responder en el hilo');
+    expect(replyButtons(host)).toBe(1);
+
+    press(host, '2 respuestas');
+    expect(host.textContent).toContain('Texto de r2');
+    expect(replyButtons(host)).toBe(0);
+  });
+
+  it('al responder se abre la caja y se quita el botón', () => {
+    const host = mount(thread());
+    expect(host.querySelector('[data-composer]')).toBeNull();
+    press(host, 'Responder en el hilo');
+    expect(host.querySelector('[data-composer]')).not.toBeNull();
+    expect(labels(host)).not.toContain('Responder en el hilo');
+  });
+
+  it('un hilo resuelto dice quién lo resolvió y ofrece «Reabrir»', async () => {
+    const host = mount({
+      root: {
+        ...comment('c1'),
+        resolved: true,
+        resolvedByName: 'Luis',
+        resolvedAt: '2026-12-13T10:00:00.000Z',
+      },
+      replies: [],
+    });
+    expect(host.textContent).toContain('Resuelto por Luis · ');
+    await chooseInMenu(host, 'Reabrir');
+    expect(setResolved).toHaveBeenCalledWith('c1', false);
+  });
+
+  it('«Editar» es solo para lo propio', async () => {
+    const host = mount({
+      root: { ...comment('c1'), authorId: 'luis' },
+      replies: [],
+    });
+    host
+      .querySelector('[popover]')
+      ?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+    expect(labels(host)).toContain('Eliminar');
+    expect(labels(host)).not.toContain('Editar');
   });
 });

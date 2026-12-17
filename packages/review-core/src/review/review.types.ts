@@ -39,6 +39,11 @@ export type ReviewerLabel = {
 };
 
 export type ReviewComment = {
+  /** Cuándo y quién lo marcó resuelto; null si está abierto (el nombre, también si es anterior a guardarlo). */
+  resolvedAt?: string | null;
+  resolvedByName?: string | null;
+  /** Cuándo se editó por última vez; sin esto o null, nunca. */
+  editedAt?: string | null;
   id: string;
   blockId: string;
   /** null en un comentario raíz; id del comentario al que responde si no. */
@@ -174,4 +179,6 @@ export type LiveEvent = {
   /** `tasks` no es de un documento: llega con `documentId` vacío. */
   type: 'comments' | 'approvals' | 'document' | 'tasks';
   documentId: string;
+  /** Quién publicó (solo en los avisos de `document`), para decirlo. */
+  actorName?: string;
 };

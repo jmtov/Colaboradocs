@@ -172,7 +172,11 @@ export const documentAdminRoute = new Hono<AppEnv>()
       c.get('reviewer').id,
       new Date().toISOString(),
     );
-    emitLive(c, { type: 'document', documentId: id });
+    emitLive(c, {
+      type: 'document',
+      documentId: id,
+      actorName: c.get('reviewer').name,
+    });
     return c.json(saved, saved.created ? 201 : 200);
   })
 
@@ -338,7 +342,11 @@ export const documentAdminRoute = new Hono<AppEnv>()
     }
     const now = new Date().toISOString();
     const saved = await saveDocument(c.env.DB, draft.content, caller.id, now);
-    emitLive(c, { type: 'document', documentId: id });
+    emitLive(c, {
+      type: 'document',
+      documentId: id,
+      actorName: c.get('reviewer').name,
+    });
     if (saved.created && labelIds.length > 0) {
       const existing = await missingLabelIds(c.env.DB, labelIds);
       const valid = labelIds.filter((label) => !existing.includes(label));

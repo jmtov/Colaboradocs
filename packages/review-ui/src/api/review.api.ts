@@ -471,6 +471,12 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as ReviewComment;
     },
+    async editComment(commentId: string, text: string): Promise<void> {
+      await request(`/comments/${commentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ text }),
+      });
+    },
     async deleteComment(commentId: string): Promise<void> {
       await request(`/comments/${commentId}`, { method: 'DELETE' });
     },

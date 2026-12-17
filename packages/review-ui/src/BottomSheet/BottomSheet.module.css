@@ -82,9 +82,12 @@
 }
 
 .inner {
+  /* El aire a los lados; lo que va de borde a borde (un separador) lo descuenta. */
+  --sheet-inline: max(1rem, env(safe-area-inset-left, 0px));
+
   display: grid;
   gap: var(--space-4);
-  padding: 0.875rem max(1rem, env(safe-area-inset-left, 0px))
+  padding: 0.875rem var(--sheet-inline)
     calc(1.25rem + env(safe-area-inset-bottom, 0px));
   /* El relleno del teclado entra y sale animado: la hoja crece y se encoge en vez de saltar. */
   /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a la par del teclado de iOS (~300 ms), sin token equivalente */
