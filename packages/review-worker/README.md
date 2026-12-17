@@ -38,6 +38,10 @@ Errores: `{ "error": <ApiErrorCode> }` (ver `review-core`), con el HTTP de `src/
 | `POST /api/documents/:doc/comments` | `{ blockId, parentId\|null, text, blockExcerpt }` → `201` comentario. Si hay `parentId`, tiene que ser del mismo bloque. |
 | `DELETE /api/documents/:doc/comments/:id` | `204`. Borrado suave (`text = null`). Solo el autor o un admin. |
 | `PUT /api/documents/:doc/comments/:id/resolved` | `{ resolved: boolean }` → `204`. Solo en comentarios raíz; autor o admin. |
+| `PUT /api/tasks/:id/comments/:commentId/resolved` | `{ resolved: boolean }` → `204`. Como en documentos. |
+| `GET /api/comments?since=` | → `CommentFeed` (`cursor`, comentarios de documentos y tareas con su `entity`). Sin `since`, solo el cursor. |
+| `GET /api/comments/:id/thread` | → `CommentThreadData` (`entity`, el hilo con la raíz primero). |
+| `POST /api/comments/:id/replies` | `{ text }` → `201` `{ id }`. Cuelga de la raíz. Admite `Idempotency-Key`. |
 | `PUT /api/documents/:doc/approvals/:blockId` | `204`. Idempotente (OK del revisor en sesión). |
 | `DELETE /api/documents/:doc/approvals/:blockId` | `204`. |
 

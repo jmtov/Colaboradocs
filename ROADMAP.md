@@ -287,7 +287,11 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] El hilo queda en la sesión que lo recibe; sin sesión abierta, queda pendiente.
 - [x] La respuesta se publica por la API como el agente, sin repetirse al reintentar.
 - [x] Mapa local documento → carpeta de proyecto para un `@claude` sin sesión.
-- [ ] Falta: desplegar la API, configurar el PIN del agente y probar con una sesión real.
+- [x] Probado en local con una sesión real; la API está desplegada (2026-12-17).
+- [x] Agnóstico de la entidad: `GET /api/comments` trae documentos y tareas con `entity`; `GET /api/comments/:id/thread` y `POST /api/comments/:id/replies` van solo por el id. Una entidad nueva se declara en `review-worker/src/comment/comment.entities.ts`.
+- [x] Varios servicios en un daemon, cada uno con su cursor, y `session` para atarlo a una sesión por título.
+- [ ] Falta: PIN del agente por instancia para escuchar producción; pruebas propias de varios servicios y de `session`.
+- [ ] Varios agentes: mostrar en la respuesta qué sesión contestó; avisar en el hilo si la sesión mencionada no está.
 
 ### 3. Avisos en vivo
 - [x] Un Durable Object por instancia, WebSocket con hibernación; binding opcional.
@@ -295,11 +299,18 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Ticket de un solo uso para conectar, igual para web y daemon.
 - [x] La web vuelve a pedir lo que cambió; el daemon consulta al instante y deja el sondeo de respaldo.
 - [ ] Indicador «Claude está escuchando».
+- [x] Desplegado con su configuración (2026-12-17); falta probar el canal en vivo en producción con sesión iniciada.
 
 ### 4. Notificaciones (2026-12-17)
 - [x] Leído por persona y por hilo, en la base (migración `0033`); contador de sin leer en el encabezado.
 - [x] Lista con «Sin leer» y «Sin resolver»; incluye los hilos huérfanos.
 - [ ] Probar en el navegador y en el celular. Las presentaciones abren su página, no el hilo.
+
+### 5. Un solo comentario para todo (2026-12-17)
+- [x] Una tabla `comments` (migración `0037`, **no aditiva**: se ensayó sobre una copia de cada base antes de aplicarla).
+- [x] Un solo bloque de interfaz (`CommentSection`) en documentos y tareas: respuestas en árbol, editar, resolver, en vivo.
+- [ ] La campana todavía difiere: en documentos avisa por hilo; en tareas, por tarea.
+- [ ] «Seguir documento», y resaltar el bloque que cambió.
 
 ### Fuera de alcance
 Edición simultánea (CRDT), presencia por documento, cursores, autocompletar menciones, hilos de presentaciones en el paso 1.
