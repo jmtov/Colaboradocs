@@ -14,12 +14,17 @@ export function threadPath(documentId: string): string {
 /** Un aviso ya listo para pintar, sea de lo que sea. */
 export type Notice = {
   key: string;
-  kind: string;
-  title: string;
   authorId: string;
   authorName: string;
   authorAvatarAt: string | null;
-  text: string;
+  /** Qué hizo, a continuación del nombre. */
+  action: string;
+  /** El pedazo de documento donde se comentó. */
+  quote?: string;
+  /** Lo principal: lo que dijo, o la tarea que asignó. */
+  text?: string;
+  /** Dónde pasó: el documento o la tarea. */
+  context?: string;
   at: string;
   /** Cuántas cosas nuevas trae; 0, ya visto. */
   unread: number;
@@ -35,14 +40,13 @@ export type NoticeView = 'unread' | 'open' | 'all';
 
 const fromThread = (thread: NotificationThread): Notice => ({
   key: `thread:${thread.rootId}`,
-  kind: thread.documentId.startsWith('deck:')
-    ? 'Comentario en presentación'
-    : 'Comentario en documento',
-  title: thread.documentTitle,
   authorId: thread.lastAuthorId,
   authorName: thread.lastAuthor,
   authorAvatarAt: thread.lastAuthorAvatarAt,
+  action: 'comentó',
+  quote: thread.blockExcerpt,
   text: thread.lastText,
+  context: thread.documentTitle,
   at: thread.lastAt,
   unread: thread.unread,
   open: !thread.resolved,
@@ -51,32 +55,33 @@ const fromThread = (thread: NotificationThread): Notice => ({
 
 const fromChange = (change: NotificationChange): Notice => ({
   key: `change:${change.documentId}`,
-  kind: 'Cambios en documento',
-  title: change.documentTitle,
   authorId: change.actorId,
   authorName: change.actorName,
   authorAvatarAt: change.actorAvatarAt,
-  text: `Publicó la versión ${change.version}`,
+  action: `publicó la versión ${change.version}`,
+  context: change.documentTitle,
   at: change.at,
   unread: change.unread ? 1 : 0,
   open: false,
   source: { change },
 });
 
-const fromTask = (notice: NotificationTask): Notice => ({
-  key: `${notice.kind}:${notice.task.id}`,
-  kind:
-    notice.kind === 'comment' ? 'Comentario en tarea' : 'Asignación de tarea',
-  title: notice.task.title,
-  authorId: notice.actorId,
-  authorName: notice.actorName,
-  authorAvatarAt: notice.actorAvatarAt,
-  text: notice.kind === 'comment' ? notice.text : 'Te asignó esta tarea',
-  at: notice.at,
-  unread: notice.unread,
-  open: false,
-  source: { task: notice },
-});
+const fromTask = (notice: NotificationTask): Notice => {
+  const assigned = notice.kind === 'assignment';
+  return {
+    key: `${notice.kind}:${notice.task.id}`,
+    authorId: notice.actorId,
+    authorName: notice.actorName,
+    authorAvatarAt: notice.actorAvatarAt,
+    action: assigned ? 'te asignó una tarea' : 'comentó',
+    text: assigned ? notice.task.title : notice.text,
+    context: assigned ? undefined : notice.task.title,
+    at: notice.at,
+    unread: notice.unread,
+    open: false,
+    source: { task: notice },
+  };
+};
 
 /** Los avisos de una pestaña: primero lo nuevo y, dentro de cada grupo, lo más reciente. */
 export function listNotices(

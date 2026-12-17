@@ -137,7 +137,9 @@ describe('campana de notificaciones', () => {
     await press(bell);
     expect(sheet()).toContain('Documento nuevo');
     expect(sheet()).not.toContain('Documento pendiente');
-    expect(sheet()).toContain('Publicó la versión 2');
+    expect(sheet()).toContain('publicó la versión 2');
+    // La cita dice de qué párrafo se habla.
+    expect(sheet()).toContain('Un párrafo');
     await press(button('Sin resolver'));
     expect(sheet()).toContain('Documento pendiente');
     expect(sheet()).not.toContain('Documento nuevo');
@@ -151,7 +153,7 @@ describe('campana de notificaciones', () => {
   it('abrir un aviso de cambios lo da por visto y lleva al documento', async () => {
     await press(button('Notificaciones: 4 sin leer'));
     const notice = [...document.querySelectorAll('button')].find((item) =>
-      item.textContent?.includes('Publicó la versión 2'),
+      item.textContent?.includes('publicó la versión 2'),
     );
     await press(notice as Element);
     expect(calls).toContain('PUT /api/documents/otro/changes/read');
@@ -167,7 +169,7 @@ describe('campana de notificaciones', () => {
   it('un aviso de tarea abre su detalle y lo da por visto', async () => {
     await press(button('Notificaciones: 4 sin leer'));
     const notice = [...document.querySelectorAll('button')].find((item) =>
-      item.textContent?.includes('Te asignó esta tarea'),
+      item.textContent?.includes('te asignó una tarea'),
     );
     await press(notice as Element);
     expect(calls).toContain('PUT /api/notifications/tasks/t1');
