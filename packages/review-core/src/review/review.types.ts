@@ -215,3 +215,27 @@ export type LiveEvent = {
   /** Quién publicó (solo en los avisos de `document`), para decirlo. */
   actorName?: string;
 };
+
+/** Alguien conectado ahora. El agente solo cuenta si hay una sesión suya escuchando. */
+export type PresentPerson = {
+  id: string;
+  name: string;
+  avatarAt: string | null;
+  isAgent: boolean;
+};
+
+/** Una persona conectada y los documentos que tiene abiertos (varios con varias pestañas). */
+export type OnlinePerson = PresentPerson & { documentIds: string[] };
+
+/** Quiénes están conectados, visto por quien lo recibe (sin contarlo a él). */
+export type PresenceEvent = {
+  type: 'presence';
+  online: OnlinePerson[];
+};
+
+/** Lo que una conexión en vivo cuenta de sí misma. */
+export type LiveStatus =
+  /** Qué está viendo; `away` con la app en segundo plano. */
+  | { type: 'view'; documentId: string | null; away: boolean }
+  /** Solo del agente: si hay una sesión que reciba sus comentarios. */
+  | { type: 'listening'; listening: boolean };

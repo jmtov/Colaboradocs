@@ -6,6 +6,8 @@ import { noticesSlot, trackHeaderSection } from './notices';
 type Props = {
   /** El encabezado de la página (un `<header>`). */
   children: JSX.Element;
+  /** Sin fondo sólido ni barra: el contenido se desvanece por debajo de los bloques. */
+  floating?: boolean;
 };
 
 /**
@@ -17,7 +19,10 @@ export default function HeaderSection(props: Props) {
   onCleanup(trackHeaderSection.unmount);
 
   return (
-    <div class={styles.section}>
+    <div
+      class={styles.section}
+      classList={{ [styles.floating ?? '']: props.floating }}
+    >
       <Show when={noticesSlot()}>
         {(notices) => <Dynamic component={notices()} />}
       </Show>

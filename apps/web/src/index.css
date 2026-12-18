@@ -22,8 +22,16 @@
     var(--gutter-right)
   );
 
-  /* Alto de la barra de página (PageBar), con su borde: lo que se pega debajo parte de aquí. */
-  --page-bar-height: 3.1875rem;
+  /* El desvanecido bajo los bloques flotantes: el contenido que pasa por debajo se pierde en el fondo. */
+  --fade-under-islands: linear-gradient(to bottom, var(--bg) 55%, transparent);
+  /* La barra de bloques flotantes (`IslandBar`): su margen, el bloque (botón, relleno y borde) y el hueco de abajo. */
+  --island-bar-height: calc(
+    var(--space-2) +
+    var(--control-size-sm) +
+    2 *
+    (var(--space-1) + var(--border-w)) +
+    var(--space-3)
+  );
 
   /* Espaciado: una escala de 4 px para márgenes, huecos y paddings.
      Un número suelto (0.625rem, 1.25rem…) rompe el ritmo: si no hay una medida de la escala, se elige la

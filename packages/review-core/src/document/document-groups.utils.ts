@@ -35,18 +35,15 @@ export function kindLabel(item: DocumentListItem): string {
 }
 
 /**
- * Los documentos de la home en un solo orden: por tipo (el de `KIND_GROUPS`); las iniciativas
- * por título y el resto por fecha del documento (`documentDate`), la más reciente primero.
+ * Los documentos de la home en un solo orden: el último editado primero (`updated`, la última
+ * versión publicada); a igual fecha, por título. El tipo no ordena: es un filtro.
  */
 export function sortDocuments(items: DocumentListItem[]): DocumentListItem[] {
-  const rank = (item: DocumentListItem) =>
-    KIND_GROUPS.findIndex((group) => group.kind === kindOf(item));
-  return [...items].sort((a, b) => {
-    if (rank(a) !== rank(b)) return rank(a) - rank(b);
-    return kindOf(a) === 'initiative'
-      ? a.title.localeCompare(b.title, 'es')
-      : documentDate(b).localeCompare(documentDate(a));
-  });
+  return [...items].sort(
+    (a, b) =>
+      b.updated.localeCompare(a.updated) ||
+      a.title.localeCompare(b.title, 'es'),
+  );
 }
 
 /** Cuántos documentos hay de cada tipo, en el orden de `KIND_GROUPS` y sin los tipos vacíos. */

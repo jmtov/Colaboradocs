@@ -48,9 +48,9 @@ export default function DeckEditorPage(props: { id: string }) {
       </Match>
       <Match when={page.opened()}>
         <div class={styles.app} data-deck-editor>
-          <header class={styles.toolbar}>
+          <div class={styles.toolbar}>
             <Toolbar actions={page.actions} />
-          </header>
+          </div>
           <aside class={styles.list}>
             <SlideList />
           </aside>

@@ -1,17 +1,12 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { Button } from '@enrique/ui';
-import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
-import CloudCheckIcon from 'lucide-solid/icons/cloud-check';
-import DownloadIcon from 'lucide-solid/icons/download';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
-import PrinterIcon from 'lucide-solid/icons/printer';
 import { Show } from 'solid-js';
 import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
-import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
-import { editPath, navigate } from '@/shared/router/router';
-import HeaderSection from '@/shared/ui/HeaderSection/HeaderSection';
-import UserMenu from '@/shared/ui/UserMenu/UserMenu';
+import { editPath } from '@/shared/router/router';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
+import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
+import DocumentMenu from './components/DocumentMenu/DocumentMenu';
 import styles from './TopBar.module.css';
 
 type Props = {
@@ -37,11 +32,6 @@ export default function TopBar(props: Props) {
   const review = useReview();
 
   const documentAccess = useDocumentAccess(() => props.documentId);
-  const offlineCopy = useOfflineCopy(
-    'document',
-    () => props.documentId,
-    () => ({ title: props.documentTitle }),
-  );
 
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
@@ -62,73 +52,47 @@ export default function TopBar(props: Props) {
   };
 
   return (
-    <HeaderSection>
-      <header class={styles.top}>
-        <div class={styles.inner}>
-          <Show when={backHref()}>
-            {(href) => (
-              <Button
-                icon={ArrowLeftIcon}
-                size="sm"
-                href={href()}
-                label="Volver a los documentos"
-                onClick={() => navigate(href())}
-              />
-            )}
+    <IslandBar
+      back={{ label: 'Volver a los documentos', href: backHref() }}
+      status={statusText()}
+      title={
+        <button
+          type="button"
+          class={styles.contents}
+          aria-haspopup="dialog"
+          title="Ver el contenido del documento"
+          onClick={props.onOpenContents}
+        >
+          <span class={styles.prefix}>{props.documentName} /</span>
+          <span class={styles.current}>{props.currentLabel}</span>
+          <Show when={props.currentHeading}>
+            <span class={styles.separator} aria-hidden="true">
+              /
+            </span>
+            <span class={styles.heading}>{props.currentHeading}</span>
           </Show>
-          <button
-            type="button"
-            class={styles.contents}
-            aria-haspopup="dialog"
-            title="Ver el contenido del documento"
-            onClick={props.onOpenContents}
-          >
-            <span class={styles.prefix}>{props.documentName} /</span>
-            <span class={styles.current}>{props.currentLabel}</span>
-            <Show when={props.currentHeading}>
-              <span class={styles.separator} aria-hidden="true">
-                /
-              </span>
-              <span class={styles.heading}>{props.currentHeading}</span>
-            </Show>
-            <ChevronDownIcon class={`${styles.icon} ${styles.chevron}`} />
-          </button>
-          <div class={styles.account}>
-            <Show when={statusText()}>
-              <span role="status">{statusText()}</span>
-            </Show>
-            <Show when={canEdit()}>
-              <Button
-                icon={PencilIcon}
-                size="sm"
-                href={editPath(props.documentId)}
-                title="Editar el documento"
-                onClick={() => navigate(editPath(props.documentId))}
-              >
-                Editar
-              </Button>
-            </Show>
-            {/* Guardado o no lo dicen el icono y el nombre del botón: sin estado hundido, que se leía como trabado. */}
-            <Button
-              icon={offlineCopy.downloaded() ? CloudCheckIcon : DownloadIcon}
-              size="sm"
-              label={offlineCopy.label()}
-              disabled={offlineCopy.busy()}
-              onClick={() => void offlineCopy.toggle()}
+          <ChevronDownIcon class={`${styles.icon} ${styles.chevron}`} />
+        </button>
+      }
+      actions={
+        <>
+          <Show when={canEdit()}>
+            <PrimaryAction
+              icon={PencilIcon}
+              text="Editar"
+              label="Editar el documento"
+              href={editPath(props.documentId)}
             />
-            {/* Llamada, fuera por ahora (se está rediseñando): `props.onCall` sigue disponible. */}
-            <Button
-              icon={PrinterIcon}
-              size="sm"
-              class={styles.print}
-              aria-label="Imprimir"
-              title="Imprimir o guardar como PDF"
-              onClick={props.onPrint}
-            />
-            <UserMenu />
-          </div>
-        </div>
-      </header>
-    </HeaderSection>
+          </Show>
+          {/* Llamada, fuera por ahora (se está rediseñando): `props.onCall` sigue disponible. */}
+          <DocumentMenu
+            documentId={props.documentId}
+            documentTitle={props.documentTitle}
+            withAccount={!backHref()}
+            onPrint={props.onPrint}
+          />
+        </>
+      }
+    />
   );
 }

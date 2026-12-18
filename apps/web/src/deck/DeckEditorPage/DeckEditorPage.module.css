@@ -11,8 +11,7 @@
   /* Por encima de la hoja del panel (z-fixed): su fondo cubre la hoja y la barra no se oscurece. */
   position: relative;
   z-index: var(--z-chrome);
-  border-bottom: var(--border-w) solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
 }
 .list {
   grid-area: list;

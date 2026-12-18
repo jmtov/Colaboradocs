@@ -1,6 +1,7 @@
 import { Button } from '@enrique/ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import PlusIcon from 'lucide-solid/icons/plus';
+import ActionIsland from '@/shared/ui/ActionIsland/ActionIsland';
 import { STYLE_NAMES, STYLE_OPTIONS } from './CompactActions.constants';
 import { useCompactActions } from './CompactActions.hooks';
 import styles from './CompactActions.module.css';
@@ -13,8 +14,11 @@ export default function CompactActions(props: CompactActionsProps) {
     STYLE_OPTIONS.find((option) => option.id === props.current)?.label;
 
   return (
-    <div class={`${styles.actions} ${props.class ?? ''}`}>
+    <ActionIsland class={`${styles.actions} ${props.class ?? ''}`}>
       <Button
+        variant="ghost"
+        size="sm"
+        data-flat
         icon={ChevronDownIcon}
         class={styles.picker}
         aria-label={`Estilo del renglón: ${styleLabel()}`}
@@ -26,6 +30,9 @@ export default function CompactActions(props: CompactActionsProps) {
         <span class={styles.name}>{STYLE_NAMES[props.current]}</span>
       </Button>
       <Button
+        variant="ghost"
+        size="sm"
+        data-flat
         icon={PlusIcon}
         label="Insertar"
         aria-haspopup="true"
@@ -33,6 +40,6 @@ export default function CompactActions(props: CompactActionsProps) {
         keepFocus
         onClick={() => void actions.pickInsert()}
       />
-    </div>
+    </ActionIsland>
   );
 }

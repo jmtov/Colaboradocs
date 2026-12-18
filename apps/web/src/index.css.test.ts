@@ -95,8 +95,7 @@ describe('index.css', () => {
 
   it('cada contenedor de página pone su propio margen lateral con la variable', () => {
     const containers = [
-      './document/DocumentPage/components/TopBar/TopBar.module.css',
-      './shared/ui/PageBar/PageBar.module.css',
+      './shared/ui/IslandBar/IslandBar.module.css',
       './home/HomeShell/HomeShell.module.css',
       './document/DocumentPage/DocumentPage.module.css',
       './document/EditorPage/EditorPage.module.css',

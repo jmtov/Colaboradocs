@@ -26,7 +26,7 @@ function printBlocks(css: string): string {
 describe('vista de impresión (PDF)', () => {
   // Lo que es de pantalla (navegación, resumen, barras) no sale en papel.
   const hidden = [
-    ['./document/DocumentPage/components/TopBar/TopBar.module.css', '.top'],
+    ['./shared/ui/IslandBar/IslandBar.module.css', '.top'],
     ['./document/DocumentPage/components/SideNav/SideNav.module.css', '.side'],
     [
       './document/DocumentPage/components/ReviewSummary/ReviewSummary.module.css',

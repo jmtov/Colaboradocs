@@ -1,0 +1,68 @@
+.list {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+
+.person > :first-child {
+  grid-row: 1 / span 2;
+}
+
+/* Sin la línea del documento, el nombre ocupa las dos filas y queda centrado con la foto. */
+.name:last-child {
+  grid-row: 1 / span 2;
+}
+
+/* La foto y el nombre abren el detalle: sin aspecto de botón. */
+.face,
+.name {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: flex;
+}
+
+/* Nombre y documento del mismo tamaño: se distinguen por el color. */
+.name,
+.documents {
+  font-size: var(--font-size-sm);
+}
+
+.name {
+  justify-self: start;
+  font-weight: var(--font-weight-medium);
+}
+
+.documents {
+  display: grid;
+  justify-items: start;
+  color: var(--muted);
+}
+
+/* Un enlace: navega, no actúa. */
+.document {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

@@ -1,21 +1,9 @@
-.bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  flex-wrap: wrap;
-}
-.title {
-  margin-right: var(--space-2);
-}
-.spacer {
-  flex: 1;
-}
 .issues {
   color: var(--danger);
   font-size: var(--font-size-sm);
   cursor: help;
 }
+
 .message {
   font-size: var(--font-size-sm);
   color: var(--muted);

@@ -1,5 +1,5 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { Button, EmptyState } from '@enrique/ui';
+import { Button, EmptyState, Menu } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
@@ -13,14 +13,15 @@ import {
   slideFromSearch,
   withSlide,
 } from '@/shared/router/router';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import PageBar from '@/shared/ui/PageBar/PageBar';
+import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import { useBarHidden, useDeckPage } from './DeckPage.hooks';
 import styles from './DeckPage.module.css';
 import DeckSkeleton from './DeckSkeleton/DeckSkeleton';
 
-type Props = { id: string; name: string };
+type Props = { id: string };
 
 /** Una presentación: se dibuja en un iframe aislado (solo scripts, sin acceso a la sesión). */
 export default function DeckPage(props: Props) {
@@ -57,29 +58,39 @@ export default function DeckPage(props: Props) {
         {(deck) => (
           <div class={styles.page} classList={{ [styles.full]: bar.hidden() }}>
             <Show when={!bar.hidden()}>
-              <PageBar
-                backLabel="Volver a las presentaciones"
-                backHref={DECKS_PATH}
-                name={props.name}
-              >
-                <Show when={isAdmin()}>
-                  <Button
-                    icon={PencilIcon}
-                    size="sm"
-                    onClick={() =>
-                      navigate(withSlide(deckEditPath(props.id), page.slide()))
-                    }
-                  >
-                    Editar
-                  </Button>
-                </Show>
-                <Button
-                  icon={ChevronUpIcon}
-                  size="sm"
-                  label="Ocultar la barra"
-                  onClick={bar.hide}
-                />
-              </PageBar>
+              <IslandBar
+                back={{
+                  label: 'Volver a las presentaciones',
+                  href: DECKS_PATH,
+                }}
+                title={<span class={styles.barTitle}>{deck.title}</span>}
+                actions={
+                  <>
+                    <Show when={isAdmin()}>
+                      <PrimaryAction
+                        icon={PencilIcon}
+                        text="Editar"
+                        label="Editar la presentación"
+                        onClick={() =>
+                          navigate(
+                            withSlide(deckEditPath(props.id), page.slide()),
+                          )
+                        }
+                      />
+                    </Show>
+                    <Menu
+                      label="Más opciones de la presentación"
+                      items={[
+                        {
+                          icon: ChevronUpIcon,
+                          label: 'Ocultar la barra',
+                          onSelect: bar.hide,
+                        },
+                      ]}
+                    />
+                  </>
+                }
+              />
             </Show>
             <iframe
               class={styles.frame}

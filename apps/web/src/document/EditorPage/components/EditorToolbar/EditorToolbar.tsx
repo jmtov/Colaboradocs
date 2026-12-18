@@ -12,8 +12,9 @@ import TableIcon from 'lucide-solid/icons/table';
 import TableHeaderIcon from 'lucide-solid/icons/table-properties';
 import TrashIcon from 'lucide-solid/icons/trash';
 import UndoIcon from 'lucide-solid/icons/undo-2';
-import { For, Show } from 'solid-js';
+import { type ComponentProps, For, Show } from 'solid-js';
 import { headerRowOn, runTableAction } from '@/document/editor/media.commands';
+import ActionIsland from '@/shared/ui/ActionIsland/ActionIsland';
 import CompactActions from './components/CompactActions/CompactActions';
 import {
   FORMAT_GROUPS,
@@ -22,6 +23,11 @@ import {
 } from './EditorToolbar.constants';
 import { useEditorToolbar } from './EditorToolbar.hooks';
 import styles from './EditorToolbar.module.css';
+
+/** Un botón de la barra: sin marco propio (lo da el bloque) y sin quitarle el foco al texto. */
+function Tool(props: ComponentProps<typeof IconButton>) {
+  return <IconButton keepFocus variant="ghost" data-flat {...props} />;
+}
 
 type Props = {
   /** El editor del documento; sin él (todavía cargando) los botones no hacen nada. */
@@ -49,8 +55,7 @@ export default function EditorToolbar(props: Props) {
   };
 
   const itemButton = (item: ToolbarItem) => (
-    <IconButton
-      keepFocus
+    <Tool
       label={item.label}
       tooltip={item.title}
       icon={item.icon}
@@ -62,33 +67,30 @@ export default function EditorToolbar(props: Props) {
 
   return (
     <div class={styles.bar} role="toolbar" aria-label="Formato">
-      <div class={styles.group}>
-        <IconButton
-          keepFocus
+      <ActionIsland class={styles.group}>
+        <Tool
           label="Deshacer"
           icon={UndoIcon}
           disabled={!toolbar.can('undo')}
           onClick={() => toolbar.run((chain) => chain.undo())}
         />
-        <IconButton
-          keepFocus
+        <Tool
           label="Rehacer"
           icon={RedoIcon}
           disabled={!toolbar.can('redo')}
           onClick={() => toolbar.run((chain) => chain.redo())}
         />
-      </div>
-      <div class={styles.group}>
+      </ActionIsland>
+      <ActionIsland class={styles.group}>
         <For each={MARK_ITEMS}>{itemButton}</For>
-      </div>
+      </ActionIsland>
       <For each={FORMAT_GROUPS}>
         {(group, index) => (
-          <div class={`${styles.group} ${styles.wide}`}>
+          <ActionIsland class={`${styles.group} ${styles.wide}`}>
             <For each={group}>{itemButton}</For>
             <Show when={index() === FORMAT_GROUPS.length - 1 && props.onLink}>
               {(link) => (
-                <IconButton
-                  keepFocus
+                <Tool
                   label="Enlace"
                   tooltip="Enlace: lleva a una página, un correo o un documento"
                   icon={LinkIcon}
@@ -102,8 +104,7 @@ export default function EditorToolbar(props: Props) {
               when={index() === FORMAT_GROUPS.length - 1 && props.onMention}
             >
               {(mention) => (
-                <IconButton
-                  keepFocus
+                <Tool
                   label="Mencionar"
                   tooltip="Mencionar: una persona del espacio; al tocarla se ve su tarjeta"
                   icon={AtSignIcon}
@@ -114,8 +115,7 @@ export default function EditorToolbar(props: Props) {
             </Show>
             <Show when={index() === FORMAT_GROUPS.length - 1 && props.onImage}>
               {(image) => (
-                <IconButton
-                  keepFocus
+                <Tool
                   label="Imagen"
                   tooltip="Imagen: sube una imagen y la pone en el cursor"
                   icon={ImageIcon}
@@ -127,8 +127,7 @@ export default function EditorToolbar(props: Props) {
             </Show>
             <Show when={index() === FORMAT_GROUPS.length - 1 && props.onTable}>
               {(table) => (
-                <IconButton
-                  keepFocus
+                <Tool
                   label="Tabla"
                   tooltip="Tabla: inserta una, o edita la del cursor"
                   icon={TableIcon}
@@ -140,8 +139,7 @@ export default function EditorToolbar(props: Props) {
             </Show>
             <Show when={index() === FORMAT_GROUPS.length - 1 && props.onCite}>
               {(cite) => (
-                <IconButton
-                  keepFocus
+                <Tool
                   label="Cita"
                   tooltip="Cita: agrega una referencia de la bibliografía en el cursor"
                   icon={QuoteIcon}
@@ -151,13 +149,12 @@ export default function EditorToolbar(props: Props) {
                 />
               )}
             </Show>
-          </div>
+          </ActionIsland>
         )}
       </For>
       <Show when={toolbar.isActive('table')}>
-        <div class={`${styles.group} ${styles.wide}`}>
-          <IconButton
-            keepFocus
+        <ActionIsland class={`${styles.group} ${styles.wide}`}>
+          <Tool
             label="Fila de encabezado"
             tooltip="Encabezado: la primera fila de la tabla como títulos de columna"
             icon={TableHeaderIcon}
@@ -166,8 +163,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'toggleHeader')
             }
           />
-          <IconButton
-            keepFocus
+          <Tool
             label="Agregar fila"
             tooltip="Agregar fila debajo"
             icon={RowsPlusIcon}
@@ -175,8 +171,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'addRow')
             }
           />
-          <IconButton
-            keepFocus
+          <Tool
             label="Agregar columna"
             tooltip="Agregar columna a la derecha"
             icon={ColumnsIcon}
@@ -184,8 +179,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'addColumn')
             }
           />
-          <IconButton
-            keepFocus
+          <Tool
             label="Quitar fila"
             tooltip="Quitar la fila del cursor"
             icon={MinusIcon}
@@ -193,8 +187,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'deleteRow')
             }
           />
-          <IconButton
-            keepFocus
+          <Tool
             label="Quitar columna"
             tooltip="Quitar la columna del cursor"
             icon={MinusIcon}
@@ -202,8 +195,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'deleteColumn')
             }
           />
-          <IconButton
-            keepFocus
+          <Tool
             label="Borrar tabla"
             tooltip="Borrar la tabla entera"
             icon={TrashIcon}
@@ -211,7 +203,7 @@ export default function EditorToolbar(props: Props) {
               props.editor && runTableAction(props.editor, 'deleteTable')
             }
           />
-        </div>
+        </ActionIsland>
       </Show>
       <CompactActions
         class={styles.compact}

@@ -1,0 +1,38 @@
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding-block: var(--space-2) var(--space-3);
+  padding-inline: var(--gutter);
+}
+
+.title {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+  transition:
+    opacity var(--duration-base) var(--ease),
+    visibility var(--duration-base) var(--ease);
+}
+
+/* Sigue ocupando su lugar: los bloques no se mueven cuando aparece. */
+.hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.status {
+  flex: none;
+  font: var(--font-size-xs) var(--font-mono);
+  color: var(--muted);
+}
+
+@media print {
+  .top {
+    display: none;
+  }
+}

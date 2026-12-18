@@ -5,8 +5,10 @@ import UsersIcon from 'lucide-solid/icons/users';
 import { Match, Show, Switch } from 'solid-js';
 import PersonFormSheet from '@/person/components/PersonFormSheet/PersonFormSheet';
 import { usePersonAvatar } from '@/person/person.hooks';
+import { usePresence } from '@/shared/presence/presence.hooks';
 import { type SettingsPageName, settingsPath } from '@/shared/router/router';
-import PageBar from '@/shared/ui/PageBar/PageBar';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
+import PresenceMark from '@/shared/ui/PresenceStack/components/PresenceMark/PresenceMark';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs, { type TabEntry } from '@/shared/ui/Tabs/Tabs';
 import AccessToolbar from './components/AccessToolbar/AccessToolbar';
@@ -17,8 +19,6 @@ import { useSettingsPage } from './SettingsPage.hooks';
 import styles from './SettingsPage.module.css';
 
 type Props = {
-  /** Nombre del espacio, en el encabezado. */
-  name: string;
   page: SettingsPageName;
 };
 
@@ -32,6 +32,7 @@ const TAB_ICONS = {
 export default function SettingsPage(props: Props) {
   const settings = useSettingsPage(() => props.page);
   const avatarOf = usePersonAvatar();
+  const presence = usePresence();
 
   const tabs = (): TabEntry[] =>
     (['profile', 'access', 'labels'] as const)
@@ -45,11 +46,12 @@ export default function SettingsPage(props: Props) {
 
   return (
     <>
-      <PageBar backLabel="Inicio" backHref="/" name={props.name}>
-        <Show when={settings.offline()}>
-          <span role="status">Sin conexión</span>
-        </Show>
-      </PageBar>
+      <IslandBar
+        titleAfterScroll
+        back={{ label: 'Inicio', href: '/' }}
+        title="Configuración"
+        status={settings.offline() ? 'Sin conexión' : ''}
+      />
       <main class={styles.page}>
         <section class={`${styles.inner} ${styles.intro}`}>
           <h1 class={styles.title}>Configuración</h1>
@@ -81,14 +83,18 @@ export default function SettingsPage(props: Props) {
                     <AccessPanel
                       Toolbar={AccessToolbar}
                       PersonSheet={PersonFormSheet}
-                      avatarOf={(person) =>
-                        avatarOf(
-                          person.id,
-                          person.name,
-                          person.avatarAt,
-                          'md',
-                        )()
-                      }
+                      avatarOf={(person) => (
+                        <PresenceMark
+                          active={presence.isOnline(person.id, person.name)}
+                        >
+                          {avatarOf(
+                            person.id,
+                            person.name,
+                            person.avatarAt,
+                            'md',
+                          )()}
+                        </PresenceMark>
+                      )}
                     />
                   </Match>
                   <Match when={shown() === 'labels'}>

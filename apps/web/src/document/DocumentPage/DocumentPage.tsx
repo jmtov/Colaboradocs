@@ -23,6 +23,7 @@ import {
   search,
 } from '@/shared/router/router';
 import HowToReview from '@/shared/ui/HowToReview/HowToReview';
+import PresenceDock from '@/shared/ui/PresenceDock/PresenceDock';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
@@ -190,6 +191,10 @@ export default function DocumentPage(props: {
         />
       </div>
       <HowToReview />
+      {/* La barra de recorrido ocupa el borde inferior: mientras está, las caras se quitan. */}
+      <Show when={!page.navigation.barKind()}>
+        <PresenceDock documentId={props.content.id} />
+      </Show>
       <ReviewNavigation navigation={page.navigation} />
     </>
   );

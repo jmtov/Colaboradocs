@@ -5,7 +5,9 @@ import CheckIcon from 'lucide-solid/icons/check';
 import CloudDownloadIcon from 'lucide-solid/icons/cloud-download';
 import MessageSquareIcon from 'lucide-solid/icons/message-square';
 import { Show } from 'solid-js';
+import { usePresence } from '@/shared/presence/presence.hooks';
 import { documentPath } from '@/shared/router/router';
+import PresenceFaces from '@/shared/ui/PresenceStack/components/PresenceFaces/PresenceFaces';
 import { timeAgo } from '../../time.utils';
 import Card from '../Card/Card';
 import CardStat from '../CardStat/CardStat';
@@ -21,6 +23,8 @@ type Props = {
 /** La tarjeta de un documento: la de la home y la de la página de una etiqueta. */
 export default function DocumentCard(props: Props) {
   const review = useReview();
+  const presence = usePresence();
+  const here = () => presence.inDocument(props.document.id);
   return (
     <Card
       href={documentPath(props.document.id)}
@@ -64,6 +68,11 @@ export default function DocumentCard(props: Props) {
             />
           </Show>
         </>
+      }
+      present={
+        <Show when={here().length}>
+          <PresenceFaces people={here()} kind="document" />
+        </Show>
       }
       time={
         props.document.lastActivityAt

@@ -1,0 +1,19 @@
+/* Botón y punto en la misma celda: se superponen sin posicionar nada. */
+.wrap {
+  --dot-size: 0.5rem;
+
+  display: inline-grid;
+}
+
+.wrap > * {
+  grid-area: 1 / 1;
+}
+
+.dot {
+  place-self: start end;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  background: var(--fg);
+  pointer-events: none;
+  z-index: var(--z-raised);
+}

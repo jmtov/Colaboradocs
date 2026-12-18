@@ -115,7 +115,8 @@ describe('App', () => {
       [...host.querySelectorAll('a[href^="/d/"]')].map((a) =>
         a.getAttribute('href'),
       ),
-    ).toEqual(['/d/uno', '/d/dos']);
+      // Misma fecha de edición: por título («Título de dos» antes que «Título de uno»).
+    ).toEqual(['/d/dos', '/d/uno']);
   });
 
   it('con un solo documento, /tareas no redirige', async () => {

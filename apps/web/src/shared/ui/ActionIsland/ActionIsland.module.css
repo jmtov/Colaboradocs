@@ -1,0 +1,12 @@
+.island {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--surface-glass);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: var(--surface-glass-filter);
+}

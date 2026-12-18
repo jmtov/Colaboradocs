@@ -3,8 +3,10 @@ import type {
   DocumentContent,
   DocumentListItem,
   DraftPublish,
+  LiveStatus,
   NewComment,
   PersonRef,
+  PresenceEvent,
   ReviewSnapshot,
   SpaceInfo,
 } from '@colaboradocs/review-core';
@@ -536,12 +538,24 @@ export function createReviewStore(options: ReviewStoreOptions) {
     setDocumentRevision((value) => value + 1);
   };
 
+  const [presence, setPresence] = createSignal<PresenceEvent | null>(null);
+
   /** Una conexión por sesión: cambiar de documento no la rehace. */
   function startLive() {
     // Solo cuando la instancia ya contestó las notificaciones: así se sabe que lo soporta.
     const available = createMemo(
       () => session() !== null && notifications.data() !== null,
     );
+    const [send, setSend] = createSignal<(status: LiveStatus) => void>();
+    const [away, setAway] = createSignal(document.visibilityState === 'hidden');
+    const onVisibility = () => setAway(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', onVisibility);
+    onCleanup(() =>
+      document.removeEventListener('visibilitychange', onVisibility),
+    );
+    createEffect(() => {
+      send()?.({ type: 'view', documentId: documentId(), away: away() });
+    });
     createEffect(() => {
       if (!available()) return;
       const catchUp = () => {
@@ -549,11 +563,23 @@ export function createReviewStore(options: ReviewStoreOptions) {
         void refresh();
         void notifications.load();
       };
+      onCleanup(() => {
+        setSend(undefined);
+        setPresence(null);
+      });
       onCleanup(
         untrack(() =>
           connectLive({
             ticket: api.liveTicket,
-            onOpen: catchUp,
+            onOpen: (next) => {
+              setSend(() => next);
+              catchUp();
+            },
+            onPresence: setPresence,
+            onClose: () => {
+              setSend(undefined);
+              setPresence(null);
+            },
             onEvent: (event) => {
               if (event.documentId === documentId()) {
                 if (event.type === 'document') bumpDocument(event.actorName);
@@ -586,6 +612,8 @@ export function createReviewStore(options: ReviewStoreOptions) {
     refresh,
     /** Lo sin leer y sin resolver de todos los documentos. */
     notifications,
+    /** Quiénes están conectados; null sin canal en vivo. */
+    presence,
     /** Lo que se hizo sin red y espera para enviarse (o no se pudo enviar). */
     sync,
     documentRevision,

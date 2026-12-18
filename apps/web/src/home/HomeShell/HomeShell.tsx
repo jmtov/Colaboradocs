@@ -1,5 +1,5 @@
-import { Show } from 'solid-js';
-import HeaderSection from '@/shared/ui/HeaderSection/HeaderSection';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
+import PresenceDock from '@/shared/ui/PresenceDock/PresenceDock';
 import UserMenu from '@/shared/ui/UserMenu/UserMenu';
 import HomeTabs from './components/HomeTabs/HomeTabs';
 import styles from './HomeShell.module.css';
@@ -9,19 +9,12 @@ import type { HomeShellProps } from './HomeShell.types';
 export default function HomeShell(props: HomeShellProps) {
   return (
     <>
-      <HeaderSection>
-        <header class={styles.bar}>
-          <div class={styles.barInner}>
-            <span class={styles.barName}>{props.name}</span>
-            <div class={styles.account}>
-              <Show when={props.offline}>
-                <span role="status">Sin conexión</span>
-              </Show>
-              <UserMenu />
-            </div>
-          </div>
-        </header>
-      </HeaderSection>
+      <IslandBar
+        titleAfterScroll
+        title={<span class={styles.barName}>{props.name}</span>}
+        status={props.offline ? 'Sin conexión' : ''}
+        actions={<UserMenu />}
+      />
       <main class={styles.page}>
         <section class={`${styles.inner} ${styles.intro}`}>
           <h1 class={styles.title}>{props.name}</h1>
@@ -35,6 +28,7 @@ export default function HomeShell(props: HomeShellProps) {
         />
         <div class={`${styles.inner} ${styles.content}`}>{props.children}</div>
       </main>
+      <PresenceDock />
     </>
   );
 }

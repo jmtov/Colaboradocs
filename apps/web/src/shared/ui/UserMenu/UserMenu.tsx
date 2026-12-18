@@ -1,20 +1,30 @@
 import { Avatar, Menu, type MenuGroup } from '@enrique/ui';
-import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import SettingsIcon from 'lucide-solid/icons/settings';
-import { Show } from 'solid-js';
+import { onMount, Show } from 'solid-js';
 import { howToAvailable } from '@/shared/ui/HowToReview/howto.state';
 import NotificationsButton from '@/shared/ui/Notifications/NotificationsButton';
 import { useUserMenu } from './UserMenu.hooks';
 import styles from './UserMenu.module.css';
 
 /**
- * Tres puntos en el encabezado, el mismo en toda página (lo de la cuenta, nada del documento). Secciones
+ * La foto de quien tiene la sesión en el encabezado, el mismo en toda página (lo de la cuenta, nada del documento). Secciones
  * separadas por una línea: quién eres · cómo revisar · configuración (ahí está el tema) · salir.
  */
 export default function UserMenu() {
   const userMenu = useUserMenu();
+
+  onMount(userMenu.loadAvatar);
+
+  /** El ícono del botón: la foto llena el recuadro; sin ella, las iniciales. */
+  const face = () => (
+    <Avatar
+      name={userMenu.me()?.name ?? ''}
+      src={userMenu.avatar()}
+      class={styles.face}
+    />
+  );
 
   const header = () => (
     <Show when={userMenu.me()}>
@@ -71,9 +81,8 @@ export default function UserMenu() {
       <NotificationsButton />
       <Menu
         label="Menú de la sesión"
-        trigger={{ icon: EllipsisVerticalIcon, size: 'sm' }}
+        trigger={{ icon: face, size: 'sm' }}
         header={header}
-        onOpen={userMenu.loadAvatar}
         groups={groups()}
       />
     </>

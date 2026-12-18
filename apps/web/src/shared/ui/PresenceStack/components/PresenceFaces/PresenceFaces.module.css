@@ -1,0 +1,45 @@
+.faces {
+  --face-side: 1.25rem;
+  --face-overlap: var(--space-1);
+
+  display: flex;
+  align-items: center;
+}
+
+/* Del mismo tamaño que los botones de la barra. */
+.faces[data-size="control"] {
+  --face-side: var(--control-size-sm);
+  --face-overlap: var(--space-3);
+}
+
+/* La caja de cada foto, sea botón o no: sin el relleno ni el borde del botón. */
+.item {
+  display: flex;
+  width: var(--face-side);
+  min-width: 0;
+  height: var(--face-side);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Se montan para ocupar poco. */
+.item + .item {
+  margin-inline-start: calc(-1 * var(--face-overlap));
+}
+
+.face,
+.extra {
+  --avatar-side: var(--face-side);
+
+  width: var(--face-side);
+  height: var(--face-side);
+}
+
+.extra {
+  display: grid;
+  place-content: center;
+  background: var(--bg);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-action);
+}

@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@enrique/ui';
+import { EmptyState, Menu } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
@@ -19,8 +19,9 @@ import {
   navigate,
   search,
 } from '@/shared/router/router';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import PageBar from '@/shared/ui/PageBar/PageBar';
+import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
 import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
@@ -34,8 +35,6 @@ import styles from './LabelPage.module.css';
 
 type Props = {
   id: string;
-  /** Nombre del espacio, en el encabezado. */
-  name: string;
 };
 
 /** Las partes de la etiqueta, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
@@ -51,33 +50,36 @@ export default function LabelPage(props: Props) {
 
   return (
     <>
-      <PageBar
-        backLabel="Volver a las etiquetas"
-        backHref={LABELS_PATH}
-        name={props.name}
-      >
-        <Show when={page.detail() && page.canEdit()}>
-          <Button
-            icon={PencilIcon}
-            size="sm"
-            title="Editar la etiqueta"
-            onClick={() => void page.edit()}
-          >
-            Editar
-          </Button>
-        </Show>
-        <Show when={page.detail() && page.canRemove()}>
-          <Button
-            icon={TrashIcon}
-            size="sm"
-            tone="danger"
-            title="Eliminar la etiqueta"
-            onClick={() => void page.remove()}
-          >
-            Eliminar
-          </Button>
-        </Show>
-      </PageBar>
+      <IslandBar
+        titleAfterScroll
+        back={{ label: 'Volver a las etiquetas', href: LABELS_PATH }}
+        title={<span class={styles.barTitle}>{page.detail()?.name}</span>}
+        actions={
+          <Show when={page.detail() && (page.canEdit() || page.canRemove())}>
+            <Show when={page.canEdit()}>
+              <PrimaryAction
+                icon={PencilIcon}
+                text="Editar"
+                label="Editar la etiqueta"
+                onClick={() => void page.edit()}
+              />
+            </Show>
+            <Show when={page.canRemove()}>
+              <Menu
+                label="Más opciones de la etiqueta"
+                items={[
+                  {
+                    icon: TrashIcon,
+                    label: 'Eliminar la etiqueta',
+                    tone: 'danger',
+                    onSelect: () => void page.remove(),
+                  },
+                ]}
+              />
+            </Show>
+          </Show>
+        }
+      />
       <main class={styles.page}>
         <Switch>
           <Match when={page.notFound()}>

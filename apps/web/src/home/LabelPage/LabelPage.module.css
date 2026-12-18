@@ -37,3 +37,10 @@
   /* Sin relleno arriba: el espacio bajo los tabs es el de la home (lo pone la barra de tabs). Abajo, el mismo que `HomeShell`. */
   padding-bottom: calc(var(--space-7) + var(--space-5));
 }
+
+.barTitle {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}

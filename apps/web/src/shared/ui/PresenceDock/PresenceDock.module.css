@@ -1,0 +1,12 @@
+.dock {
+  position: fixed;
+  inset: auto var(--gutter-right)
+    calc(var(--space-4) + env(safe-area-inset-bottom)) auto;
+  z-index: var(--z-sticky);
+}
+
+@media print {
+  .dock {
+    display: none;
+  }
+}

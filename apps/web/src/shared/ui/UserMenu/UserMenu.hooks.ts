@@ -17,7 +17,7 @@ export function useUserMenu() {
   return {
     me,
     avatar: review.avatar.url,
-    /** La imagen de perfil se pide al abrir el menú (el store no la repite). */
+    /** La imagen de perfil es el botón del menú: se pide al montarlo (el store no la repite). */
     loadAvatar: () => void review.avatar.load(),
     openHowTo,
     goToSettings: () => navigate(settingsPath('profile')),

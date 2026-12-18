@@ -1,0 +1,21 @@
+/* Foto y cuadrito en la misma celda: se superponen sin posicionar nada. */
+.mark {
+  --dot-side: 0.75rem;
+
+  display: inline-grid;
+  flex: none;
+}
+
+.mark > * {
+  grid-area: 1 / 1;
+}
+
+.dot {
+  width: var(--dot-side);
+  height: var(--dot-side);
+  place-self: end;
+  background: var(--success);
+  /* Un borde del color del fondo lo despega de la foto. */
+  border: var(--border-w-strong) solid var(--bg);
+  translate: 25% 25%;
+}

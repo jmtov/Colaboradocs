@@ -5,6 +5,7 @@ import { ReviewProvider } from '@colaboradocs/review-ui';
 import { OverlayProvider as LayersProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { menuItem } from '@/shared/test/openMenus';
 import DocumentPage from './DocumentPage';
 
 const me = { id: 'r1', name: 'Ana', isAdmin: false, municipality: null };
@@ -69,13 +70,11 @@ afterEach(() => {
 });
 
 describe('imprimir el documento', () => {
-  it('«Imprimir» de la barra abre el diálogo de impresión', async () => {
+  it('«Imprimir» del menú «⋯» abre el diálogo de impresión', async () => {
     await wait();
     const print = vi.fn();
     vi.stubGlobal('print', print);
-    document
-      .querySelector<HTMLElement>('button[aria-label="Imprimir"]')
-      ?.click();
+    menuItem('Imprimir')?.click();
     expect(print).toHaveBeenCalledOnce();
   });
 

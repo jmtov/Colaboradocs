@@ -28,3 +28,11 @@
   font-size: var(--font-size-sm);
   color: var(--muted);
 }
+
+/* Dentro del botón: llena el recuadro, sin un borde propio que duplique el del botón. */
+.face {
+  --avatar-side: calc(var(--control-size-sm) - 2 * var(--border-w));
+
+  border: 0;
+  font-size: var(--font-size-xs);
+}

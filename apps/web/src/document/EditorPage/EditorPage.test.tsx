@@ -1199,7 +1199,7 @@ describe('EditorPage', () => {
     expect(host.querySelectorAll('[data-note]')).toHaveLength(1);
   });
 
-  it('la barra va arriba: antes del editor en la página y pegada arriba, con fondo blanco', async () => {
+  it('la barra va arriba: antes del editor en la página y pegada arriba', async () => {
     fakeApi();
     const host = mount();
     await editorOf(host);
@@ -1214,16 +1214,12 @@ describe('EditorPage', () => {
     );
     const rule = /\.toolbar\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/position:\s*sticky/);
-    // Pegada a la barra de página: las dos salen de la misma altura.
-    expect(rule).toMatch(/top:\s*calc\(\s*var\(--page-bar-height\)/);
+    // Pegada bajo la barra de bloques: sale de su altura (`--island-bar-height`, de `index.css`).
+    expect(rule).toMatch(/top:\s*calc\(var\(--island-bar-height\)/);
     expect(
-      readFileSync(
-        join(import.meta.dirname, '../../shared/ui/PageBar/PageBar.module.css'),
-        'utf8',
-      ),
-    ).toMatch(/min-height:\s*calc\(var\(--page-bar-height\)/);
+      readFileSync(join(import.meta.dirname, '../../index.css'), 'utf8'),
+    ).toMatch(/--island-bar-height:\s*calc\(/);
     expect(rule).not.toMatch(/bottom:/);
-    expect(rule).toMatch(/background:\s*var\(--bg\)/);
   });
 
   it('tocar una cita abre la hoja con sus fuentes marcadas y la cambia', async () => {
@@ -1612,18 +1608,21 @@ describe('EditorPage', () => {
     expect(added?.html).toBe('<dl><dt>T</dt><dd>D</dd></dl>');
   });
 
-  it('los botones de guardar, publicar y descartar van junto al título y llevan ícono', async () => {
+  it('los botones de guardar, publicar y descartar van en la barra de la página, no junto al título, y llevan ícono', async () => {
     fakeApi();
     const host = mount();
     await editorOf(host);
+    const header = host.querySelector('header') as HTMLElement;
     const title = host.querySelector('h1') as HTMLElement;
     for (const text of ['Guardar borrador', 'Publicar…', 'Descartar']) {
       const item = button(host, text);
-      // o el propio botón está junto al título, o lo está el del menú que lo trae
-      const near = item.closest('[data-part="menu"]')
-        ? menuTriggers(title.parentElement ?? title).length > 0
-        : title.parentElement?.contains(item);
-      expect(near).toBe(true);
+      // o el propio botón está en la barra, o lo está el del menú que lo trae
+      const menu = item.closest('[data-part="menu"]');
+      const inBar = menu
+        ? menuTriggers(header).length > 0
+        : header.contains(item);
+      expect(inBar).toBe(true);
+      expect(title.parentElement?.contains(item)).toBe(false);
       expect(item.querySelector('svg')).not.toBeNull();
     }
   });

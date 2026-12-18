@@ -62,7 +62,7 @@
 .side {
   min-width: 0;
   position: sticky;
-  top: calc(4rem + env(safe-area-inset-top, 0px));
+  top: calc(var(--island-bar-height) + env(safe-area-inset-top, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
@@ -92,25 +92,9 @@
 
 .toolbar {
   position: sticky;
-  /* Pegada a la barra de página; se montan los bordes, para que se vea una sola línea. */
-  top: calc(
-    var(--page-bar-height) +
-    env(safe-area-inset-top, 0px) -
-    var(--border-w)
-  );
+  /* Pegada bajo la barra de bloques. */
+  top: calc(var(--island-bar-height) + env(safe-area-inset-top, 0px));
   z-index: 1;
-  background: var(--bg);
-  border: var(--border-w) solid var(--line);
-}
-
-/* Angosta: la barra va de borde a borde, como la de página, y sus botones quedan alineados
-   con los de arriba. */
-@media (width <= 640px) {
-  .toolbar {
-    margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
-    padding-inline: var(--gutter);
-    border-inline: 0;
-  }
 }
 
 @media (width <= 1000px) {
@@ -137,18 +121,6 @@
   align-items: flex-start;
   justify-content: space-between;
   justify-self: stretch;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.status {
-  font: var(--font-size-xs) var(--font-mono);
-  color: var(--muted);
 }
 
 .warn,

@@ -298,7 +298,7 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Evento sin contenido: `{ type, documentId }`.
 - [x] Ticket de un solo uso para conectar, igual para web y daemon.
 - [x] La web vuelve a pedir lo que cambió; el daemon consulta al instante y deja el sondeo de respaldo.
-- [ ] Indicador «Claude está escuchando».
+- [x] Indicador «Claude está escuchando» y presencia: quién está conectado en la plataforma y quién ve cada documento (caras con tooltip, hoja «Viendo este documento»/«Conectados», cuadrito verde en Configuración → Personas). El agente cuenta solo con una sesión escuchando (`listening`). Fuente intercambiable en `shared/presence`; caduca a los 75 s. Sin desplegar; falta probarlo con dos dispositivos.
 - [x] Desplegado con su configuración (2026-12-17); falta probar el canal en vivo en producción con sesión iniciada.
 
 ### 4. Notificaciones (2026-12-17)
@@ -312,8 +312,17 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [ ] La campana todavía difiere: en documentos avisa por hilo; en tareas, por tarea.
 - [ ] «Seguir documento», y resaltar el bloque que cambió.
 
+### 6. Cabecera en islas de acción (2026-12-18)
+- [x] Una sola barra (`IslandBar`) en home, documento, etiqueta, presentación, configuración y los dos editores: volver, título y acciones en bloques (`ActionIsland`) con las variables del tema (cuadrados, sombra), acción principal (`PrimaryAction`, sin texto en móvil) y menú ⋯.
+- [x] Título pequeño en la barra solo tras ~200 px de scroll en las páginas con título grande.
+- [x] Presencia abajo a la derecha (`PresenceDock`); barra de formato del editor flotante, sin fondo.
+- [x] Home: una sola lista por última edición (`updated`); el tipo es solo un filtro.
+- [ ] Pasar a la barra nueva los esqueletos de carga y la barra de error del documento (`DocumentBar`).
+- [ ] Mover `ActionIsland`/`IslandBar` a `@enrique/ui` (requiere publicar versión de la lib).
+- [ ] Sin Configuración/Salir en el menú ⋯ del documento si hay botón volver (solo en la home); revisar si molesta.
+
 ### Fuera de alcance
-Edición simultánea (CRDT), presencia por documento, cursores, autocompletar menciones, hilos de presentaciones en el paso 1.
+Edición simultánea (CRDT), cursores, autocompletar menciones, hilos de presentaciones en el paso 1.
 
 ### Orden y despliegue
 Un commit por paso. Migraciones y despliegue solo cuando se pidan.

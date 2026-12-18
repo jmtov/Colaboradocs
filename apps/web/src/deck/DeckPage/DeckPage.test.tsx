@@ -144,7 +144,9 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
     expect(deckStore.slideIndex()).toBe(2);
     deckStore.select(1);
     [...host.querySelectorAll('button')]
-      .find((item) => item.textContent?.includes('Volver a la presentación'))
+      .find((item) =>
+        item.getAttribute('aria-label')?.startsWith('Volver a la presentación'),
+      )
       ?.click();
     await wait(100);
     expect(window.location.pathname).toBe('/p/charla');
@@ -170,15 +172,18 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
 
     const buttonsNamed = (host: HTMLElement, text: string) => {
       // los de la barra, más las opciones de su menú «Opciones», abierto de nuevo
-      const trigger = menuTriggers(host).find((item) =>
-        item.textContent?.includes('Opciones'),
+      const trigger = menuTriggers(host).find(
+        (item) => item.getAttribute('aria-label') === 'Opciones',
       );
       const items = trigger ? menuItems(openMenu(trigger)) : [];
       const bar = [...host.querySelectorAll('button')].filter(
         (item) => !item.closest('[data-part="menu"]'),
       );
+      // Los botones de la barra son de ícono: se llaman por su `aria-label`; las opciones, por su texto.
       return [...bar, ...items].filter((item) =>
-        item.textContent?.trim().startsWith(text),
+        (item.getAttribute('aria-label') ?? item.textContent)
+          ?.trim()
+          .startsWith(text),
       );
     };
 

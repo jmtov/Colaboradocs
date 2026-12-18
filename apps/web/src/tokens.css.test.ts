@@ -47,6 +47,12 @@ describe('tokens de index.css', () => {
     '--label-accent',
     '--label-tint',
     '--label-line',
+    // Las define `@enrique/ui`.
+    '--control-size-sm',
+    '--radius-action',
+    '--radius-surface',
+    '--surface-glass',
+    '--surface-glass-filter',
   ];
 
   it('todo var(--token) que usa un componente está definido en :root', () => {

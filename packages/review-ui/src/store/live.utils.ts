@@ -1,4 +1,8 @@
-import type { LiveEvent } from '@colaboradocs/review-core';
+import type {
+  LiveEvent,
+  LiveStatus,
+  PresenceEvent,
+} from '@colaboradocs/review-core';
 
 const PING_MS = 30_000;
 const MIN_RETRY_MS = 1_000;
@@ -8,7 +12,10 @@ type LiveOptions = {
   ticket: () => Promise<string>;
   onEvent: (event: LiveEvent) => void;
   /** Al conectar (también al reconectar): lo que pasó mientras tanto no llegó y hay que pedirlo. */
-  onOpen: () => void;
+  onOpen: (send: (status: LiveStatus) => void) => void;
+  onPresence: (event: PresenceEvent) => void;
+  /** Se cayó: lo que se sabía de quién está ya no vale. */
+  onClose: () => void;
 };
 
 /**
@@ -52,14 +59,25 @@ export function connectLive(options: LiveOptions): () => void {
         answered = false;
         socket?.send('ping');
       }, PING_MS);
-      options.onOpen();
+      options.onOpen((status) => {
+        if (socket?.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify(status));
+        }
+      });
     };
     socket.onmessage = (message) => {
       answered = true;
       if (message.data === 'pong') return;
-      options.onEvent(JSON.parse(String(message.data)) as LiveEvent);
+      const event = JSON.parse(String(message.data)) as
+        | LiveEvent
+        | PresenceEvent;
+      if (event.type === 'presence') options.onPresence(event);
+      else options.onEvent(event);
     };
-    socket.onclose = again;
+    socket.onclose = () => {
+      options.onClose();
+      again();
+    };
   }
 
   if (typeof WebSocket !== 'undefined') void connect();

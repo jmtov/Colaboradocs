@@ -1,32 +1,22 @@
 .bar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) 1.25rem;
-  padding: 0.375rem;
-  background: var(--bg);
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-1) var(--space-3);
 }
 
-/* Un grupo: botones juntos; entre grupos, el espacio de la barra. */
+/* Un grupo: un bloque flotante con sus botones. */
 .group {
   display: flex;
-  gap: var(--space-1);
-}
-
-/* Los botones de la barra: con marco, como los demás botones de la app. */
-.bar [data-part="icon-button"] {
-  background: var(--bg);
-  border: var(--border-w) solid var(--edge, var(--line));
 }
 
 /* Encendido: relleno, como la opción elegida en el resto de la app. */
 .bar .group [aria-pressed="true"] {
   color: var(--bg);
   background: var(--fg);
-  /* El borde y la sombra larga llevan el mismo color, un toque más claro que la cara (más oscuro en el tema oscuro): así la sombra se distingue de ella. */
-  --edge: var(--fg-soft);
 }
 
-.compact {
+.bar .compact {
   display: none;
 }
 
@@ -34,21 +24,16 @@
 @media (width <= 640px) {
   .bar {
     flex-wrap: nowrap;
-    gap: var(--space-1);
-    /* A los lados no: el margen de la página lo pone quien la enmarca. */
-    padding: var(--space-1) 0;
+    gap: var(--space-2);
   }
 
-  /* Cada par va pegado (los bordes se montan 1px): así la fila cabe en 360px sin achicar los botones. */
-  .group {
-    column-gap: 0;
-  }
-
-  .wide {
+  .bar .wide {
     display: none;
   }
 
-  .compact {
+  .bar .compact {
     display: flex;
+    flex: 1;
+    min-width: 0;
   }
 }

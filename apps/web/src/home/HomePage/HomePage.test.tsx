@@ -218,7 +218,7 @@ describe('HomePage', () => {
     expect(host.textContent).not.toContain('hilos abiertos');
   });
 
-  it('una sola lista, sin grupos: iniciativas primero, actas por fecha, con el tipo en cada tarjeta', async () => {
+  it('una sola lista, sin grupos: el último editado primero sin importar el tipo, con el tipo en cada tarjeta', async () => {
     signIn();
     const host = mount([
       item('acta-vieja', { type: 'minutes', updated: '2026-10-01' }),
@@ -229,12 +229,12 @@ describe('HomePage', () => {
     expect(tabLabels(host)).toBe('DocumentosTareasEtiquetas');
     const cards = [...host.querySelectorAll('a[href^="/d/"]')];
     expect(cards.map((a) => a.getAttribute('href'))).toEqual([
-      '/d/ini',
       '/d/acta-nueva',
+      '/d/ini',
       '/d/acta-vieja',
     ]);
-    expect(cards[0]?.textContent).toContain('Iniciativa');
-    expect(cards[1]?.textContent).toContain('Acta');
+    expect(cards[0]?.textContent).toContain('Acta');
+    expect(cards[1]?.textContent).toContain('Iniciativa');
     expect(host.textContent).toContain('Ana');
   });
 

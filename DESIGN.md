@@ -2,6 +2,15 @@
 
 Reglas de interfaz de la app. Las de código están en [CONVENTIONS.md](CONVENTIONS.md); aquí, cómo se ve y cómo se usa.
 
+## Cabecera
+
+Una sola barra de «islas de acción» (`IslandBar`), igual en todas las rutas:
+- Volver a la izquierda (si no es la home), título suelto al lado; en páginas con título grande aparece en la barra solo al pasar ~200 px de scroll.
+- A la derecha, un bloque (`ActionIsland`) con la acción principal (`PrimaryAction`, p. ej. «Editar»; solo ícono en móvil) y el menú ⋯. En la home: notificaciones y la cuenta.
+- Los bloques son cuadrados, con sombra y las variables del tema; sin colores ni radios propios. La barra se desvanece sobre el contenido (`--fade-under-islands`).
+- Quién está conectado va abajo a la derecha (`PresenceDock`), no en la barra.
+- La barra de formato del editor es también un conjunto de islas, sin fondo, pegada bajo la cabecera (`--island-bar-height`).
+
 ## Listados
 
 Cualquier listado lleva, en una misma barra sobre la lista (`ListFilter` en `apps/web/src/shared/ui/ListFilter`):

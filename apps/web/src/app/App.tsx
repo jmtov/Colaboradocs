@@ -128,10 +128,10 @@ export default function App() {
               </Match>
               <Match when={app.settingsPage()}>
                 {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
-                {(page) => <SettingsPage name={app.name()} page={page()} />}
+                {(page) => <SettingsPage page={page()} />}
               </Match>
               <Match when={app.labelId()} keyed>
-                {(id) => <LabelPage id={id} name={app.name()} />}
+                {(id) => <LabelPage id={id} />}
               </Match>
               <Match when={app.editId()} keyed>
                 {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}
@@ -149,7 +149,7 @@ export default function App() {
                 )}
               </Match>
               <Match when={app.deckId()} keyed>
-                {(id) => <DeckPage id={id} name={app.name()} />}
+                {(id) => <DeckPage id={id} />}
               </Match>
               <Match when={app.viewId()} keyed>
                 {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}

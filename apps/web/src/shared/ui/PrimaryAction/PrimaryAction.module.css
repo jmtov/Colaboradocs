@@ -1,0 +1,10 @@
+@media (width <= 560px) {
+  .text {
+    display: none;
+  }
+
+  /* Solo el ícono: sin el hueco que dejaría el texto oculto. */
+  .action {
+    gap: 0;
+  }
+}

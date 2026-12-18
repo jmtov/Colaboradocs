@@ -23,6 +23,10 @@ const open = (value: string) =>
     headers: { Upgrade: 'websocket' },
   });
 
+/** Quién está conectado llega por el mismo canal: aquí se miran los avisos de cambios. */
+const isPresence = (event: MessageEvent) =>
+  String(event.data).startsWith('{"type":"presence"');
+
 beforeEach(async () => {
   await resetDatabase();
   token = await tokenFor(await createReviewer('Ana'));
@@ -47,9 +51,9 @@ describe('canal en vivo', () => {
     const { webSocket } = await open(await ticket());
     if (!webSocket) throw new Error('sin socket');
     const received = new Promise<string>((resolve) =>
-      webSocket.addEventListener('message', (event) =>
-        resolve(String(event.data)),
-      ),
+      webSocket.addEventListener('message', (event) => {
+        if (!isPresence(event)) resolve(String(event.data));
+      }),
     );
     webSocket.accept();
     await postComment(token, { blockId: 'a-1', text: 'secreto' });
@@ -67,9 +71,9 @@ describe('canal en vivo', () => {
     const { webSocket } = await open(await ticket());
     if (!webSocket) throw new Error('sin socket');
     const events: unknown[] = [];
-    webSocket.addEventListener('message', (event) =>
-      events.push(JSON.parse(String(event.data))),
-    );
+    webSocket.addEventListener('message', (event) => {
+      if (!isPresence(event)) events.push(JSON.parse(String(event.data)));
+    });
     webSocket.accept();
 
     const content = {
@@ -119,9 +123,9 @@ describe('canal en vivo', () => {
     const { webSocket } = await open(await ticket());
     if (!webSocket) throw new Error('sin socket');
     const events: unknown[] = [];
-    webSocket.addEventListener('message', (event) =>
-      events.push(JSON.parse(String(event.data))),
-    );
+    webSocket.addEventListener('message', (event) => {
+      if (!isPresence(event)) events.push(JSON.parse(String(event.data)));
+    });
     webSocket.accept();
 
     const post = async (path: string, body: object) =>
@@ -137,5 +141,130 @@ describe('canal en vivo', () => {
     const tasks = { type: 'tasks', documentId: '' };
     await vi.waitFor(() => expect(events).toEqual([tasks, tasks]));
     webSocket.close();
+  });
+
+  describe('presencia', () => {
+    type Online = {
+      id: string;
+      name: string;
+      isAgent: boolean;
+      documentIds: string[];
+    };
+
+    // El objeto en vivo es uno solo y sobrevive entre pruebas: cada prueba usa nombres propios
+    // y mira solo a los suyos.
+    let run: string;
+    let anaToken: string;
+    const person = async (name: string, isAgent = false) =>
+      tokenFor(await createReviewer(`${name}-${run}`, { isAgent }));
+    beforeEach(async () => {
+      run = crypto.randomUUID();
+      anaToken = await person('Ana');
+    });
+
+    /** Abre una conexión y va guardando el último aviso de presencia que recibe. */
+    async function connect(as: string) {
+      const { webSocket } = await open(
+        (
+          (await (
+            await authed(as, '/live/ticket', { method: 'POST' })
+          ).json()) as { ticket: string }
+        ).ticket,
+      );
+      if (!webSocket) throw new Error('sin socket');
+      const last: { online: Online[] | null } = { online: null };
+      webSocket.addEventListener('message', (event) => {
+        if (isPresence(event)) {
+          last.online = (
+            JSON.parse(String(event.data)) as { online: Online[] }
+          ).online
+            .filter((person) => person.name.endsWith(run))
+            .map((person) => ({
+              ...person,
+              name: person.name.replace(`-${run}`, ''),
+            }));
+        }
+      });
+      webSocket.accept();
+      return {
+        socket: webSocket,
+        last,
+        send: (status: object) => webSocket.send(JSON.stringify(status)),
+      };
+    }
+
+    const names = (last: { online: Online[] | null }) =>
+      last.online?.map((person) => person.name);
+
+    it('quien se conecta le aparece a los demás, y no a sí mismo', async () => {
+      const luis = await person('Luis');
+      const ana = await connect(anaToken);
+      const other = await connect(luis);
+      await vi.waitFor(() => expect(names(ana.last)).toEqual(['Luis']));
+      await vi.waitFor(() => expect(names(other.last)).toEqual(['Ana']));
+      ana.socket.close();
+      other.socket.close();
+    });
+
+    it('«view» dice qué documento tiene abierto, y en segundo plano deja de contar', async () => {
+      const luis = await person('Luis');
+      const ana = await connect(anaToken);
+      const other = await connect(luis);
+      await vi.waitFor(() => expect(names(other.last)).toEqual(['Ana']));
+
+      ana.send({ type: 'view', documentId: 'mi-doc', away: false });
+      await vi.waitFor(() =>
+        expect(other.last.online?.[0]?.documentIds).toEqual(['mi-doc']),
+      );
+
+      ana.send({ type: 'view', documentId: 'mi-doc', away: true });
+      await vi.waitFor(() => expect(other.last.online).toEqual([]));
+      ana.socket.close();
+      other.socket.close();
+    });
+
+    it('al cerrar la conexión, los demás dejan de verla', async () => {
+      const luis = await person('Luis');
+      const ana = await connect(anaToken);
+      const other = await connect(luis);
+      await vi.waitFor(() => expect(names(other.last)).toEqual(['Ana']));
+      ana.socket.close();
+      await vi.waitFor(() => expect(other.last.online).toEqual([]));
+      other.socket.close();
+    });
+
+    it('el agente solo aparece mientras tiene una sesión escuchando', async () => {
+      const agent = await person('Claude', true);
+      const ana = await connect(anaToken);
+      const bot = await connect(agent);
+      // Conectado pero sin escuchar: no cuenta.
+      bot.send({ type: 'view', documentId: null, away: false });
+      await vi.waitFor(() => expect(names(bot.last)).toEqual(['Ana']));
+      expect(ana.last.online).toEqual([]);
+
+      bot.send({ type: 'listening', listening: true });
+      await vi.waitFor(() => expect(names(ana.last)).toEqual(['Claude']));
+      expect(ana.last.online?.[0]?.isAgent).toBe(true);
+
+      bot.send({ type: 'listening', listening: false });
+      await vi.waitFor(() => expect(ana.last.online).toEqual([]));
+      ana.socket.close();
+      bot.socket.close();
+    });
+
+    it('una persona no puede declararse agente escuchando', async () => {
+      const luis = await person('Luis');
+      const ana = await connect(anaToken);
+      const other = await connect(luis);
+      await vi.waitFor(() => expect(names(other.last)).toEqual(['Ana']));
+      other.send({ type: 'listening', listening: true });
+      ana.send({ type: 'view', documentId: 'x', away: false });
+      await vi.waitFor(() =>
+        expect(other.last.online?.[0]?.documentIds).toEqual(['x']),
+      );
+      expect(other.last.online?.[0]?.isAgent).toBe(false);
+      ana.socket.close();
+      other.socket.close();
+    });
   });
 });

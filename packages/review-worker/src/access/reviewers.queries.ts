@@ -68,6 +68,18 @@ export async function findReviewerForDevice(
   return row ? toReviewer(row) : null;
 }
 
+/** La versión de su imagen de perfil; null si no tiene. */
+export async function findAvatarVersion(
+  db: D1Database,
+  reviewerId: string,
+): Promise<string | null> {
+  const row = await db
+    .prepare('SELECT updated_at FROM avatars WHERE reviewer_id = ?')
+    .bind(reviewerId)
+    .first<{ updated_at: string }>();
+  return row ? row.updated_at : null;
+}
+
 export async function isDeviceRegistered(
   db: D1Database,
   reviewerId: string,

@@ -5,6 +5,8 @@ import { connectLive } from './live.utils';
 class FakeSocket {
   static all: FakeSocket[] = [];
   sent: string[] = [];
+  static readonly OPEN = 1;
+  readyState = 0;
   closed = false;
   onopen: (() => void) | null = null;
   onclose: (() => void) | null = null;
@@ -41,8 +43,10 @@ afterEach(() => {
 function start(ticket: () => Promise<string> = async () => 't') {
   const onEvent = vi.fn();
   const onOpen = vi.fn();
-  const stop = connectLive({ ticket, onEvent, onOpen });
-  return { onEvent, onOpen, stop };
+  const onPresence = vi.fn();
+  const onClose = vi.fn();
+  const stop = connectLive({ ticket, onEvent, onOpen, onPresence, onClose });
+  return { onEvent, onOpen, onPresence, onClose, stop };
 }
 
 describe('connectLive', () => {
@@ -89,5 +93,51 @@ describe('connectLive', () => {
     await vi.advanceTimersByTimeAsync(300_000);
     expect(ticket).toHaveBeenCalledTimes(1);
     expect(FakeSocket.all).toHaveLength(0);
+  });
+
+  it('los avisos de presencia van a onPresence y no a onEvent', async () => {
+    const { onEvent, onPresence } = start();
+    await vi.advanceTimersByTimeAsync(0);
+    socket(0).onopen?.();
+    const presence = {
+      type: 'presence',
+      online: [
+        {
+          id: 'u1',
+          name: 'Ana',
+          avatarAt: null,
+          isAgent: false,
+          documentIds: ['d'],
+        },
+      ],
+    };
+    socket(0).onmessage?.({ data: JSON.stringify(presence) });
+    expect(onPresence.mock.calls).toEqual([[presence]]);
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
+  it('onOpen recibe un envío que manda su estado por la conexión abierta, y no hace nada con otra cerrada', async () => {
+    const { onOpen } = start();
+    await vi.advanceTimersByTimeAsync(0);
+    const open = socket(0);
+    open.readyState = FakeSocket.OPEN;
+    open.onopen?.();
+    const send = onOpen.mock.calls[0]?.[0] as (status: unknown) => void;
+    send({ type: 'view', documentId: 'd', away: false });
+    expect(open.sent).toEqual([
+      '{"type":"view","documentId":"d","away":false}',
+    ]);
+    open.readyState = 3;
+    send({ type: 'view', documentId: null, away: true });
+    expect(open.sent).toHaveLength(1);
+  });
+
+  it('al caerse avisa con onClose (lo que se sabía de quién está ya no vale) y se reconecta', async () => {
+    const { onClose } = start();
+    await vi.advanceTimersByTimeAsync(0);
+    socket(0).onclose?.();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(FakeSocket.all).toHaveLength(2);
   });
 });

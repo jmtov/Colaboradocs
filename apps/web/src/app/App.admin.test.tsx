@@ -45,7 +45,7 @@ Object.assign(HTMLElement.prototype, {
   hidePopover() {},
 });
 
-/** Pulsa «Configuración» en el menú de la sesión. */
+/** Pulsa «Configuración» en el menú de la cuenta (el de la home: en un documento, quien administra tiene el regreso y su menú no la trae). */
 function openSettingsFromMenu(host: HTMLElement) {
   menuItem('Configuración', host)?.click();
 }
@@ -118,8 +118,9 @@ const goTo = (path: string) => {
 describe('Configuración', () => {
   it('«Configuración» del menú lleva a la página del perfil, no abre una hoja; «Personas» es un tab', async () => {
     fakeApi();
+    goTo('/');
     const host = mountApp();
-    await wait(120);
+    await wait(300);
 
     openSettingsFromMenu(host);
     await wait(500);

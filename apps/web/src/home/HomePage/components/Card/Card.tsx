@@ -18,6 +18,8 @@ type Props = {
   footer?: JSX.Element;
   /** El pie, a la derecha («justo ahora»). */
   time?: string;
+  /** Quiénes están ahí ahora, junto a la hora. Va dentro del enlace: nada que se toque. */
+  present?: JSX.Element;
   /** El color de acento (id de `LABEL_COLORS`): un filete arriba, como las tarjetas de categoría de las presentaciones. */
   accent?: string | null;
   /** Una marca sobre el título (el icono de una etiqueta). */
@@ -65,9 +67,10 @@ export default function Card(props: Props) {
         <Show when={props.footer || props.time}>
           <span class={styles.footer}>
             {props.footer}
-            <Show when={props.time}>
-              <span class={styles.time}>{props.time}</span>
-            </Show>
+            <span class={styles.time}>
+              {props.present}
+              {props.time}
+            </span>
           </span>
         </Show>
       </Link>

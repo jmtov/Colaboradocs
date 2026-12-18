@@ -1,6 +1,5 @@
 import { Button, EmptyState, Menu, SectionTitle } from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
-import EllipsisVerticalIcon from 'lucide-solid/icons/ellipsis-vertical';
 import LockIcon from 'lucide-solid/icons/lock';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import SaveIcon from 'lucide-solid/icons/save';
@@ -8,7 +7,8 @@ import TrashIcon from 'lucide-solid/icons/trash';
 import UploadIcon from 'lucide-solid/icons/upload';
 import { For, Match, Show, Switch } from 'solid-js';
 import DocumentEditor from '@/document/editor/DocumentEditor/DocumentEditor';
-import PageBar from '@/shared/ui/PageBar/PageBar';
+import IslandBar from '@/shared/ui/IslandBar/IslandBar';
+import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
 import SkeletonLines from '@/shared/ui/Skeleton/SkeletonLines';
 import ChangeWarnings from './components/ChangeWarnings/ChangeWarnings';
 import EditorDetails from './components/EditorDetails/EditorDetails';
@@ -42,10 +42,51 @@ export default function EditorPage(props: Props) {
 
   return (
     <>
-      <PageBar
-        backLabel="Volver al documento"
-        onBack={() => void page.leave()}
-        name={page.details().title || props.name}
+      <IslandBar
+        titleAfterScroll
+        back={{
+          label: 'Volver al documento',
+          onClick: () => void page.leave(),
+        }}
+        title={page.details().title || props.name}
+        status={page.status() === 'ready' ? statusText() : ''}
+        actions={
+          <Show when={page.status() === 'ready'}>
+            <PrimaryAction
+              icon={UploadIcon}
+              text="Publicar…"
+              disabled={
+                (!page.dirty() && !page.hasDraft()) ||
+                hasErrors(page.detailsErrors()) ||
+                page.saving() ||
+                page.busy()
+              }
+              onClick={() => void page.publish()}
+            />
+            <Menu
+              label="Más opciones del borrador"
+              items={[
+                {
+                  label: 'Guardar borrador',
+                  icon: SaveIcon,
+                  disabled:
+                    !page.dirty() ||
+                    hasErrors(page.detailsErrors()) ||
+                    page.saving() ||
+                    page.busy(),
+                  onSelect: () => void page.save(),
+                },
+                {
+                  label: 'Descartar',
+                  icon: TrashIcon,
+                  tone: 'danger' as const,
+                  disabled: page.busy(),
+                  onSelect: () => void page.discard(),
+                },
+              ]}
+            />
+          </Show>
+        }
       />
 
       <main class={styles.page}>
@@ -83,47 +124,6 @@ export default function EditorPage(props: Props) {
                       <span class={styles.eyebrow}>Editando</span>
                       <div class={styles.head}>
                         <h1 class={styles.title}>{page.details().title}</h1>
-                        <div class={styles.actions}>
-                          <span class={styles.status} role="status">
-                            {statusText()}
-                          </span>
-                          <Button
-                            icon={UploadIcon}
-                            variant="solid"
-                            disabled={
-                              (!page.dirty() && !page.hasDraft()) ||
-                              hasErrors(page.detailsErrors()) ||
-                              page.saving() ||
-                              page.busy()
-                            }
-                            onClick={() => void page.publish()}
-                          >
-                            Publicar…
-                          </Button>
-                          <Menu
-                            label={'Más opciones del borrador'}
-                            trigger={{ icon: EllipsisVerticalIcon, size: 'md' }}
-                            items={[
-                              {
-                                label: 'Guardar borrador',
-                                icon: SaveIcon,
-                                disabled:
-                                  !page.dirty() ||
-                                  hasErrors(page.detailsErrors()) ||
-                                  page.saving() ||
-                                  page.busy(),
-                                onSelect: () => void page.save(),
-                              },
-                              {
-                                label: 'Descartar',
-                                icon: TrashIcon,
-                                tone: 'danger' as const,
-                                disabled: page.busy(),
-                                onSelect: () => void page.discard(),
-                              },
-                            ]}
-                          />
-                        </div>
                       </div>
                     </section>
 

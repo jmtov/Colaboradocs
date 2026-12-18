@@ -38,23 +38,55 @@ const doc = (
 ): DocumentListItem => ({ ...item(id, type), ...extra });
 
 describe('sortDocuments', () => {
-  it('iniciativas primero (por título), actas después (la más reciente primero), luego guías y otros', () => {
+  it('una sola lista: el último editado primero, sin agrupar por tipo', () => {
     const sorted = sortDocuments([
-      item('otro-1', 'other'),
+      item('otro-viejo', 'other', '2026-09-01'),
       item('acta-vieja', 'minutes', '2026-10-01'),
-      item('ini-b', 'initiative'),
-      item('guia-1', 'guide'),
+      item('ini-media', 'initiative', '2026-11-05'),
+      item('guia-nueva', 'guide', '2026-11-25'),
       item('acta-nueva', 'minutes', '2026-11-20'),
-      item('ini-a', 'initiative'),
     ]);
     expect(sorted.map((i) => i.id)).toEqual([
-      'ini-a',
-      'ini-b',
+      'guia-nueva',
       'acta-nueva',
+      'ini-media',
       'acta-vieja',
-      'guia-1',
-      'otro-1',
+      'otro-viejo',
     ]);
+  });
+
+  it('a igual fecha, por título', () => {
+    const sorted = sortDocuments([
+      item('b', 'guide', '2026-11-01'),
+      item('a', 'other', '2026-11-01'),
+      item('c', 'initiative', '2026-11-01'),
+    ]);
+    expect(sorted.map((i) => i.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('ordena por `updated`, no por la fecha de elaboración (`date`)', () => {
+    const sorted = sortDocuments([
+      doc('vieja-publicada-ayer', 'minutes', {
+        date: '2026-10-01',
+        updated: '2026-11-24',
+      }),
+      doc('sin-fecha', 'minutes', { updated: '2026-11-10' }),
+      doc('nueva', 'minutes', { date: '2026-11-20', updated: '2026-11-21' }),
+    ]);
+    expect(sorted.map((i) => i.id)).toEqual([
+      'vieja-publicada-ayer',
+      'nueva',
+      'sin-fecha',
+    ]);
+  });
+
+  it('no cambia la lista que recibe', () => {
+    const items = [
+      item('b', 'guide', '2026-01-01'),
+      item('a', 'guide', '2026-02-01'),
+    ];
+    sortDocuments(items);
+    expect(items.map((i) => i.id)).toEqual(['b', 'a']);
   });
 
   it('un tipo desconocido o ausente cae en «otro»', () => {
@@ -66,24 +98,8 @@ describe('sortDocuments', () => {
   });
 });
 
-describe('sortDocuments con fecha', () => {
-  it('las actas van por la fecha de la reunión; sin ella, por `updated`', () => {
-    const sorted = sortDocuments([
-      doc('vieja-publicada-ayer', 'minutes', {
-        date: '2026-10-01',
-        updated: '2026-11-24',
-      }),
-      doc('sin-fecha', 'minutes', { updated: '2026-11-10' }),
-      doc('nueva', 'minutes', { date: '2026-11-20', updated: '2026-11-21' }),
-    ]);
-    expect(sorted.map((i) => i.id)).toEqual([
-      'nueva',
-      'sin-fecha',
-      'vieja-publicada-ayer',
-    ]);
-  });
-
-  it('documentDate usa la fecha y, sin ella, updated', () => {
+describe('documentDate', () => {
+  it('usa la fecha y, sin ella, updated', () => {
     expect(documentDate(doc('a', 'minutes', { date: '2026-01-02' }))).toBe(
       '2026-01-02',
     );

@@ -44,3 +44,10 @@
   font: var(--font-size-sm) var(--font-mono);
   color: var(--muted);
 }
+
+.barTitle {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
