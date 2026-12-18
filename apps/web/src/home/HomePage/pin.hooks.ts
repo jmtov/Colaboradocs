@@ -1,11 +1,11 @@
 import type { PinKind } from '@colaboradocs/review-core';
-import { useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { onMount } from 'solid-js';
 
 /** Fijar y quitar de «Fijados» un documento, una presentación o una etiqueta (`id` llega como accessor: se lee al pulsar). */
 export function usePin(kind: PinKind, id: () => string) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   // La lista se pide una sola vez, aunque la pidan muchas tarjetas a la vez.
   onMount(() => void review.pins.load());
 
@@ -15,7 +15,7 @@ export function usePin(kind: PinKind, id: () => string) {
     const result = pinned()
       ? await review.pins.unpin(kind, id())
       : await review.pins.pin(kind, id());
-    if (!result.ok) snackbar.error(result.message);
+    if (!result.ok) notify.error(result.message);
   }
 
   return {

@@ -16,6 +16,8 @@ type Props = {
   disabled?: boolean;
   /** Es el que envía el formulario donde está (`type="submit"`). */
   submit?: boolean;
+  /** `id` del formulario al que pertenece, aunque esté fuera de él: así solo toca ese. */
+  form?: string;
   /** Que tocarlo no le quite el foco ni la selección a lo que se está escribiendo (barra del editor). */
   keepFocus?: boolean;
   ref?: HTMLButtonElement | ((element: HTMLButtonElement) => void);
@@ -50,6 +52,7 @@ export default function Button(props: Props) {
           data-lift
           ref={props.ref as (element: HTMLButtonElement) => void}
           type={props.submit ? 'submit' : 'button'}
+          form={props.form}
           class={classes()}
           classList={{
             [styles.iconOnly]: props.children === undefined,

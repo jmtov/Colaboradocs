@@ -1,4 +1,4 @@
-import { Button, EmptyState, Sheet } from '@enrique/ui';
+import { Button, CheckRow, EmptyState, Group, Sheet } from '@enrique/ui';
 import BookOpenIcon from 'lucide-solid/icons/book-open';
 import QuoteIcon from 'lucide-solid/icons/quote';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -44,26 +44,19 @@ export default function CitationSheet(props: CitationSheetProps) {
           <Show when={props.note}>
             <p class={styles.text}>{props.note}</p>
           </Show>
-          <ul class={styles.list}>
-            <For each={props.sources}>
-              {(source, index) => (
-                <li>
-                  <label class={styles.item}>
-                    <input
-                      type="checkbox"
-                      class={styles.check}
-                      checked={chosen().includes(index() + 1)}
-                      onChange={(event) =>
-                        toggle(index() + 1, event.currentTarget.checked)
-                      }
-                    />
-                    <span class={styles.number}>[{index() + 1}]</span>
-                    <span>{source.label || 'Sin referencia'}</span>
-                  </label>
-                </li>
-              )}
-            </For>
-          </ul>
+          <div class={styles.list}>
+            <Group>
+              <For each={props.sources}>
+                {(source, index) => (
+                  <CheckRow
+                    label={`[${index() + 1}] ${source.label || 'Sin referencia'}`}
+                    checked={chosen().includes(index() + 1)}
+                    onChange={(on) => toggle(index() + 1, on)}
+                  />
+                )}
+              </For>
+            </Group>
+          </div>
         </Show>
 
         <div class={styles.row}>

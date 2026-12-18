@@ -21,7 +21,7 @@ vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
       loadPeople: async () => undefined,
     },
   }),
-  useSnackbar: () => ({ success: () => undefined, error: () => undefined }),
+  useNotify: () => ({ success: () => undefined, error: () => undefined }),
 }));
 
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -5,7 +5,7 @@ import {
   type TaskStatus,
   todayIso,
 } from '@colaboradocs/review-core';
-import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
@@ -30,7 +30,7 @@ type CreateOptions = {
 /** Crear, editar, marcar y borrar tareas desde cualquier pantalla: se guardan al instante. */
 export function useTaskActions() {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const overlay = useOverlay();
   const avatarOf = usePersonAvatar();
 
@@ -49,7 +49,7 @@ export function useTaskActions() {
 
   async function report(outcome: Promise<{ ok: boolean; message?: string }>) {
     const result = await outcome;
-    if (!result.ok && result.message) snackbar.error(result.message);
+    if (!result.ok && result.message) notify.error(result.message);
   }
 
   /** Guarda desde la hoja: si sale bien, avisa abajo; si no, devuelve el motivo para que la hoja lo muestre (y siga abierta). */
@@ -58,7 +58,7 @@ export function useTaskActions() {
     success: string,
   ) {
     const result = await outcome;
-    if (result.ok) snackbar.success(success);
+    if (result.ok) notify.success(success);
     return result;
   }
 

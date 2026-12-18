@@ -1,4 +1,5 @@
 import { useOverlay } from '@colaboradocs/review-ui';
+import type { SelectItem } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import AtSignIcon from 'lucide-solid/icons/at-sign';
 import ImageIcon from 'lucide-solid/icons/image';
@@ -12,12 +13,11 @@ import {
   type BlockStyle,
   styleAt,
 } from '@/document/editor/style.commands';
-import OptionSheet from '../OptionSheet/OptionSheet';
-import type { Option } from '../OptionSheet/OptionSheet.types';
+import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import { STYLE_OPTIONS } from './CompactActions.constants';
 import type { CompactActionsProps } from './CompactActions.types';
 
-type InsertOption = Option & { run: () => void };
+type InsertOption = SelectItem & { run: () => void };
 
 /** Las dos hojas de la barra angosta: el estilo del renglón y lo que se inserta. */
 export function useCompactActions(props: CompactActionsProps) {
@@ -26,13 +26,17 @@ export function useCompactActions(props: CompactActionsProps) {
   async function pickStyle() {
     const editor = props.editor;
     if (!editor) return;
-    const picked = await overlay.sheet(OptionSheet, {
-      kicker: 'Renglón',
+    const picked = await overlay.sheet(SelectSheet, {
+      subtitle: 'Renglón',
       title: 'Estilo',
-      options: STYLE_OPTIONS,
-      selected: styleAt(editor),
+      items: STYLE_OPTIONS,
+      selection: 'single' as const,
+      mode: 'tap' as const,
+      searchAbove: STYLE_OPTIONS.length,
+      selected: [styleAt(editor)],
     });
-    if (picked) applyStyle(editor, picked as BlockStyle);
+    const style = picked?.[0];
+    if (style) applyStyle(editor, style as BlockStyle);
   }
 
   /** Lo que se puede insertar, según dónde está el cursor. */
@@ -43,7 +47,7 @@ export function useCompactActions(props: CompactActionsProps) {
       const editing = editor.isActive('link');
       options.push({
         id: 'link',
-        label: editing ? 'Editar enlace' : 'Enlace',
+        title: editing ? 'Editar enlace' : 'Enlace',
         description: 'Lleva a una página, un correo o un documento.',
         icon: LinkIcon,
         run: onLink,
@@ -52,7 +56,7 @@ export function useCompactActions(props: CompactActionsProps) {
     if (onMention) {
       options.push({
         id: 'mention',
-        label: 'Mención',
+        title: 'Mención',
         description: 'Una persona del espacio; al tocarla se ve su tarjeta.',
         icon: AtSignIcon,
         run: onMention,
@@ -61,7 +65,7 @@ export function useCompactActions(props: CompactActionsProps) {
     if (onCite) {
       options.push({
         id: 'cite',
-        label: 'Cita',
+        title: 'Cita',
         description: 'Una referencia de la bibliografía, en el cursor.',
         icon: QuoteIcon,
         run: onCite,
@@ -70,7 +74,7 @@ export function useCompactActions(props: CompactActionsProps) {
     if (onImage) {
       options.push({
         id: 'image',
-        label: 'Imagen',
+        title: 'Imagen',
         description: 'Sube una imagen y la pone en el cursor.',
         icon: ImageIcon,
         run: onImage,
@@ -79,7 +83,7 @@ export function useCompactActions(props: CompactActionsProps) {
     if (onTable) {
       options.push({
         id: 'table',
-        label: editor.isActive('table') ? 'Editar la tabla' : 'Tabla',
+        title: editor.isActive('table') ? 'Editar la tabla' : 'Tabla',
         description: editor.isActive('table')
           ? 'Agregar o quitar filas y columnas.'
           : 'Una tabla simple de 3 × 3.',
@@ -90,7 +94,7 @@ export function useCompactActions(props: CompactActionsProps) {
     const noted = hasNote(editor);
     options.push({
       id: 'note',
-      label: noted ? 'Ir a la nota' : 'Nota «Para qué sirve»',
+      title: noted ? 'Ir a la nota' : 'Nota «Para qué sirve»',
       description: noted
         ? 'La sección ya tiene una: lleva el cursor a ella.'
         : 'Va al inicio de la sección.',
@@ -104,12 +108,16 @@ export function useCompactActions(props: CompactActionsProps) {
     const editor = props.editor;
     if (!editor) return;
     const options = insertOptions(editor);
-    const picked = await overlay.sheet(OptionSheet, {
-      kicker: 'En el cursor',
+    const picked = await overlay.sheet(SelectSheet, {
+      subtitle: 'En el cursor',
       title: 'Insertar',
-      options,
+      items: options,
+      selection: 'single' as const,
+      mode: 'tap' as const,
+      searchAbove: options.length,
+      selected: [],
     });
-    options.find((option) => option.id === picked)?.run();
+    options.find((option) => option.id === picked?.[0])?.run();
   }
 
   return { pickStyle, pickInsert };

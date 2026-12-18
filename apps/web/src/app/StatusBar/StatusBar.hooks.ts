@@ -1,4 +1,4 @@
-import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { createEffect, on } from 'solid-js';
 import SyncSheet from '@/app/SyncSheet/SyncSheet';
 import { noticeHidden } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks';
@@ -7,7 +7,7 @@ import { noticeHidden } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks
 export function useStatusBar(savedAt?: () => number | null) {
   const review = useReview();
   const overlay = useOverlay();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const stuck = () => review.sync.stuck().length;
   const waiting = () => review.sync.waiting().length;
 
@@ -19,7 +19,7 @@ export function useStatusBar(savedAt?: () => number | null) {
   createEffect(
     on(stuck, (count, before) => {
       if (before !== undefined && count > before) {
-        snackbar.error('Un cambio no se pudo sincronizar. Revísalo arriba.');
+        notify.error('Un cambio no se pudo sincronizar. Revísalo arriba.');
       }
     }),
   );

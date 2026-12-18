@@ -4,11 +4,14 @@ import {
 } from '@colaboradocs/review-core';
 import SendIcon from 'lucide-solid/icons/send';
 import CloseIcon from 'lucide-solid/icons/x';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, createUniqueId, Show } from 'solid-js';
 import Button from '../../Button/Button';
 import MentionList from '../MentionList/MentionList';
 import { useMentionPicker } from './CommentComposer.hooks';
 import styles from './CommentComposer.module.css';
+
+/** Pantallas táctiles: ahí el teclado trae su propia tecla de enviar. */
+const COARSE_POINTER = window.matchMedia('(pointer: coarse)');
 
 /** A cuántos caracteres del tope se muestra el contador. */
 const COUNTER_MARGIN = 300;
@@ -32,6 +35,7 @@ export default function CommentComposer(props: Props) {
   const [text, setText] = createSignal(props.initialValue ?? '');
   const [busy, setBusy] = createSignal(false);
   const mentions = useMentionPicker(text, setText, () => props.people);
+  const formId = `comment-composer-${createUniqueId()}`;
   const maxLength = () => props.maxLength ?? MAX_COMMENT_LENGTH;
 
   async function send() {
@@ -44,7 +48,14 @@ export default function CommentComposer(props: Props) {
   }
 
   return (
-    <div class={styles.composer}>
+    <form
+      id={formId}
+      class={styles.composer}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+    >
       <textarea
         class={styles.field}
         placeholder={props.placeholder}
@@ -55,7 +66,17 @@ export default function CommentComposer(props: Props) {
         onClick={(event) => mentions.track(event.currentTarget)}
         onKeyUp={(event) => mentions.track(event.currentTarget)}
         onKeyDown={(event) => {
-          if (mentions.onKeyDown(event)) event.preventDefault();
+          if (mentions.onKeyDown(event)) return event.preventDefault();
+          // Enter envía; Mayús+Enter es salto de línea. En el celular, Enter es salto de línea.
+          if (
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            !event.isComposing &&
+            !COARSE_POINTER.matches
+          ) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
         }}
       />
       <MentionList
@@ -78,12 +99,13 @@ export default function CommentComposer(props: Props) {
           icon={SendIcon}
           size="sm"
           variant="primary"
+          submit
+          form={formId}
           disabled={busy() || !text().trim()}
-          onClick={send}
         >
           {busy() ? 'Enviando…' : props.submitLabel}
         </Button>
       </footer>
-    </div>
+    </form>
   );
 }

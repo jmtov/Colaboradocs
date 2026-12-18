@@ -5,7 +5,7 @@ import {
   type LabelGroup,
   type LabelRole,
 } from '@colaboradocs/review-core';
-import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { useOverlay as useDialogs } from '@enrique/ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
@@ -30,7 +30,7 @@ import {
  */
 export function useLabelActions() {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const overlay = useOverlay();
   const dialogs = useDialogs();
   const avatarOf = usePersonAvatar();
@@ -43,7 +43,7 @@ export function useLabelActions() {
   /** Un fallo al borrar no tiene formulario donde mostrarse: va al aviso de arriba. */
   async function settle(outcome: Promise<SaveOutcome>): Promise<boolean> {
     const result = await outcome;
-    if (!result.ok && result.message) snackbar.error(result.message);
+    if (!result.ok && result.message) notify.error(result.message);
     return result.ok;
   }
 
@@ -187,7 +187,7 @@ export function useLabelActions() {
         assignments: detail?.canAssign === true && roles().length > 0,
       };
       if (!fields.name && !fields.description && !fields.assignments) {
-        snackbar.error('No tienes permiso para cambiar esta etiqueta.');
+        notify.error('No tienes permiso para cambiar esta etiqueta.');
         return undefined;
       }
       if (fields.assignments) await review.tasks.loadPeople();

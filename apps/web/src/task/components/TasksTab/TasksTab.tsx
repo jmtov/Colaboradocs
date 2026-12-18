@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@enrique/ui';
+import { Button, EmptyState, TabContent } from '@enrique/ui';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PlusIcon from 'lucide-solid/icons/plus';
 import SearchXIcon from 'lucide-solid/icons/search-x';
@@ -13,7 +13,6 @@ import {
 } from 'solid-js';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import TabContent from '@/shared/ui/TabContent/TabContent';
 import TaskRow from '@/task/components/TaskRow/TaskRow';
 import TasksScopeTabs from '../TasksScopeTabs/TasksScopeTabs';
 import TasksSkeleton from './components/TasksSkeleton/TasksSkeleton';

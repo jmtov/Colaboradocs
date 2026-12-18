@@ -1,5 +1,5 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import { useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { createSignal } from 'solid-js';
 import { resizeForDocument } from '@/document/editor/image.utils';
 import type { Problem } from './UploadSheet.types';
@@ -16,7 +16,7 @@ export function useUploadSheet({
   close: () => void;
 }) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const [parsed, setParsed] = createSignal<DocumentContent | null>(null);
   const [warnings, setWarnings] = createSignal<string[]>([]);
   const [problem, setProblem] = createSignal<Problem | null>(null);
@@ -99,7 +99,7 @@ export function useUploadSheet({
       setProblem({ message: result.message, details: result.details });
       return;
     }
-    snackbar.success(
+    notify.success(
       result.created ? 'Documento publicado.' : 'Documento reemplazado.',
     );
     close();

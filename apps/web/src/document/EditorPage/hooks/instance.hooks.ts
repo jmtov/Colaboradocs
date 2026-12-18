@@ -1,4 +1,4 @@
-import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
 import type { Editor } from '@tiptap/core';
 import { createSignal } from 'solid-js';
 import {
@@ -18,7 +18,7 @@ import {
   runTableAction,
 } from '@/document/editor/media.commands';
 import { goToSection, sectionAt } from '@/document/editor/section.commands';
-import OptionSheet from '../components/EditorToolbar/components/OptionSheet/OptionSheet';
+import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import ImageSheet from '../components/ImageSheet/ImageSheet';
 import LinkSheet from '../components/LinkSheet/LinkSheet';
 import { TABLE_OPTIONS } from './instance.constants';
@@ -27,7 +27,7 @@ import { TABLE_OPTIONS } from './instance.constants';
 export function useEditorInstance() {
   const overlay = useOverlay();
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const [editor, setEditor] = createSignal<Editor>();
   // La sección donde está el cursor (de ahí sale el panel de la sección actual).
   const [currentId, setCurrentId] = createSignal<string>();
@@ -67,7 +67,7 @@ export function useEditorInstance() {
       ? await readSvg(picked.file)
       : await resizeForDocument(picked.file);
     if (!reduced) {
-      snackbar.error(
+      notify.error(
         'Esa imagen no se pudo leer o pesa demasiado. Prueba con otra.',
       );
       return;
@@ -75,7 +75,7 @@ export function useEditorInstance() {
     try {
       insertImage(instance, await review.images.upload(reduced), picked.alt);
     } catch {
-      snackbar.error('No se pudo subir la imagen. Intenta de nuevo.');
+      notify.error('No se pudo subir la imagen. Intenta de nuevo.');
     }
   }
 
@@ -87,12 +87,18 @@ export function useEditorInstance() {
       insertTable(instance);
       return;
     }
-    const picked = await overlay.sheet(OptionSheet, {
-      kicker: 'Tabla',
+    const picked = await overlay.sheet(SelectSheet, {
+      subtitle: 'Tabla',
       title: 'Editar la tabla',
-      options: TABLE_OPTIONS,
+      items: TABLE_OPTIONS,
+      selection: 'single' as const,
+      mode: 'tap' as const,
+      searchAbove: TABLE_OPTIONS.length,
+      selected: [],
     });
-    const action = TABLE_OPTIONS.find((option) => option.id === picked)?.id;
+    const action = TABLE_OPTIONS.find(
+      (option) => option.id === picked?.[0],
+    )?.id;
     if (action) runTableAction(instance, action);
   }
 

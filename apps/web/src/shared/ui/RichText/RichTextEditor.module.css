@@ -14,28 +14,6 @@
   border-bottom: var(--border-w) solid var(--line);
 }
 
-.tool {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  color: var(--muted);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-}
-
-.tool svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.tool[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--fg);
-}
-
 .link {
   display: flex;
   gap: var(--space-2);
@@ -47,22 +25,6 @@
 .url {
   flex: 1;
   min-width: 0;
-  padding: var(--space-1) 0;
-  font: inherit;
-  color: var(--fg);
-  background: transparent;
-  border: 0;
-  outline: none;
-}
-
-.action {
-  padding: 0;
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  color: var(--fg);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
 }
 
 .surface {

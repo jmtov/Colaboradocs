@@ -1,5 +1,5 @@
 import type { Label } from '@colaboradocs/review-core';
-import { useOverlay, useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
 import { useOverlay as useLayers } from '@enrique/ui';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
@@ -18,7 +18,7 @@ export function useDocumentMenu(
   labels: () => Label[],
 ) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const overlay = useOverlay();
   const layers = useLayers();
   const labelPicker = useLabelPicker();
@@ -50,7 +50,7 @@ export function useDocumentMenu(
     try {
       await review.putDocumentLabels(id(), ids);
     } catch {
-      snackbar.error('No se pudieron guardar las etiquetas.');
+      notify.error('No se pudieron guardar las etiquetas.');
     }
   }
 
@@ -67,8 +67,8 @@ export function useDocumentMenu(
       pendingLabel: 'Archivando…',
       action: async () => {
         const result = await review.archiveDocument(id());
-        if (result.ok) snackbar.success('Documento archivado.');
-        else snackbar.error(result.message);
+        if (result.ok) notify.success('Documento archivado.');
+        else notify.error(result.message);
         return result.ok;
       },
     });

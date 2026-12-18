@@ -1,8 +1,8 @@
 import type { Task } from '@colaboradocs/review-core';
 import {
   type DownloadKind,
+  useNotify,
   useReview,
-  useSnackbar,
 } from '@colaboradocs/review-ui';
 import { useOnline } from './online';
 
@@ -16,7 +16,7 @@ export function useOfflineCopy(
   info: () => { title: string; task?: Task },
 ) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const online = useOnline();
 
   const downloaded = () => review.downloads.has(kind, id());
@@ -26,16 +26,16 @@ export function useOfflineCopy(
     if (busy()) return;
     if (downloaded()) {
       await review.downloads.remove(kind, id());
-      snackbar.success('Ya no está disponible sin conexión.');
+      notify.success('Ya no está disponible sin conexión.');
       return;
     }
     if (!online()) {
-      snackbar.error('Para descargarlo hace falta conexión.');
+      notify.error('Para descargarlo hace falta conexión.');
       return;
     }
     const result = await review.downloads.download(kind, id(), info());
-    if (result.ok) snackbar.success('Disponible sin conexión.');
-    else snackbar.error(result.message);
+    if (result.ok) notify.success('Disponible sin conexión.');
+    else notify.error(result.message);
   }
 
   return {

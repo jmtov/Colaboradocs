@@ -2,8 +2,8 @@ import type { SpaceInfo } from '@colaboradocs/review-core';
 import {
   ApiRequestError,
   fetchSpace,
+  useNotify,
   useReview,
-  useSnackbar,
 } from '@colaboradocs/review-ui';
 import {
   createEffect,
@@ -29,7 +29,7 @@ const DEFAULT_SPACE: SpaceInfo = { name: 'Documentos' };
 /** Estado de la ruta de un documento: pide su contenido a la API al abrirlo. */
 export function useDocumentRoute(id: () => string) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const [content, { refetch, mutate }] = createResource(id, (next) =>
     review.fetchContent(next),
   );
@@ -51,7 +51,7 @@ export function useDocumentRoute(id: () => string) {
     if (!fresh || id() !== open) return;
     if (JSON.stringify(fresh) === JSON.stringify(content())) return;
     mutate(() => fresh);
-    snackbar.success(
+    notify.success(
       by ? `${by} actualizó el documento.` : 'El documento se actualizó.',
     );
   }

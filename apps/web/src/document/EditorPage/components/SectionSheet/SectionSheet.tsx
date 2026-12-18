@@ -1,5 +1,12 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
-import { Button, FieldInput, FieldRow, Group, Sheet } from '@enrique/ui';
+import {
+  Button,
+  CheckRow,
+  FieldInput,
+  FieldRow,
+  Group,
+  Sheet,
+} from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import TrashIcon from 'lucide-solid/icons/trash';
 import CloseIcon from 'lucide-solid/icons/x';
@@ -61,14 +68,7 @@ export default function SectionSheet(props: SectionSheetProps) {
               onInput={(event) => setDescription(event.currentTarget.value)}
             />
           </FieldRow>
-          <FieldRow label="Anexo">
-            <input
-              type="checkbox"
-              class={styles.check}
-              checked={annex()}
-              onChange={(event) => setAnnex(event.currentTarget.checked)}
-            />
-          </FieldRow>
+          <CheckRow label="Anexo" checked={annex()} onChange={setAnnex} />
         </Group>
 
         <div class={styles.row}>

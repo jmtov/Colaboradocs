@@ -20,7 +20,7 @@ vi.mock('@enrique/ui', async (importOriginal) => ({
 
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
-  useSnackbar: () => ({ success, error, show: vi.fn() }),
+  useNotify: () => ({ success, error, show: vi.fn() }),
   useReview: () => ({
     sync: {
       entries,

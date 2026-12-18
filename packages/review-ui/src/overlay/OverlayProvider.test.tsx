@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { OverlayProvider as UiOverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import BottomSheet from '../BottomSheet/BottomSheet';
@@ -31,9 +32,11 @@ function mount() {
   disposers.push(
     render(
       () => (
-        <ReviewProvider>
-          <Probe />
-        </ReviewProvider>
+        <UiOverlayProvider>
+          <ReviewProvider>
+            <Probe />
+          </ReviewProvider>
+        </UiOverlayProvider>
       ),
       host,
     ),

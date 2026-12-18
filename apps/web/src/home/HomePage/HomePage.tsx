@@ -1,5 +1,6 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
+import { TabContent } from '@enrique/ui';
 import { Match, Show, Switch } from 'solid-js';
 import HomeShell from '@/home/HomeShell/HomeShell';
 import {
@@ -7,7 +8,6 @@ import {
   search,
   tasksScopeFromSearch,
 } from '@/shared/router/router';
-import TabContent from '@/shared/ui/TabContent/TabContent';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';

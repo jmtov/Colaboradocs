@@ -1,4 +1,4 @@
-import { EmptyState, Menu } from '@enrique/ui';
+import { EmptyState, Menu, TabContent } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
@@ -22,7 +22,6 @@ import {
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
-import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
 import AddCard from '../HomePage/components/AddCard/AddCard';
@@ -38,11 +37,7 @@ type Props = {
 };
 
 /** Las partes de la etiqueta, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
-const SECTION_ORDER: Record<LabelSection, number> = {
-  documents: 0,
-  decks: 1,
-  tasks: 2,
-};
+const SECTION_ORDER: readonly LabelSection[] = ['documents', 'decks', 'tasks'];
 
 /** La página de una etiqueta (un eje, un ciclo…): de qué trata, quién la cuida y, en tabs, lo que lleva (documentos, presentaciones y tareas). Un tab vacío se queda y ofrece crear lo primero. */
 export default function LabelPage(props: Props) {

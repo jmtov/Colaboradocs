@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
@@ -96,9 +97,11 @@ beforeEach(async () => {
   disposers.push(
     render(
       () => (
-        <ReviewProvider>
-          <NotificationsButton />
-        </ReviewProvider>
+        <OverlayProvider>
+          <ReviewProvider>
+            <NotificationsButton />
+          </ReviewProvider>
+        </OverlayProvider>
       ),
       host,
     ),
@@ -131,9 +134,13 @@ const sheet = () => document.querySelector('dialog')?.textContent ?? '';
 describe('campana de notificaciones', () => {
   it('cuenta solo lo sin leer y abre en ello; «Sin resolver» muestra los pendientes', async () => {
     const bell = button('Notificaciones: 4 sin leer');
-    // El botón sigue siendo de solo ícono: la cuenta va al lado, no dentro.
+    // Sin número: el cuadrito avisa que hay algo; la cuenta va en el nombre accesible.
     expect(bell.textContent).toBe('');
-    expect(bell.nextElementSibling?.textContent).toBe('4');
+    expect(
+      document.querySelector(
+        '[data-part="attention-dot"] > [aria-hidden="true"]',
+      ),
+    ).not.toBeNull();
     await press(bell);
     expect(sheet()).toContain('Documento nuevo');
     expect(sheet()).not.toContain('Documento pendiente');

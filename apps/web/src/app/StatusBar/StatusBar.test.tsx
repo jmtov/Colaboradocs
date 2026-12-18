@@ -14,7 +14,7 @@ const error = vi.fn();
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
   useOverlay: () => ({ sheet, isOpen }),
-  useSnackbar: () => ({ error, success: vi.fn(), show: vi.fn() }),
+  useNotify: () => ({ error, success: vi.fn(), show: vi.fn() }),
   useReview: () => ({
     copySavedAt: () => null,
     sync: {

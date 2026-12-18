@@ -19,6 +19,7 @@ import {
   registerNotices,
 } from '@/shared/ui/HeaderSection/notices';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
+import NoticeToasts from '@/shared/ui/Notifications/NoticeToasts';
 import { registerTaskOpener } from '@/shared/ui/Notifications/taskOpener';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import PersonSheet from '@/task/components/PersonSheet/PersonSheet';
@@ -160,6 +161,7 @@ export default function App() {
               </Match>
             </Switch>
           </div>
+          <NoticeToasts />
           <Show when={!hasHeaderSection()}>
             <StatusBar fixed />
           </Show>

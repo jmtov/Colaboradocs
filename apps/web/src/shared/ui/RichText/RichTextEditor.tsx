@@ -1,4 +1,5 @@
 import type { RichDoc } from '@colaboradocs/review-core';
+import { Button, FieldInput, IconButton } from '@enrique/ui';
 import Heading3Icon from 'lucide-solid/icons/heading-3';
 import Heading4Icon from 'lucide-solid/icons/heading-4';
 import ItalicIcon from 'lucide-solid/icons/italic';
@@ -29,22 +30,20 @@ export default function RichTextEditor(props: Props) {
 
   const button = (
     label: string,
-    Icon: Component<{ 'aria-hidden'?: 'true' }>,
+    icon: Component,
     name: string,
     onClick: () => void,
     attrs?: { level: number },
   ) => (
-    <button
-      type="button"
-      class={styles.tool}
-      aria-label={label}
-      aria-pressed={editor.active(name, attrs)}
+    <IconButton
+      label={label}
+      icon={icon}
+      size="sm"
+      pressed={editor.active(name, attrs)}
       // El editor no pierde el cursor al tocar la barra.
-      onMouseDown={(event) => event.preventDefault()}
+      keepFocus
       onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    />
   );
 
   return (
@@ -82,7 +81,7 @@ export default function RichTextEditor(props: Props) {
       </div>
       <Show when={editor.linkOpen()}>
         <div class={styles.link}>
-          <input
+          <FieldInput
             class={styles.url}
             type="url"
             inputmode="url"
@@ -97,20 +96,12 @@ export default function RichTextEditor(props: Props) {
               }
             }}
           />
-          <button
-            type="button"
-            class={styles.action}
-            onClick={editor.applyLink}
-          >
+          <Button size="sm" onClick={editor.applyLink}>
             Poner
-          </button>
-          <button
-            type="button"
-            class={styles.action}
-            onClick={editor.removeLink}
-          >
+          </Button>
+          <Button size="sm" onClick={editor.removeLink}>
             Quitar
-          </button>
+          </Button>
         </div>
       </Show>
       <div ref={editor.setElement} class={styles.surface} />

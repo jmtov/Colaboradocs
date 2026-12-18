@@ -1,5 +1,6 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { BlockLayer, useReview } from '@colaboradocs/review-ui';
+import { TabContent } from '@enrique/ui';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import UserIcon from 'lucide-solid/icons/user';
@@ -24,17 +25,13 @@ import {
 } from '@/shared/router/router';
 import HowToReview from '@/shared/ui/HowToReview/HowToReview';
 import PresenceDock from '@/shared/ui/PresenceDock/PresenceDock';
-import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs from '@/shared/ui/Tabs/Tabs';
 import TasksTab from '@/task/components/TasksTab/TasksTab';
 import { useDocumentPage } from './DocumentPage.hooks';
 import styles from './DocumentPage.module.css';
 
 /** Las partes del documento, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
-const SECTION_ORDER: Record<DocumentSection, number> = {
-  content: 0,
-  tasks: 1,
-};
+const SECTION_ORDER: readonly DocumentSection[] = ['content', 'tasks'];
 
 export default function DocumentPage(props: {
   content: DocumentContent;

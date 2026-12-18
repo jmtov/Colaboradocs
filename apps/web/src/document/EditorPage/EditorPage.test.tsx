@@ -1135,18 +1135,20 @@ describe('EditorPage', () => {
 
   /** Las opciones de la hoja abierta: nombre y si es la elegida. */
   const sheetOptions = () =>
-    [...document.body.querySelectorAll('dialog[open] li button')].map(
-      (item) => ({
-        name: item.querySelector('span')?.textContent,
-        pressed: item.getAttribute('aria-pressed'),
-      }),
-    );
+    [
+      ...document.body.querySelectorAll(
+        'dialog[open] [data-part="select-item"]',
+      ),
+    ].map((item) => ({
+      name: item.querySelector('span span')?.textContent,
+      pressed: item.getAttribute('aria-pressed'),
+    }));
   const pick = (name: string) => {
     const found = [
       ...document.body.querySelectorAll<HTMLButtonElement>(
-        'dialog[open] li button',
+        'dialog[open] [data-part="select-item"]',
       ),
-    ].find((item) => item.querySelector('span')?.textContent === name);
+    ].find((item) => item.querySelector('span span')?.textContent === name);
     if (!found) throw new Error(`falta la opción «${name}»`);
     found.click();
   };
@@ -1188,7 +1190,7 @@ describe('EditorPage', () => {
         'Nota «Para qué sirve»',
       ].map((name) => ({
         name,
-        pressed: null,
+        pressed: 'false',
       })),
     );
     pick('Enlace');

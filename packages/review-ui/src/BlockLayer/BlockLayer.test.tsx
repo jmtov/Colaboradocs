@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { OverlayProvider as UiOverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewProvider from '../ReviewProvider/ReviewProvider';
@@ -64,12 +65,14 @@ beforeEach(() => {
   disposers.push(
     render(
       () => (
-        <ReviewProvider documentId="d">
-          <BlockLayer>
-            <p data-block-id="b1">Primer párrafo</p>
-            <p data-block-id="b2">Segundo párrafo</p>
-          </BlockLayer>
-        </ReviewProvider>
+        <UiOverlayProvider>
+          <ReviewProvider documentId="d">
+            <BlockLayer>
+              <p data-block-id="b1">Primer párrafo</p>
+              <p data-block-id="b2">Segundo párrafo</p>
+            </BlockLayer>
+          </ReviewProvider>
+        </UiOverlayProvider>
       ),
       host,
     ),

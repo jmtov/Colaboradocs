@@ -5,9 +5,11 @@ import type {
 } from '@colaboradocs/review-core';
 import { createSignal } from 'solid-js';
 import type { ReviewApi } from '../api/review.api';
+import { type FreshNotice, freshNotices } from './notifications.utils';
 
 /** Lo que pide atención en todos los documentos. `data` es null mientras no se sepa. */
 export function createNotificationsStore(api: ReviewApi) {
+  const listeners = new Set<(notice: FreshNotice) => void>();
   const [data, setData] = createSignal<Notifications | null>(null);
 
   async function load() {
@@ -15,11 +17,18 @@ export function createNotificationsStore(api: ReviewApi) {
       const fetched = await api.fetchNotifications();
       // Una instancia sin la migración (o un intermediario) puede contestar otra cosa.
       if (Array.isArray(fetched.threads)) {
-        setData({
+        const next = {
           ...fetched,
           changes: fetched.changes ?? [],
           tasks: fetched.tasks ?? [],
-        });
+        };
+        const previous = data();
+        setData(next);
+        // La primera carga es lo que ya había: no se avisa.
+        if (previous)
+          for (const notice of freshNotices(previous, next)) {
+            for (const listener of listeners) listener(notice);
+          }
       }
     } catch {
       // Sin red o sin soporte: se queda lo que había.
@@ -96,8 +105,15 @@ export function createNotificationsStore(api: ReviewApi) {
     }
   }
 
+  /** Avisa de cada aviso que llega después de la última carga; devuelve cómo dejar de escuchar. */
+  function onFresh(listener: (notice: FreshNotice) => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  }
+
   return {
     data,
+    onFresh,
     load,
     markRead,
     markChangeRead,

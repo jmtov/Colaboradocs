@@ -1,4 +1,5 @@
 import { AccessPanel } from '@colaboradocs/review-ui';
+import { TabContent } from '@enrique/ui';
 import TagIcon from 'lucide-solid/icons/tag';
 import UserIcon from 'lucide-solid/icons/user';
 import UsersIcon from 'lucide-solid/icons/users';
@@ -9,7 +10,6 @@ import { usePresence } from '@/shared/presence/presence.hooks';
 import { type SettingsPageName, settingsPath } from '@/shared/router/router';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import PresenceMark from '@/shared/ui/PresenceStack/components/PresenceMark/PresenceMark';
-import TabContent from '@/shared/ui/TabContent/TabContent';
 import Tabs, { type TabEntry } from '@/shared/ui/Tabs/Tabs';
 import AccessToolbar from './components/AccessToolbar/AccessToolbar';
 import LabelRolesPanel from './components/LabelRolesPanel/LabelRolesPanel';

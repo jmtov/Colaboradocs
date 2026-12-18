@@ -1,5 +1,5 @@
 import type { Label } from '@colaboradocs/review-core';
-import { useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { useOverlay as useLayers } from '@enrique/ui';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { useOnline } from '@/shared/offline/online';
@@ -14,7 +14,7 @@ export function useDeckMenu(
   onChange: () => void,
 ) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const layers = useLayers();
   const labelPicker = useLabelPicker();
   const pin = usePin('deck', id);
@@ -31,7 +31,7 @@ export function useDeckMenu(
       await review.putDeckLabels(id(), ids);
       onChange();
     } catch {
-      snackbar.error('No se pudieron guardar las etiquetas.');
+      notify.error('No se pudieron guardar las etiquetas.');
     }
   }
 
@@ -45,10 +45,10 @@ export function useDeckMenu(
         try {
           await review.archiveDeck(id());
         } catch {
-          snackbar.error('No se pudo archivar.');
+          notify.error('No se pudo archivar.');
           return false;
         }
-        snackbar.success('Presentación archivada.');
+        notify.success('Presentación archivada.');
         onChange();
         return true;
       },

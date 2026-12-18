@@ -7,9 +7,9 @@ import type { Accessor } from 'solid-js';
 import { createSignal } from 'solid-js';
 import type { ActionMenuItem } from '../../../ActionMenu/ActionMenu.types';
 import ConfirmSheet from '../../../ConfirmSheet/ConfirmSheet';
+import { useNotify } from '../../../notify/useNotify';
 import { useOverlay } from '../../../overlay/useOverlay';
 import { useReview } from '../../../ReviewProvider/review.context';
-import { useSnackbar } from '../../../snackbar/useSnackbar';
 import type { AccessOutcome } from '../../../store/createAccessStore';
 import type { PersonEdit, PersonSheet } from '../../AccessPanel.types';
 import PinResultSheet from '../PinResultSheet/PinResultSheet';
@@ -20,7 +20,7 @@ export function usePersonRow(
   editSheet: Accessor<PersonSheet>,
 ) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const overlay = useOverlay();
   const access = review.access;
   const [busy, setBusy] = createSignal(false);
@@ -34,8 +34,8 @@ export function usePersonRow(
     setBusy(true);
     const result = await action();
     setBusy(false);
-    if (!result.ok) snackbar.error(result.message);
-    else if (done) snackbar.success(done);
+    if (!result.ok) notify.error(result.message);
+    else if (done) notify.success(done);
     return result;
   }
 

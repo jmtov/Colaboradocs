@@ -1,11 +1,11 @@
-import { useReview, useSnackbar } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
 import { createEffect } from 'solid-js';
 
 /** Las acciones de la bandeja de lo que no se envió; se cierra sola cuando no queda nada. */
 export function useSyncSheet(close: () => void) {
   const review = useReview();
-  const snackbar = useSnackbar();
+  const notify = useNotify();
   const overlay = useOverlay();
 
   createEffect(() => {
@@ -15,9 +15,9 @@ export function useSyncSheet(close: () => void) {
   async function copyText(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      snackbar.success('Texto copiado');
+      notify.success('Texto copiado');
     } catch {
-      snackbar.error('No se pudo copiar el texto.');
+      notify.error('No se pudo copiar el texto.');
     }
   }
 

@@ -15,7 +15,7 @@ const snackbar = { success: vi.fn(), error: vi.fn() };
 
 vi.mock('@colaboradocs/review-ui', () => ({
   useReview: () => ({ downloads }),
-  useSnackbar: () => snackbar,
+  useNotify: () => snackbar,
 }));
 
 afterEach(() => {

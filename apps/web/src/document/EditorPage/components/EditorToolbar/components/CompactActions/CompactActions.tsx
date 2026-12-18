@@ -11,7 +11,7 @@ import type { CompactActionsProps } from './CompactActions.types';
 export default function CompactActions(props: CompactActionsProps) {
   const actions = useCompactActions(props);
   const styleLabel = () =>
-    STYLE_OPTIONS.find((option) => option.id === props.current)?.label;
+    STYLE_OPTIONS.find((option) => option.id === props.current)?.title;
 
   return (
     <ActionIsland class={`${styles.actions} ${props.class ?? ''}`}>

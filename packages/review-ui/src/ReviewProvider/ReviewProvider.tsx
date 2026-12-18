@@ -1,10 +1,10 @@
 import type { PersonRef } from '@colaboradocs/review-core';
+import { useOverlay as useUiOverlay } from '@enrique/ui';
 import type { JSX } from 'solid-js';
+import { notifierFor } from '../notify/notify';
 import OverlayProvider from '../overlay/OverlayProvider';
 import type { SheetLayerProps } from '../overlay/overlay.types';
 import { discoverLegacyPrefixes } from '../session/session.utils';
-import SnackbarProvider from '../snackbar/SnackbarProvider';
-import { createSnackbarStore } from '../snackbar/snackbar.store';
 import { createReviewStore } from '../store/createReviewStore';
 import type { PersonAvatarRender, RoleField } from '../store/role.utils';
 import { ReviewContext } from './review.context';
@@ -39,7 +39,8 @@ function browserStorage(): Storage | null {
 
 export default function ReviewProvider(props: Props) {
   const storage = browserStorage();
-  const snackbar = createSnackbarStore();
+  // El OverlayProvider de @enrique/ui envuelve la app: los avisos salen por su snackbar.
+  const notifier = notifierFor(useUiOverlay());
   const store = createReviewStore({
     documentId: () => props.documentId ?? null,
     storage,
@@ -48,15 +49,12 @@ export default function ReviewProvider(props: Props) {
     roleField: () => props.roleField,
     personSheet: () => props.personSheet,
     personAvatar: () => props.personAvatar,
-    notify: (message, tone) => snackbar.show(message, { tone }),
+    notify: (message, tone) => notifier.show(message, { tone }),
   });
   store.start();
   return (
     <ReviewContext.Provider value={store}>
-      {/* Fuera de las hojas: así también ellas pueden dar avisos. */}
-      <SnackbarProvider store={snackbar}>
-        <OverlayProvider>{props.children}</OverlayProvider>
-      </SnackbarProvider>
+      <OverlayProvider>{props.children}</OverlayProvider>
     </ReviewContext.Provider>
   );
 }

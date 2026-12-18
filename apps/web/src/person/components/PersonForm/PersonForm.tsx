@@ -1,12 +1,11 @@
 import { MAX_NAME_LENGTH, MAX_ROLE_LENGTH } from '@colaboradocs/review-core';
 import type { PersonEdit } from '@colaboradocs/review-ui';
-import { FieldInput, FieldRow, Group } from '@enrique/ui';
+import { CheckRow, FieldInput, FieldRow, Group } from '@enrique/ui';
 import { createSignal, Show } from 'solid-js';
 import type { FieldErrors, SaveOutcome } from '@/shared/form/form.types';
 import { useForm } from '@/shared/form/useForm.hooks';
 import FormActions from '@/shared/ui/FormActions/FormActions';
 import FormError from '@/shared/ui/FormError/FormError';
-import styles from './PersonForm.module.css';
 
 type Field = 'name' | 'municipality';
 
@@ -106,15 +105,12 @@ export default function PersonForm(props: Props) {
             : 'Puede agregar y quitar personas, salvo a quien le dio acceso.'
         }
       >
-        <FieldRow label="Administrador">
-          <input
-            type="checkbox"
-            class={styles.check}
-            checked={isAdmin()}
-            disabled={props.adminLocked}
-            onChange={(event) => setIsAdmin(event.currentTarget.checked)}
-          />
-        </FieldRow>
+        <CheckRow
+          label="Administrador"
+          checked={isAdmin()}
+          disabled={props.adminLocked}
+          onChange={setIsAdmin}
+        />
       </Group>
       <FormError message={form.formError()} />
       <FormActions
