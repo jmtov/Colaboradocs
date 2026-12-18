@@ -1,12 +1,35 @@
 .section {
   position: sticky;
-  top: env(safe-area-inset-top, 0px);
+  top: 0;
+  /* La barra llega hasta el borde: su fondo (o el desvanecido) cubre también la hora y la isla. */
+  padding-top: env(safe-area-inset-top, 0px);
   z-index: var(--z-sticky);
   display: flex;
   flex-direction: column;
   background: var(--bg);
 }
 
+/* Detrás de las islas: el color se desvanece y, encima, capas de blur que crecen hacia arriba (blur progresivo). */
 .floating {
+  background: none;
+}
+
+.fade {
+  position: absolute;
+  inset: 0 0 calc(var(--fade-extend) * -0.5);
+  z-index: -1;
+  pointer-events: none;
   background: var(--fade-under-islands);
+}
+
+/* La capa `n` de `N` desenfoca `n` pasos y llega hasta `(N - n + 1) / N` de la altura. */
+.layer {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(calc(var(--layer) * var(--fade-blur-step)));
+  mask-image: linear-gradient(
+    to bottom,
+    var(--bg),
+    transparent calc((var(--layers) - var(--layer) + 1) / var(--layers) * 100%)
+  );
 }

@@ -44,6 +44,8 @@ describe('tokens de index.css', () => {
     '--skeleton-h',
     '--tab-w',
     '--tab-x',
+    '--layer',
+    '--layers',
     '--label-accent',
     '--label-tint',
     '--label-line',

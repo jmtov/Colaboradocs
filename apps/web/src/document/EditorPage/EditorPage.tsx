@@ -1,4 +1,10 @@
-import { Button, EmptyState, Menu, SectionTitle } from '@enrique/ui';
+import {
+  AttentionDot,
+  Button,
+  EmptyState,
+  Menu,
+  SectionTitle,
+} from '@enrique/ui';
 import CircleXIcon from 'lucide-solid/icons/circle-x';
 import LockIcon from 'lucide-solid/icons/lock';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
@@ -49,7 +55,6 @@ export default function EditorPage(props: Props) {
           onClick: () => void page.leave(),
         }}
         title={page.details().title || props.name}
-        status={page.status() === 'ready' ? statusText() : ''}
         actions={
           <Show when={page.status() === 'ready'}>
             <PrimaryAction
@@ -63,28 +68,31 @@ export default function EditorPage(props: Props) {
               }
               onClick={() => void page.publish()}
             />
-            <Menu
-              label="Más opciones del borrador"
-              items={[
-                {
-                  label: 'Guardar borrador',
-                  icon: SaveIcon,
-                  disabled:
-                    !page.dirty() ||
-                    hasErrors(page.detailsErrors()) ||
-                    page.saving() ||
-                    page.busy(),
-                  onSelect: () => void page.save(),
-                },
-                {
-                  label: 'Descartar',
-                  icon: TrashIcon,
-                  tone: 'danger' as const,
-                  disabled: page.busy(),
-                  onSelect: () => void page.discard(),
-                },
-              ]}
-            />
+            <AttentionDot show={page.dirty() && !page.saving()}>
+              <Menu
+                label="Más opciones del borrador"
+                items={[
+                  {
+                    label: 'Guardar borrador',
+                    description: statusText(),
+                    icon: SaveIcon,
+                    disabled:
+                      !page.dirty() ||
+                      hasErrors(page.detailsErrors()) ||
+                      page.saving() ||
+                      page.busy(),
+                    onSelect: () => void page.save(),
+                  },
+                  {
+                    label: 'Descartar',
+                    icon: TrashIcon,
+                    tone: 'danger' as const,
+                    disabled: page.busy(),
+                    onSelect: () => void page.discard(),
+                  },
+                ]}
+              />
+            </AttentionDot>
           </Show>
         }
       />

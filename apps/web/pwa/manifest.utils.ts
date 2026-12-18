@@ -63,7 +63,7 @@ export function headTags(config: PwaConfig) {
       tag: 'meta',
       attrs: {
         name: 'apple-mobile-web-app-status-bar-style',
-        content: 'default',
+        content: 'black-translucent',
       },
     },
   ] as const;

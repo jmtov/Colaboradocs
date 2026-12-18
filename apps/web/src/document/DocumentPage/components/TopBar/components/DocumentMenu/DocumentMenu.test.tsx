@@ -75,7 +75,8 @@ const labels = (host: HTMLElement) => {
   return menuItems(openMenu(trigger)).map(itemLabel);
 };
 
-const dot = (host: HTMLElement) => host.querySelector('[class*="dot"]');
+const dot = (host: HTMLElement) =>
+  host.querySelector('[data-part="attention-dot"] > [aria-hidden="true"]');
 
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose();

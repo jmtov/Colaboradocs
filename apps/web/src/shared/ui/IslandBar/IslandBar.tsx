@@ -1,4 +1,4 @@
-import { Button } from '@enrique/ui';
+import { Button, TextMarquee } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import { type JSX, Show } from 'solid-js';
 import { navigate } from '@/shared/router/router';
@@ -11,7 +11,7 @@ import styles from './IslandBar.module.css';
 type Props = {
   /** El regreso, en su propio bloque. Con `href` es un enlace; con `onClick`, un botón (p. ej. para preguntar antes de salir). */
   back?: { label: string; href?: string; onClick?: () => void };
-  /** Dónde se está: va suelto, junto al regreso. */
+  /** Dónde se está: va suelto, junto al regreso, en una línea (si no cabe, se desliza). */
   title: JSX.Element;
   /** La página ya tiene un título grande: este solo aparece cuando aquel deja de verse. */
   titleAfterScroll?: boolean;
@@ -52,7 +52,7 @@ export default function IslandBar(props: Props) {
               [styles.hidden ?? '']: props.titleAfterScroll && !scrolled(),
             }}
           >
-            {props.title}
+            <TextMarquee render={() => props.title} />
           </div>
           <Show when={props.status}>
             <span class={styles.status} role="status">

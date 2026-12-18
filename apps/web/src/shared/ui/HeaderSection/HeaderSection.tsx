@@ -1,5 +1,6 @@
-import { type JSX, onCleanup, Show } from 'solid-js';
+import { For, type JSX, onCleanup, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { BLUR_LAYER_COUNT, BLUR_LAYERS } from './HeaderSection.constants';
 import styles from './HeaderSection.module.css';
 import { noticesSlot, trackHeaderSection } from './notices';
 
@@ -25,6 +26,21 @@ export default function HeaderSection(props: Props) {
     >
       <Show when={noticesSlot()}>
         {(notices) => <Dynamic component={notices()} />}
+      </Show>
+      <Show when={props.floating}>
+        <div
+          class={styles.fade}
+          // biome-ignore lint/plugin: el número de capas es un dato de runtime (`HeaderSection.constants.ts`)
+          style={{ '--layers': BLUR_LAYER_COUNT }}
+          aria-hidden="true"
+        >
+          <For each={BLUR_LAYERS}>
+            {(layer) => (
+              // biome-ignore lint/plugin: la capa que es, dato de runtime
+              <span class={styles.layer} style={{ '--layer': layer }} />
+            )}
+          </For>
+        </div>
       </Show>
       {props.children}
     </div>

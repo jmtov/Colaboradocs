@@ -270,6 +270,17 @@ const pickRow = (root: ParentNode, label: string): HTMLButtonElement => {
   throw new Error(`falta la fila «${label}»`);
 };
 
+/** El estado del borrador vive en el menú «⋯»: la descripción de «Guardar borrador». */
+function saveStatus(host: HTMLElement): string | undefined {
+  return menuItem('Guardar borrador', host)
+    ?.querySelector('[data-part="menu-item-description"]')
+    ?.textContent?.trim();
+}
+
+/** Hay punto de atención sobre el botón «⋯» (la lib lo marca con `data-part`). */
+const attentionDot = (host: HTMLElement) =>
+  host.querySelector('[data-part="attention-dot"] > [aria-hidden="true"]');
+
 /** El último botón con ese texto (o nombre, si es solo ícono) exacto: las hojas se montan después de la página. */
 const button = (root: ParentNode, text: string): HTMLButtonElement => {
   const found = [...root.querySelectorAll('button')]
@@ -350,7 +361,7 @@ describe('EditorPage', () => {
     // el glosario no está en el editor: va debajo, con su propia lista
     expect(titles(host)).toEqual(['Primera']);
     expect(editor.getText()).toContain('Hola');
-    expect(host.textContent).toContain('Sin cambios');
+    expect(saveStatus(host)).toBe('Sin cambios');
     expect(button(host, 'Guardar borrador').disabled).toBe(true);
     expect(button(host, 'Publicar…').disabled).toBe(true);
   });
@@ -373,7 +384,7 @@ describe('EditorPage', () => {
     const host = mount();
     const editor = await editorOf(host);
     expect(editor.getText()).toContain('Del borrador');
-    expect(host.textContent).toContain('Borrador guardado');
+    expect(saveStatus(host)).toBe('Borrador guardado');
   });
 
   it('escribir marca cambios sin guardar; guardar manda la revisión y limpia el aviso', async () => {
@@ -382,7 +393,7 @@ describe('EditorPage', () => {
     const editor = await editorOf(host);
     typeAtEndOf(editor, 'Mundo', ' nuevo');
     await wait(20);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
 
     button(host, 'Guardar borrador').click();
     await wait();
@@ -391,7 +402,7 @@ describe('EditorPage', () => {
     expect(calls.puts[0]?.content.sections[0]?.html).toBe(
       '<p>Hola</p><p>Mundo nuevo</p>',
     );
-    expect(host.textContent).toContain('Borrador guardado');
+    expect(saveStatus(host)).toBe('Borrador guardado');
 
     typeAtEndOf(editor, 'Hola', ' otra vez');
     await wait(20);
@@ -412,6 +423,25 @@ describe('EditorPage', () => {
     expect(editor.getText()).toContain('Hola!!');
   });
 
+  it('el punto del botón «⋯» avisa de cambios sin guardar: no aparece sin cambios ni al guardar', async () => {
+    fakeApi({ putDelay: 300 });
+    const host = mount();
+    const editor = await editorOf(host);
+    expect(attentionDot(host)).toBeNull();
+
+    typeAtEndOf(editor, 'Hola', ' punto');
+    await wait(20);
+    expect(attentionDot(host)).not.toBeNull();
+
+    button(host, 'Guardar borrador').click();
+    await wait(50);
+    // Guardando: el estado ya es «Guardando…», no hay nada pendiente que ver.
+    expect(attentionDot(host)).toBeNull();
+    await wait(500);
+    expect(attentionDot(host)).toBeNull();
+    expect(saveStatus(host)).toBe('Borrador guardado');
+  });
+
   it('lo que se escribe mientras se guarda sigue pendiente y no se pierde', async () => {
     const calls = fakeApi({ putDelay: 300 });
     const host = mount();
@@ -422,14 +452,14 @@ describe('EditorPage', () => {
     await wait(50);
     typeAtEndOf(editor, 'Hola primero', ' segundo');
     await wait(500);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait(500);
     expect(calls.puts.map((put) => put.content.sections[0]?.html)).toEqual([
       '<p>Hola primero</p><p>Mundo</p>',
       '<p>Hola primero segundo</p><p>Mundo</p>',
     ]);
-    expect(host.textContent).toContain('Borrador guardado');
+    expect(saveStatus(host)).toBe('Borrador guardado');
   });
 
   it('el título se edita en el documento y se guarda', async () => {
@@ -438,7 +468,7 @@ describe('EditorPage', () => {
     const editor = await editorOf(host);
     typeAtEndOf(editor, 'Primera', ', corregida');
     await wait(20);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait();
     expect(calls.puts[0]?.content.sections[0]?.title).toBe(
@@ -457,7 +487,7 @@ describe('EditorPage', () => {
     write(sheetInputs('Descripción')[0] as HTMLInputElement, 'Qué hay aquí');
     button(document.body, 'Aplicar').click();
     await wait(300);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait();
     const saved = calls.puts[0]?.content.sections;
@@ -478,7 +508,7 @@ describe('EditorPage', () => {
     write(sheetInputs('Descripción')[0] as HTMLInputElement, 'algo');
     button(document.body, 'Cancelar').click();
     await wait(300);
-    expect(host.textContent).toContain('Sin cambios');
+    expect(saveStatus(host)).toBe('Sin cambios');
   });
 
   it('dejar la descripción vacía otra vez no cuenta como un cambio', async () => {
@@ -489,12 +519,12 @@ describe('EditorPage', () => {
     write(sheetInputs('Descripción')[0] as HTMLInputElement, 'algo');
     button(document.body, 'Aplicar').click();
     await wait(300);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     await openSettings(host, 'uno');
     write(sheetInputs('Descripción')[0] as HTMLInputElement, '');
     button(document.body, 'Aplicar').click();
     await wait(300);
-    expect(host.textContent).toContain('Sin cambios');
+    expect(saveStatus(host)).toBe('Sin cambios');
   });
 
   it('el título, la descripción y el tipo se editan a la vista, antes del contenido, y se guardan', async () => {
@@ -523,7 +553,7 @@ describe('EditorPage', () => {
       ?.click();
     await wait(300);
     expect(host.querySelector('h1')?.textContent).toBe('Otro título');
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait();
     expect(calls.puts[0]?.content).toMatchObject({
@@ -739,7 +769,7 @@ describe('EditorPage', () => {
     button(document.body, 'Aplicar').click();
     await wait(300);
     expect(host.textContent).toContain('Ostrom, 1990');
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait();
     expect(calls.puts[0]?.content.sources).toEqual([
@@ -970,7 +1000,7 @@ describe('EditorPage', () => {
     write(sheetInputs('Aparece como')[0] as HTMLInputElement, 'AMO, A.M.O.');
     button(document.body, 'Aplicar').click();
     await wait(300);
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     button(host, 'Guardar borrador').click();
     await wait();
     expect(calls.puts[0]?.content.glossaryTerms).toEqual({
@@ -1058,7 +1088,7 @@ describe('EditorPage', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(
       'Otra persona guardó',
     );
-    expect(host.textContent).toContain('Cambios sin guardar');
+    expect(saveStatus(host)).toBe('Cambios sin guardar');
     expect(button(host, 'Recargar el borrador')).toBeDefined();
   });
 

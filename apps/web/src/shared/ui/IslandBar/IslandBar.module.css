@@ -9,9 +9,9 @@
 }
 
 .title {
-  display: flex;
   flex: 1 1 0;
   min-width: 0;
+  white-space: nowrap;
   font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
   color: var(--muted);
   transition:
@@ -27,6 +27,7 @@
 
 .status {
   flex: none;
+  white-space: nowrap;
   font: var(--font-size-xs) var(--font-mono);
   color: var(--muted);
 }

@@ -3,6 +3,7 @@ import { createSignal, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import HeaderSection from './HeaderSection';
+import { BLUR_LAYER_COUNT } from './HeaderSection.constants';
 import { hasHeaderSection, registerNotices } from './notices';
 
 const disposers: (() => void)[] = [];
@@ -58,5 +59,31 @@ describe('HeaderSection', () => {
     expect(hasHeaderSection()).toBe(true);
     setShown(false);
     expect(hasHeaderSection()).toBe(false);
+  });
+
+  it('con `floating` hay BLUR_LAYER_COUNT capas de blur, cada una con su `--layer` de 1 a N', () => {
+    const host = mount(() => (
+      <HeaderSection floating>
+        <header>Encabezado</header>
+      </HeaderSection>
+    ));
+    const fade = host.querySelector<HTMLElement>('[aria-hidden="true"]');
+    expect(fade?.style.getPropertyValue('--layers')).toBe(
+      String(BLUR_LAYER_COUNT),
+    );
+    const layers = [...(fade?.children ?? [])] as HTMLElement[];
+    expect(layers).toHaveLength(BLUR_LAYER_COUNT);
+    expect(layers.map((l) => l.style.getPropertyValue('--layer'))).toEqual(
+      Array.from({ length: BLUR_LAYER_COUNT }, (_, i) => String(i + 1)),
+    );
+  });
+
+  it('sin `floating` no hay capas de blur', () => {
+    const host = mount(() => (
+      <HeaderSection>
+        <header>Encabezado</header>
+      </HeaderSection>
+    ));
+    expect(host.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

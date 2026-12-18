@@ -23,7 +23,10 @@
   );
 
   /* El desvanecido bajo los bloques flotantes: el contenido que pasa por debajo se pierde en el fondo. */
-  --fade-under-islands: linear-gradient(to bottom, var(--bg) 55%, transparent);
+  --fade-under-islands: linear-gradient(to bottom, var(--bg), transparent);
+  --fade-blur-step: 4px;
+  /* Cuánto se prolonga el desvanecido con blur bajo la cabecera. */
+  --fade-extend: calc(2rem + env(safe-area-inset-bottom));
   /* La barra de bloques flotantes (`IslandBar`): su margen, el bloque (botón, relleno y borde) y el hueco de abajo. */
   --island-bar-height: calc(
     var(--space-2) +

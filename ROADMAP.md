@@ -298,7 +298,7 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Evento sin contenido: `{ type, documentId }`.
 - [x] Ticket de un solo uso para conectar, igual para web y daemon.
 - [x] La web vuelve a pedir lo que cambió; el daemon consulta al instante y deja el sondeo de respaldo.
-- [x] Indicador «Claude está escuchando» y presencia: quién está conectado en la plataforma y quién ve cada documento (caras con tooltip, hoja «Viendo este documento»/«Conectados», cuadrito verde en Configuración → Personas). El agente cuenta solo con una sesión escuchando (`listening`). Fuente intercambiable en `shared/presence`; caduca a los 75 s. Sin desplegar; falta probarlo con dos dispositivos.
+- [x] Indicador «Claude está escuchando» y presencia: quién está conectado en la plataforma y quién ve cada documento (caras con tooltip, hoja «Viendo este documento»/«Conectados», cuadrito verde en Configuración → Personas). El agente cuenta solo con una sesión escuchando (`listening`). Fuente intercambiable en `shared/presence`; caduca a los 75 s. Probado en local con personas reales (2026-12-18); sin desplegar.
 - [x] Desplegado con su configuración (2026-12-17); falta probar el canal en vivo en producción con sesión iniciada.
 
 ### 4. Notificaciones (2026-12-17)
@@ -317,8 +317,11 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Título pequeño en la barra solo tras ~200 px de scroll en las páginas con título grande.
 - [x] Presencia abajo a la derecha (`PresenceDock`); barra de formato del editor flotante, sin fondo.
 - [x] Home: una sola lista por última edición (`updated`); el tipo es solo un filtro.
+- [x] Título de la barra en una línea (`TextMarquee`); el estado del editor vive en el menú ⋯, con un punto (`AttentionDot`, ya en `@enrique/ui` 0.18.0) que avisa de cambios sin guardar.
+- [x] Blur progresivo bajo la barra (capas, `BLUR_LAYER_COUNT`) y barra pegada al borde con `env(safe-area-inset-top)`; PWA con `apple-mobile-web-app-status-bar-style: black-translucent` (las instalaciones previas lo toman al reinstalar).
 - [ ] Pasar a la barra nueva los esqueletos de carga y la barra de error del documento (`DocumentBar`).
-- [ ] Mover `ActionIsland`/`IslandBar` a `@enrique/ui` (requiere publicar versión de la lib).
+- [ ] Mover `ActionIsland`/`IslandBar` a `@enrique/ui`.
+- [ ] Editar en el lugar, sin vista de edición, y luego varias personas a la vez: primero una persona con sección editable, después reserva por sección con el canal en vivo; CRDT solo si hace falta.
 - [ ] Sin Configuración/Salir en el menú ⋯ del documento si hay botón volver (solo en la home); revisar si molesta.
 
 ### Fuera de alcance

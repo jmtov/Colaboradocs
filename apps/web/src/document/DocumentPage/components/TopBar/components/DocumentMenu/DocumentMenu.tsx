@@ -1,5 +1,5 @@
 import { useOverlay, useReview } from '@colaboradocs/review-ui';
-import { Menu, type MenuGroup } from '@enrique/ui';
+import { AttentionDot, Menu, type MenuGroup } from '@enrique/ui';
 import BellIcon from 'lucide-solid/icons/bell';
 import CloudCheckIcon from 'lucide-solid/icons/cloud-check';
 import DownloadIcon from 'lucide-solid/icons/download';
@@ -7,11 +7,9 @@ import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import PrinterIcon from 'lucide-solid/icons/printer';
 import SettingsIcon from 'lucide-solid/icons/settings';
-import { Show } from 'solid-js';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
 import NotificationsSheet from '@/shared/ui/Notifications/components/NotificationsSheet/NotificationsSheet';
 import { useUserMenu } from '@/shared/ui/UserMenu/UserMenu.hooks';
-import styles from './DocumentMenu.module.css';
 
 type Props = {
   documentId: string;
@@ -75,11 +73,8 @@ export default function DocumentMenu(props: Props) {
   ];
 
   return (
-    <span class={styles.wrap}>
+    <AttentionDot show={unread() > 0}>
       <Menu label="Más opciones del documento" groups={groups()} />
-      <Show when={unread() > 0}>
-        <span class={styles.dot} aria-hidden="true" />
-      </Show>
-    </span>
+    </AttentionDot>
   );
 }

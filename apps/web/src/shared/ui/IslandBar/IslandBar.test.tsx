@@ -130,3 +130,28 @@ describe('IslandBar: estado y acciones', () => {
     expect(one?.parentElement).toBe(two?.parentElement);
   });
 });
+
+describe('IslandBar: título en una línea', () => {
+  it('el título se renderiza dentro del TextMarquee, sin partirse', () => {
+    const host = mount({ title: 'Un título muy largo para la barra' });
+    expect(titleBox(host)?.textContent).toBe(
+      'Un título muy largo para la barra',
+    );
+    expect(
+      titleBox(host)?.querySelector('[class*="text-marquee"]'),
+    ).not.toBeNull();
+  });
+
+  it('el contenido interactivo del título sigue funcionando', () => {
+    const onClick = vi.fn();
+    const host = mount({
+      title: (
+        <button type="button" onClick={onClick}>
+          Ajustes
+        </button>
+      ),
+    });
+    host.querySelector('button')?.click();
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+});
