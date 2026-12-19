@@ -7,23 +7,12 @@
  * contador; solo se pone en el lado que tiene barra, sin ella la slide usa su margen normal.
  */
 .stage {
-  /*
-   * Fijo arriba y a los lados, con el alto de la pantalla GRANDE (`lvh`): en Safari móvil, `inset: 0` solo llega
-   * hasta la barra de herramientas y debajo asomaría el fondo de la página. El deck llena toda la caja y la
-   * zona que tapa el navegador abajo se descuenta con `--hidden-bottom` (`100lvh - 100dvh`).
-   */
+  /* A los cuatro bordes, los mismos que el contenedor de las barras (`.bars`): así lo que miden las barras es lo que tapan. */
   position: fixed;
-  inset: 0 0 auto;
-  height: 100vh;
-  height: 100lvh;
+  inset: 0;
   min-height: 100%;
-  /* Lo que el navegador móvil deja tapado abajo (su barra de herramientas): 0 donde no hay. */
-  --hidden-bottom: 0px;
   --deck-inset-top: var(--bar-top-h, var(--safe-top, 0px));
-  --deck-inset-bottom: calc(
-    var(--bar-bottom-h, var(--safe-bottom, 0px)) +
-    var(--hidden-bottom)
-  );
+  --deck-inset-bottom: var(--bar-bottom-h, var(--safe-bottom, 0px));
 }
 
 .barTop {
@@ -51,10 +40,4 @@
   pointer-events: none;
   /* Por encima de las hojas (z-fixed): su fondo las cubre y la barra no se oscurece. */
   z-index: var(--z-chrome);
-}
-
-@supports (height: 100lvh) and (height: 100dvh) {
-  .stage {
-    --hidden-bottom: calc(100lvh - 100dvh);
-  }
 }
