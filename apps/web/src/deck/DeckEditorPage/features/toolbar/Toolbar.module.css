@@ -9,13 +9,17 @@
   color: var(--muted);
 }
 
+/* La barra de arriba: no tapa el puntero entre las islas (estas lo recuperan). */
+.top {
+  pointer-events: none;
+}
+
 /* La barra de abajo, centrada; el `SafeArea` que la envuelve la sube sobre el indicador de inicio. */
 .dock {
-  position: fixed;
-  inset: auto var(--gutter-right) var(--space-4) var(--gutter-left);
-  z-index: var(--z-sticky);
   display: flex;
   justify-content: center;
+  /* El hueco al borde va como padding: `--bar-bottom-h` (lo que mide quien monta la barra) ya lo incluye. */
+  padding: 0 var(--gutter-right) var(--space-4) var(--gutter-left);
   pointer-events: none;
 }
 

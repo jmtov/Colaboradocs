@@ -25,6 +25,10 @@ const { html } = renderDeck(deck, theme, { registry });   // valida antes de dib
 
 Área segura: la raíz no declara `--safe-*`; hereda los de la página (`var(--safe-top, 0px)`). El documento suelto los define con `env()` sobre la raíz.
 
+Espacio tapado por el padre (contrato): si barras fijas flotan sobre el deck, el padre declara `--deck-inset-top`, `--deck-inset-right`, `--deck-inset-bottom` y `--deck-inset-left` (cualquier longitud CSS; ya incluyen el área segura que corresponda). El deck ocupa todo el espacio, el fondo llega a los bordes y cada slide suma esas variables a sus márgenes (tokens `pad-top`, `pad-bottom`, `pad-x`, `eyebrow-top`, `controls-top`, `hud-bottom`), no la raíz ni el carril. Sin ellas, cada lado vale `var(--safe-<lado>, 0px)`. `pad-x` usa el mayor de left y right.
+
+Aire propio con barras encima (opcional): `--deck-offset-top` y `--deck-offset-bottom` reemplazan solo el aire propio de la slide (eyebrow y controles arriba, contador abajo) que se suma al inset; la franja entre eyebrow y contenido, y entre contenido y contador, no cambia. Sin ellas, valen los márgenes de siempre (el visor y el export no cambian). Padding superior efectivo con barra: inset + offset + franja; sin barra: inset + margen normal.
+
 Opciones: `registry` (componentes y CSS propios de un tema o deck), `strings` (textos de la interfaz), `fontsPath`, `preview` (modo vista previa), `skipValidation`.
 
 ## Cómo dibuja

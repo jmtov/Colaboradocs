@@ -19,6 +19,8 @@ type Props = {
   status?: JSX.Element;
   /** Las acciones de la página, juntas en un bloque. */
   actions?: JSX.Element;
+  /** Sin desvanecido ni blur detrás de los bloques (la barra flota sobre algo que no es la página). */
+  fade?: boolean;
 };
 
 /** El encabezado de las páginas: sin barra, solo bloques flotantes y el título. */
@@ -26,7 +28,7 @@ export default function IslandBar(props: Props) {
   const scrolled = useScrolledPast(BIG_TITLE_SCROLL);
 
   return (
-    <HeaderSection floating>
+    <HeaderSection floating fade={props.fade}>
       <header class={styles.top}>
         <div class={styles.inner}>
           <Show when={props.back?.href || props.back?.onClick}>

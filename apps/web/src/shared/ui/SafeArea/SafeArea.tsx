@@ -12,10 +12,16 @@ export default function SafeArea(props: {
   edges: SafeEdge[];
   children?: JSX.Element;
   class?: string;
+  /** El elemento, para quien necesite medirlo. */
+  ref?: (element: HTMLDivElement) => void;
 }) {
   const classes = () =>
     [...props.edges.map((edge) => styles[edge]), props.class]
       .filter(Boolean)
       .join(' ');
-  return <div class={classes()}>{props.children}</div>;
+  return (
+    <div class={classes()} ref={props.ref}>
+      {props.children}
+    </div>
+  );
 }

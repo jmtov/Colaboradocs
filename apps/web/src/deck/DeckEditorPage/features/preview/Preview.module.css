@@ -1,6 +1,20 @@
-/* La vista previa va debajo de la barra: el área segura de arriba no cuenta; abajo y a los lados el deck la hereda de `index.css`. */
+/*
+ * El deck llena la pantalla; las barras del editor flotan encima y le dicen cuánto le tapan
+ * (`--deck-inset-*`, ver el README de deck-render). Arriba, `--bar-top-h` ya trae el área segura;
+ * abajo, `--bar-bottom-h` trae la suya (y el hueco al borde) y falta la zona que tapa el navegador. A los lados, el área
+ * segura que hereda del documento (valor por omisión de las `--deck-inset-*`). `--deck-offset-*`: el aire
+ * (1rem) entre las barras y el eyebrow / el contador.
+ */
 .preview {
-  --safe-top: 0px;
+  --deck-inset-top: var(--bar-top-h, 0px);
+  --deck-offset-top: var(--space-4);
+  --deck-offset-bottom: var(--space-4);
+  --deck-inset-bottom: calc(
+    var(--bar-bottom-h, 0px) +
+    var(--hidden-bottom, 0px)
+  );
+  /* Lo que el navegador móvil deja tapado abajo (su barra de herramientas): 0 donde no hay. */
+  --hidden-bottom: 0px;
   position: absolute;
   inset: 0;
 }
@@ -14,4 +28,10 @@
   background: var(--danger);
   color: var(--on-danger);
   font-size: var(--font-size-sm);
+}
+
+@supports (height: 100lvh) and (height: 100dvh) {
+  .preview {
+    --hidden-bottom: calc(100lvh - 100dvh);
+  }
 }

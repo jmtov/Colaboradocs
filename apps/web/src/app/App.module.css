@@ -12,6 +12,9 @@
   --page-ease: var(--ease-smooth);
   --page-shift: -2rem;
 
+  /* Que la página llene la pantalla: lo fijo de dentro (el editor) no cuenta para el alto del body. */
+  min-height: 100vh;
+
   transition:
     opacity var(--page-duration) var(--page-ease),
     transform var(--page-duration) var(--page-ease);

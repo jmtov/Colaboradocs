@@ -245,7 +245,7 @@ export const BASE_CSS = `
   .deck-root .content { grid-template-columns: minmax(0, 1fr); }
   .deck-root .content > .cell { grid-column: 1 / -1 !important; grid-row: auto !important; }
   .deck-root .timeline { grid-auto-flow: row; row-gap: 1.5rem; } .deck-root .timeline::before { display: none; }
-  .deck-root .slide { --slide-pt: 4.2rem; --slide-pb: 4rem; }
+  .deck-root .slide { --slide-pt: var(--pad-top-narrow); --slide-pb: var(--pad-bottom-narrow); }
   .deck-root .controls span { display: none; }
 }
 

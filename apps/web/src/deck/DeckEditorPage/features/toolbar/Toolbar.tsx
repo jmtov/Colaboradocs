@@ -21,7 +21,13 @@ import { useDeckFiles } from './Toolbar.hooks';
 import styles from './Toolbar.module.css';
 import { useToolSheets } from './ToolSheets.hooks';
 
-type Props = { actions: EditorActions };
+type Props = {
+  actions: EditorActions;
+  /** La barra de arriba (con el área segura dentro), para que quien la monta mida lo que tapa. */
+  topRef?: (element: HTMLDivElement) => void;
+  /** La barra flotante de abajo, para que quien la monta mida lo que tapa. */
+  dockRef?: (element: HTMLDivElement) => void;
+};
 
 const SAVE_LABELS = {
   idle: '',
@@ -62,96 +68,107 @@ export default function Toolbar(props: Props) {
   const tools = useToolSheets();
   return (
     <>
-      <IslandBar
-        back={{
-          label: 'Volver a la presentación, en esta slide',
-          onClick: props.actions.view,
-        }}
-        title={deckStore.deck.title}
-        status={
-          <>
-            <Show when={deckStore.issues().length > 0}>
-              <span
-                class={styles.issues}
-                title={deckStore
-                  .issues()
-                  .map((i) => `${i.path}: ${i.message}`)
-                  .join('\n')}
-              >
-                {deckStore.issues().length}{' '}
-                {deckStore.issues().length === 1 ? 'problema' : 'problemas'}
-              </span>{' '}
-            </Show>
-            {props.actions.error() ?? SAVE_LABELS[props.actions.saveState()]}
-          </>
-        }
-        actions={
-          <>
-            <Menu
-              label={'Opciones'}
-              groups={[
-                {
-                  items: [
-                    {
-                      label: 'Configuración de la presentación',
-                      description: 'Tema y variante',
-                      icon: SlidersIcon,
-                      onSelect: () => void overlay.sheet(DeckSettingsSheet, {}),
-                    },
-                  ],
-                },
-                {
-                  label: 'Vista',
-                  items: [
-                    {
-                      label: 'Ver celdas',
-                      description:
-                        'Dibuja columnas, filas y celdas en la vista previa',
-                      icon: GridIcon,
-                      checked: viewStore.showCells(),
-                      onSelect: () => viewStore.toggleCells(),
-                    },
-                  ],
-                },
-                {
-                  label: 'Archivo',
-                  items: [
-                    {
-                      label: 'Importar JSON…',
-                      icon: UploadIcon,
-                      onSelect: () => files.importInput()?.click(),
-                    },
-                    {
-                      label: 'Exportar JSON',
-                      icon: ArrowDownIcon,
-                      onSelect: files.exportDeck,
-                    },
-                  ],
-                },
-                {
-                  items: [
-                    {
-                      label: 'Descartar cambios',
-                      description: 'Vuelve a lo último publicado',
-                      icon: TrashIcon,
-                      tone: 'danger' as const,
-                      onSelect: props.actions.discard,
-                    },
-                  ],
-                },
-              ]}
-            />
-            <PrimaryAction
-              icon={UploadIcon}
-              text="Publicar"
-              disabled={props.actions.publishing()}
-              onClick={props.actions.publish}
-            />
-          </>
-        }
-      />
+      <div class={styles.top} ref={(el) => props.topRef?.(el)}>
+        <IslandBar
+          fade={false}
+          back={{
+            label: 'Volver a la presentación, en esta slide',
+            onClick: props.actions.view,
+          }}
+          title={deckStore.deck.title}
+          status={
+            <>
+              <Show when={deckStore.issues().length > 0}>
+                <span
+                  class={styles.issues}
+                  title={deckStore
+                    .issues()
+                    .map((i) => `${i.path}: ${i.message}`)
+                    .join('\n')}
+                >
+                  {deckStore.issues().length}{' '}
+                  {deckStore.issues().length === 1 ? 'problema' : 'problemas'}
+                </span>{' '}
+              </Show>
+              {props.actions.error() ?? SAVE_LABELS[props.actions.saveState()]}
+            </>
+          }
+          actions={
+            <>
+              <Menu
+                label={'Opciones'}
+                groups={[
+                  {
+                    items: [
+                      {
+                        label: 'Configuración de la presentación',
+                        description: 'Tema y variante',
+                        icon: SlidersIcon,
+                        onSelect: () =>
+                          void overlay.sheet(DeckSettingsSheet, {}),
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Vista',
+                    items: [
+                      {
+                        label: 'Ver celdas',
+                        description:
+                          'Dibuja columnas, filas y celdas en la vista previa',
+                        icon: GridIcon,
+                        checked: viewStore.showCells(),
+                        onSelect: () => viewStore.toggleCells(),
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Archivo',
+                    items: [
+                      {
+                        label: 'Importar JSON…',
+                        icon: UploadIcon,
+                        onSelect: () => files.importInput()?.click(),
+                      },
+                      {
+                        label: 'Exportar JSON',
+                        icon: ArrowDownIcon,
+                        onSelect: files.exportDeck,
+                      },
+                    ],
+                  },
+                  {
+                    items: [
+                      {
+                        label: 'Descartar cambios',
+                        description: 'Vuelve a lo último publicado',
+                        icon: TrashIcon,
+                        tone: 'danger' as const,
+                        onSelect: props.actions.discard,
+                      },
+                    ],
+                  },
+                ]}
+              />
+              <PrimaryAction
+                icon={UploadIcon}
+                text="Publicar"
+                disabled={props.actions.publishing()}
+                onClick={props.actions.publish}
+              />
+            </>
+          }
+        />
+        <Show when={files.message()}>
+          {(text) => <span class={styles.message}>{text()}</span>}
+        </Show>
+      </div>
       {/* Barra flotante abajo (al alcance del pulgar, en cualquier pantalla): lista y campos viven en hojas. */}
-      <SafeArea edges={['bottom']} class={styles.dock}>
+      <SafeArea
+        edges={['bottom']}
+        class={styles.dock}
+        ref={(el) => props.dockRef?.(el)}
+      >
         <ActionIsland>
           <UndoRedo />
           <Button
@@ -181,9 +198,6 @@ export default function Toolbar(props: Props) {
         hidden
         onChange={files.onImport}
       />
-      <Show when={files.message()}>
-        {(text) => <span class={styles.message}>{text()}</span>}
-      </Show>
     </>
   );
 }

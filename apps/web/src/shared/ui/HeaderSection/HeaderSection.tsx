@@ -9,6 +9,8 @@ type Props = {
   children: JSX.Element;
   /** Sin fondo sólido ni barra: el contenido se desvanece por debajo de los bloques. */
   floating?: boolean;
+  /** Con `floating`: sin desvanecido ni blur detrás de los bloques (p. ej. sobre contenido que no es del color de la página). Por omisión se pinta. */
+  fade?: boolean;
 };
 
 /**
@@ -27,7 +29,7 @@ export default function HeaderSection(props: Props) {
       <Show when={noticesSlot()}>
         {(notices) => <Dynamic component={notices()} />}
       </Show>
-      <Show when={props.floating}>
+      <Show when={props.floating && props.fade !== false}>
         <div
           class={styles.fade}
           // biome-ignore lint/plugin: el número de capas es un dato de runtime (`HeaderSection.constants.ts`)

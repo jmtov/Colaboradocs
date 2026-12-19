@@ -1,31 +1,29 @@
+/* Misma estructura que el editor: lienzo a los cuatro bordes y las islas flotando encima. */
 .app {
-  display: grid;
-  /* Fijo a los cuatro bordes físicos: no depende de cómo mida `dvh` el navegador. */
+  /* Alto de la pantalla grande (`lvh`), como el editor: el lienzo llega bajo la barra del navegador móvil. */
   position: fixed;
-  inset: 0;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "toolbar" "preview";
-}
-
-.toolbar {
-  display: flex;
-  grid-area: toolbar;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-w) solid var(--line);
-}
-
-.spacer {
-  flex: 1;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
 }
 
 .preview {
+  --island-top-h: 3.5rem;
+  --island-bottom-h: 4.5rem;
+  --hidden-bottom: 0px;
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-area: preview;
   place-items: center;
-  padding: var(--space-5);
+  /* El espacio libre entre las islas: área segura, isla de arriba (~3.5rem) y barra de abajo (~4.5rem). */
+  padding-block: calc(var(--safe-top) + var(--island-top-h))
+    calc(
+      var(--safe-bottom) +
+      var(--island-bottom-h) +
+      var(--space-4) +
+      var(--hidden-bottom)
+    );
+  padding-inline: var(--gutter);
   background: var(--fill);
 }
 
@@ -33,4 +31,42 @@
   width: min(100%, 60rem);
   aspect-ratio: 16 / 9;
   background: var(--bg);
+}
+
+/* Como `IslandBar`: el área segura arriba y los bloques en una fila. */
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--z-chrome);
+  padding-top: var(--safe-top);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding-block: var(--space-2) var(--space-3);
+  padding-inline: var(--gutter);
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Como el `.dock` de la barra de abajo. */
+.dock {
+  position: fixed;
+  inset: auto var(--gutter-right) var(--space-4) var(--gutter-left);
+  z-index: var(--z-sticky);
+  display: flex;
+  justify-content: center;
+}
+
+@supports (height: 100lvh) and (height: 100dvh) {
+  .preview {
+    --hidden-bottom: calc(100lvh - 100dvh);
+  }
 }

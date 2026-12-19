@@ -1,23 +1,34 @@
+/*
+ * La vista previa llena la pantalla y las dos barras flotan encima, para que el fondo de la slide llegue
+ * a los bordes. Cada barra publica lo que tapa: `--bar-top-h` (la barra de arriba, ya con el área segura
+ * dentro) y `--bar-bottom-h` (la de abajo, con su área segura); `Preview` las convierte en `--deck-inset-*`.
+ */
 .app {
-  display: grid;
-  /* Fijo a los cuatro bordes físicos: no depende de cómo mida `dvh` el navegador. */
+  /*
+   * Fijo arriba y a los lados, con el alto de la pantalla GRANDE (`lvh`): en Safari móvil, `inset: 0` solo llega
+   * hasta la barra de herramientas y debajo asomaría el fondo de la página. El deck llena toda la caja y la
+   * barra de abajo (que sí queda sobre la zona visible) se descuenta en `Preview` con `100lvh - 100dvh`.
+   */
   position: fixed;
-  inset: 0;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "toolbar" "preview";
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  min-height: 100%;
 }
 .toolbar {
-  grid-area: toolbar;
+  /* Cubre la pantalla pero no tapa el puntero: solo las barras (arriba y abajo) lo reciben. */
+  position: fixed;
+  inset: 0;
+  /* La barra de arriba y la de abajo, una en cada extremo. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
   /* Por encima de las hojas (z-fixed): su fondo las cubre y la barra no se oscurece. */
-  position: relative;
   z-index: var(--z-chrome);
-  background: var(--bg);
 }
 .preview {
-  grid-area: preview;
-  min-width: 0;
-  min-height: 0;
-  position: relative;
+  position: absolute;
+  inset: 0;
   background: var(--fill);
 }

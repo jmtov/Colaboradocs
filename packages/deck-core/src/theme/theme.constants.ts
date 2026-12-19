@@ -42,6 +42,26 @@ export const COLOR_VARS = {
  * Valores de referencia de los tokens que no son color. Toda variable de estilo de un deck sale de
  * esta lista: un tema, una variante, el deck o una slide solo pueden sobrescribir estos nombres.
  */
+/** Lo que tapa el padre de cada lado (`--deck-inset-*`); por omisión, el área segura de la página. */
+const INSET = {
+  top: 'var(--deck-inset-top, var(--safe-top, 0px))',
+  right: 'var(--deck-inset-right, var(--safe-right, 0px))',
+  bottom: 'var(--deck-inset-bottom, var(--safe-bottom, 0px))',
+  left: 'var(--deck-inset-left, var(--safe-left, 0px))',
+} as const;
+
+/** Aire propio de arriba (eyebrow) y de abajo (contador) de la slide. */
+const OWN = {
+  top: 'clamp(1.5rem, 4.5cqh, 3rem)',
+  bottom: 'clamp(.9rem, 2.4cqh, 1.8rem)',
+} as const;
+
+/** Ese aire, o el que fije el padre (`--deck-offset-*`) cuando hay barras encima. */
+const OFFSET = {
+  top: `var(--deck-offset-top, ${OWN.top})`,
+  bottom: `var(--deck-offset-bottom, ${OWN.bottom})`,
+} as const;
+
 export const TOKEN_DEFAULTS = {
   // Tipografía
   'font-sans': '"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif',
@@ -120,13 +140,19 @@ export const TOKEN_DEFAULTS = {
   'rule-w': '6rem',
   'rule-h': '3px',
   // Layout
-  'pad-x':
-    'max(clamp(1.5rem, 8cqw, 9rem), var(--safe-left, 0px), var(--safe-right, 0px))',
-  'pad-top': 'calc(clamp(4.5rem, 12cqh, 7rem) + var(--safe-top, 0px))',
-  'pad-bottom': 'calc(clamp(3.5rem, 8cqh, 5rem) + var(--safe-bottom, 0px))',
-  'eyebrow-top': 'calc(clamp(1.5rem, 4.5cqh, 3rem) + var(--safe-top, 0px))',
-  'controls-top': 'calc(clamp(1.2rem, 4cqh, 2.6rem) + var(--safe-top, 0px))',
-  'hud-bottom': 'calc(clamp(.9rem, 2.4cqh, 1.8rem) + var(--safe-bottom, 0px))',
+  // Márgenes de la slide frente a lo que le tapa el padre. Contrato: `--deck-inset-{top,right,bottom,left}`
+  // (barras fijas encima de la slide; ya incluyen el área segura) y, opcional, `--deck-offset-{top,bottom}`:
+  // el aire propio de arriba/abajo (eyebrow, controles, contador) cuando hay barras encima. Sin offset, valen los
+  // márgenes de siempre; con él, reemplaza solo esa parte propia y la franja eyebrow→contenido se conserva.
+  'pad-x': `max(clamp(1.5rem, 8cqw, 9rem), ${INSET.left}, ${INSET.right})`,
+  'pad-top': `calc(${OFFSET.top} + (clamp(4.5rem, 12cqh, 7rem) - ${OWN.top}) + ${INSET.top})`,
+  'pad-bottom': `calc(${OFFSET.bottom} + (clamp(3.5rem, 8cqh, 5rem) - ${OWN.bottom}) + ${INSET.bottom})`,
+  // En pantallas angostas (≤ 860px de ancho del deck) la slide usa estos en lugar de los dos de arriba.
+  'pad-top-narrow': `calc(${OFFSET.top} + (4.2rem - ${OWN.top}) + ${INSET.top})`,
+  'pad-bottom-narrow': `calc(${OFFSET.bottom} + (4rem - ${OWN.bottom}) + ${INSET.bottom})`,
+  'eyebrow-top': `calc(${OFFSET.top} + ${INSET.top})`,
+  'controls-top': `calc(var(--deck-offset-top, clamp(1.2rem, 4cqh, 2.6rem)) + ${INSET.top})`,
+  'hud-bottom': `calc(${OFFSET.bottom} + ${INSET.bottom})`,
   'progress-h': '3px',
   // Movimiento
   ease: 'cubic-bezier(.16, .84, .24, 1)',

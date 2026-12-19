@@ -35,7 +35,7 @@ describe('tokens de index.css', () => {
     }
   });
 
-  /** Variables que no son del primer :root: las define editor.css para el editor de presentaciones, las de las etiquetas (index.css, por `data-label-color`) o las pone el código (TSX). */
+  /** Variables que no son del primer :root: las define editor.css para el editor de presentaciones, las de las etiquetas (index.css, por `data-label-color`) o las pone el código (TSX; p. ej. lo que miden las barras del editor). */
   const PROVIDED = [
     '--panel-width',
     '--surface',
@@ -46,6 +46,8 @@ describe('tokens de index.css', () => {
     '--tab-x',
     '--layer',
     '--layers',
+    '--bar-top-h',
+    '--bar-bottom-h',
     '--label-accent',
     '--label-tint',
     '--label-line',

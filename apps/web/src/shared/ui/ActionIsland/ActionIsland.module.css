@@ -9,4 +9,6 @@
   background: var(--surface-glass);
   box-shadow: var(--shadow-float);
   backdrop-filter: var(--surface-glass-filter);
+  /* Sigue recibiendo el puntero aunque la barra que la contiene lo deje pasar al fondo. */
+  pointer-events: auto;
 }
