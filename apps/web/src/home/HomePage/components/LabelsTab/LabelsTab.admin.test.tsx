@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { menuItem } from '@/shared/test/openMenus';
 import { pickOption } from '@/shared/test/pickOption';
 
 const admin = {

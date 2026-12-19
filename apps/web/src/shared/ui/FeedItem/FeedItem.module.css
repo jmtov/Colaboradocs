@@ -39,13 +39,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-circle);
-  background: var(--fg);
-}
-
 .time {
   margin-inline-start: auto;
   color: var(--muted);

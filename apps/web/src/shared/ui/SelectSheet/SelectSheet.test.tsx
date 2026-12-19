@@ -1,3 +1,4 @@
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import {
   OverlayProvider,
   type SelectItem,
@@ -6,7 +7,6 @@ import {
 // @vitest-environment happy-dom
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuItem } from '@/shared/test/openMenus';
 import SelectSheet from './SelectSheet';
 
 Object.assign(HTMLElement.prototype, {

@@ -3,11 +3,11 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem, Label } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeTab } from '@/shared/router/router';
-import { menuItem } from '@/shared/test/openMenus';
 import { pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 

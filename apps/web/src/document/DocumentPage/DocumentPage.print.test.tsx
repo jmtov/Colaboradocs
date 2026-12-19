@@ -2,10 +2,10 @@
 
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { menuItem } from '@/shared/test/openMenus';
 import DocumentPage from './DocumentPage';
 
 const me = { id: 'r1', name: 'Ana', isAdmin: false, municipality: null };

@@ -3,17 +3,17 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider } from '@enrique/ui';
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type HomeTab, navigationKind } from '@/shared/router/router';
 import {
   menuItem,
   menuItems,
   menuTriggers,
   openMenu,
-} from '@/shared/test/openMenus';
+} from '@colaboradocs/review-ui/test/openMenus';
+import { OverlayProvider } from '@enrique/ui';
+import { createSignal } from 'solid-js';
+import { render } from 'solid-js/web';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type HomeTab, navigationKind } from '@/shared/router/router';
 import { hasRow, pickOption } from '@/shared/test/pickOption';
 import HomePage from './HomePage';
 

@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { menuItem, menuTriggers } from '@colaboradocs/review-ui/test/openMenus';
 import { OverlayProvider } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildProse } from '@/document/prose/buildProse';
-import { menuItem, menuTriggers } from '@/shared/test/openMenus';
 import { pickOption, visibleText } from '@/shared/test/pickOption';
 import EditorPage from './EditorPage';
 

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import type { TaskComment } from '@colaboradocs/review-core';
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuItem } from '@/shared/test/openMenus';
 import TaskComments from './TaskComments';
 
 type Pending = {

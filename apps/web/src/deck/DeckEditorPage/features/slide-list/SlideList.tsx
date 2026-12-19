@@ -1,6 +1,6 @@
 import { SLIDE_TEMPLATES } from '@colaboradocs/deck-core';
 import type { MenuGroup } from '@enrique/ui';
-import { Menu, useOverlay } from '@enrique/ui';
+import { Dot, Menu, useOverlay } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
 import CopyIcon from 'lucide-solid/icons/copy';
@@ -10,7 +10,6 @@ import TrashIcon from 'lucide-solid/icons/trash';
 import { For, Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import { issuesOfSlide } from '@/deck/DeckEditorPage/features/deck/deck.utils';
-import WarningDot from '@/deck/DeckEditorPage/features/ui/WarningDot/WarningDot';
 import styles from './SlideList.module.css';
 import { slideLabel, slideSummary } from './SlideList.utils';
 
@@ -100,10 +99,12 @@ export default function SlideList() {
                   <small class={styles.kind}>{slideSummary(slide)}</small>
                 </span>
                 <Show when={issuesOfSlide(deckStore.issues(), i()).length > 0}>
-                  <WarningDot
-                    messages={issuesOfSlide(deckStore.issues(), i()).map(
-                      (issue) => issue.message,
-                    )}
+                  <Dot
+                    tone="warning"
+                    ring
+                    tooltip={issuesOfSlide(deckStore.issues(), i())
+                      .map((issue) => issue.message)
+                      .join(' · ')}
                   />
                 </Show>
               </button>

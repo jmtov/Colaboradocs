@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 
 import { defaultSlide } from '@colaboradocs/deck-core';
+import {
+  menuItems,
+  menuTriggers,
+  openMenu,
+} from '@colaboradocs/review-ui/test/openMenus';
 import { BUILTIN_THEMES } from '@colaboradocs/themes';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/app/App';
-import { menuItems, menuTriggers, openMenu } from '@/shared/test/openMenus';
 import { deckStore } from '../DeckEditorPage/features/deck/deck.store';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };

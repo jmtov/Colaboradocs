@@ -7,10 +7,10 @@ import type {
   Pin,
 } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
+import { menuItem } from '@colaboradocs/review-ui/test/openMenus';
 import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuItem } from '@/shared/test/openMenus';
 import HomePage from '../../HomePage';
 
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -1,9 +1,14 @@
 // @vitest-environment happy-dom
 // Prueba de regresión: si una recarga vuelve a dispararse a sí misma en bucle, esta
 // prueba NO termina (las respuestas simuladas son inmediatas y acaparan el hilo).
+
+import {
+  menuItem,
+  menuTriggers,
+  openMenu,
+} from '@colaboradocs/review-ui/test/openMenus';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { menuItem, menuTriggers, openMenu } from '@/shared/test/openMenus';
 import App from './App';
 
 const admin = { id: 'r1', name: 'Ana', isAdmin: true, municipality: null };

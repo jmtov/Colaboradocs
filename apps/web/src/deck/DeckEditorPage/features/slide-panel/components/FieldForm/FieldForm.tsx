@@ -1,11 +1,9 @@
 import type { Field } from '@colaboradocs/deck-core';
+import { Group } from '@enrique/ui';
 import { For, Match, Switch } from 'solid-js';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
 import BlocksField from '../BlocksField/BlocksField';
-import FieldCard from '../FieldCard/FieldCard';
-import FieldInput from '../FieldInput/FieldInput';
-import FieldRow from '../FieldRow/FieldRow';
-import FieldSection from '../FieldSection/FieldSection';
+import FieldEntry from '../FieldEntry/FieldEntry';
 import GridSizeField from '../GridSizeField/GridSizeField';
 import ListField from '../ListField/ListField';
 import ObjectField from '../ObjectField/ObjectField';
@@ -24,8 +22,8 @@ interface FieldFormProps {
 }
 
 /**
- * El formulario de un objeto: los campos de un solo valor van en tarjetas de filas (etiqueta a la
- * izquierda, valor a la derecha); cada grupo, lista o hueco de bloques es una sección con título.
+ * El formulario de un objeto: los campos de un solo valor van en un `Group` de filas; cada grupo,
+ * lista o hueco de bloques es una sección con título.
  */
 export default function FieldForm(props: FieldFormProps) {
   const groups = () => groupFields(props.fields);
@@ -36,28 +34,17 @@ export default function FieldForm(props: FieldFormProps) {
           <Switch>
             <Match when={group.kind === 'rows' && group}>
               {(rows) => (
-                <FieldSection title={rows().title ?? props.untitled}>
-                  <FieldCard>
-                    <For each={rows().fields}>
-                      {(field) => (
-                        <FieldRow
-                          label={field.label}
-                          required={field.required}
-                          help={field.help}
-                          tall={
-                            field.type === 'longtext' || field.type === 'lines'
-                          }
-                        >
-                          <FieldInput
-                            field={field}
-                            value={props.value[field.key]}
-                            path={[...props.path, field.key]}
-                          />
-                        </FieldRow>
-                      )}
-                    </For>
-                  </FieldCard>
-                </FieldSection>
+                <Group title={rows().title ?? props.untitled}>
+                  <For each={rows().fields}>
+                    {(field) => (
+                      <FieldEntry
+                        field={field}
+                        value={props.value[field.key]}
+                        path={[...props.path, field.key]}
+                      />
+                    )}
+                  </For>
+                </Group>
               )}
             </Match>
             <Match when={group.kind === 'section' && group.field}>

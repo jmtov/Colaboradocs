@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
-import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '@/app/App';
+
 import {
   itemLabel,
   menuItem,
   menuItems,
   menuTriggers,
   openMenu,
-} from '@/shared/test/openMenus';
+} from '@colaboradocs/review-ui/test/openMenus';
+import { render } from 'solid-js/web';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '@/app/App';
 import { hasRow, pickOption } from '@/shared/test/pickOption';
 
 const me = {

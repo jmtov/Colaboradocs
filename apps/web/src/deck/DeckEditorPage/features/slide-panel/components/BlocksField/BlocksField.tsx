@@ -8,7 +8,7 @@ import {
   SINGLE_BLOCK_KINDS,
 } from '@colaboradocs/deck-core';
 import type { MenuGroup } from '@enrique/ui';
-import { Button, Menu } from '@enrique/ui';
+import { Button, Dot, Menu } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -20,7 +20,6 @@ import {
 } from '@/deck/DeckEditorPage/features/deck/deck.utils';
 import { viewStore } from '@/deck/DeckEditorPage/features/preview/view.store';
 import PaneSheet from '@/deck/DeckEditorPage/features/ui/PaneSheet/PaneSheet';
-import WarningDot from '@/deck/DeckEditorPage/features/ui/WarningDot/WarningDot';
 import FieldForm from '../FieldForm/FieldForm';
 import FieldSection from '../FieldSection/FieldSection';
 import styles from './BlocksField.module.css';
@@ -169,8 +168,12 @@ export default function BlocksField(props: BlocksFieldProps) {
                 <span class={styles.name}>
                   {nameOf(block)}
                   <Show when={problems(i()).length > 0}>
-                    <WarningDot
-                      messages={problems(i()).map((issue) => issue.message)}
+                    <Dot
+                      tone="warning"
+                      ring
+                      tooltip={problems(i())
+                        .map((issue) => issue.message)
+                        .join(' · ')}
                     />
                   </Show>
                 </span>

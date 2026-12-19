@@ -1,22 +1,20 @@
 import type { Field } from '@colaboradocs/deck-core';
 import { ICONS } from '@colaboradocs/deck-render';
+import { SwitchRow, TextAreaRow, TextRow } from '@enrique/ui';
 import { Match, Switch } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
+import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 import { toDisplayValue, toStoredValue } from '../FieldForm/FieldForm.utils';
-import styles from './FieldInput.module.css';
-import OptionButton from './OptionButton';
 
-interface FieldInputProps {
+interface FieldEntryProps {
   field: Field;
   value: unknown;
   path: Path;
 }
 
-const textareaClass = `${styles.input} ${styles.textarea}`;
-
-/** El control de un campo que guarda un solo valor (texto, número, opción, casilla…). */
-export default function FieldInput(props: FieldInputProps) {
+/** La fila de un campo que guarda un solo valor (texto, número, opción, casilla…). */
+export default function FieldEntry(props: FieldEntryProps) {
   const checked = () =>
     props.field.type === 'boolean'
       ? (props.value ?? props.field.default ?? false) === true
@@ -31,85 +29,95 @@ export default function FieldInput(props: FieldInputProps) {
   const blank = () => !props.field.required;
   const options = () =>
     props.field.type === 'select' ? props.field.options : [];
+  const select = (
+    items: { id: string; title: string }[],
+    placeholder: string,
+  ) => (
+    <ItemSelectField
+      kicker="Slide"
+      label={props.field.label}
+      hint={props.field.help}
+      items={items}
+      selection="single"
+      value={[display()]}
+      placeholder={placeholder}
+      onChange={([id]) => {
+        if (id !== undefined) save(id);
+      }}
+    />
+  );
   return (
     <Switch>
       <Match
         when={props.field.type === 'longtext' || props.field.type === 'lines'}
       >
-        <textarea
-          class={textareaClass}
-          rows={props.field.type === 'lines' ? 2 : 3}
+        <TextAreaRow
+          label={props.field.label}
+          hint={props.field.help}
           value={display()}
-          onInput={(e) => save(e.currentTarget.value)}
+          onInput={save}
         />
       </Match>
       <Match when={props.field.type === 'number'}>
-        <input
-          class={styles.input}
+        <TextRow
+          label={props.field.label}
+          hint={props.field.help}
           type="number"
           step="any"
           min={props.field.type === 'number' ? props.field.min : undefined}
           value={display()}
-          onInput={(e) => save(e.currentTarget.value)}
+          onInput={save}
         />
       </Match>
       <Match when={props.field.type === 'boolean'}>
-        <input
-          class={styles.switch}
-          type="checkbox"
-          role="switch"
-          aria-checked={checked()}
+        <SwitchRow
+          label={props.field.label}
+          hint={props.field.help}
           checked={checked()}
-          onChange={(e) => save(e.currentTarget.checked)}
+          onChange={save}
         />
       </Match>
       <Match when={props.field.type === 'select'}>
-        <OptionButton
-          title={props.field.label}
-          items={[
+        {select(
+          [
             ...(blank() ? [{ id: '', title: '—' }] : []),
             ...options().map((o) => ({ id: o.value, title: o.label })),
-          ]}
-          value={display()}
-          onChange={save}
-        />
+          ],
+          '—',
+        )}
       </Match>
       <Match when={props.field.type === 'icon'}>
-        <OptionButton
-          title={props.field.label}
-          items={[
+        {select(
+          [
             { id: '', title: 'Sin icono' },
             ...Object.keys(ICONS).map((name) => ({ id: name, title: name })),
-          ]}
-          value={display()}
-          onChange={save}
-        />
+          ],
+          'Sin icono',
+        )}
       </Match>
       <Match when={props.field.type === 'category'}>
-        <OptionButton
-          title={props.field.label}
-          items={[
+        {select(
+          [
             { id: '', title: 'Ninguna' },
             ...Array.from({ length: deckStore.categoryCount() }, (_, i) => ({
               id: String(i),
               title: String(i + 1),
             })),
-          ]}
-          value={display()}
-          onChange={save}
-        />
+          ],
+          'Ninguna',
+        )}
       </Match>
       <Match when={true}>
-        <input
-          class={styles.input}
-          type="text"
+        <TextRow
+          label={props.field.label}
+          hint={props.field.help}
           value={display()}
           placeholder={
             props.field.type === 'datetime'
               ? '2026-11-22T10:00:00-05:00'
               : undefined
           }
-          onInput={(e) => save(e.currentTarget.value)}
+          onInput={save}
         />
       </Match>
     </Switch>

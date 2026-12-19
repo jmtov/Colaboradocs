@@ -26,7 +26,6 @@ export type {
 export { useNotify } from './notify/useNotify';
 export { default as PersonCard } from './PersonCard/PersonCard';
 export { default as PinGate } from './PinGate/PinGate';
-export { installPopoverPolyfill } from './popover/popover.polyfill';
 export { default as ReviewProvider } from './ReviewProvider/ReviewProvider';
 export { useOptionalReview, useReview } from './ReviewProvider/review.context';
 export type { DownloadKind } from './store/createDownloadsStore';

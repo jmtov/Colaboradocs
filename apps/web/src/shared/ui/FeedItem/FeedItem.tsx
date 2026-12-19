@@ -1,4 +1,5 @@
 import { formatRelativeTime } from '@colaboradocs/review-ui';
+import { Dot } from '@enrique/ui';
 import ChevronRightIcon from 'lucide-solid/icons/chevron-right';
 import { Show } from 'solid-js';
 import { usePersonAvatar } from '@/person/person.hooks';
@@ -22,7 +23,7 @@ export default function FeedItem(props: Props) {
           {(name) => (
             <span class={styles.header}>
               <Show when={unread() > 0}>
-                <span class={styles.dot} aria-hidden="true" />
+                <Dot />
               </Show>
               {avatar(
                 props.entry.authorId,

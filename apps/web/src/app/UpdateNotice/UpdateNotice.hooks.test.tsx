@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
+import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import UpdateNotice from './UpdateNotice';
+import { useUpdateNotice } from './UpdateNotice.hooks';
+
+Object.assign(HTMLElement.prototype, {
+  togglePopover() {},
+  showPopover() {},
+  hidePopover() {},
+});
 
 const disposers: (() => void)[] = [];
 afterEach(() => {
@@ -10,11 +17,22 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+function Watcher(props: { available: () => boolean; apply: () => void }) {
+  useUpdateNotice(props.available, props.apply);
+  return null;
+}
 function mount(available: () => boolean, apply = vi.fn()) {
   const host = document.createElement('div');
   document.body.appendChild(host);
   disposers.push(
-    render(() => <UpdateNotice available={available} apply={apply} />, host),
+    render(
+      () => (
+        <OverlayProvider>
+          <Watcher available={available} apply={apply} />
+        </OverlayProvider>
+      ),
+      host,
+    ),
   );
   return apply;
 }
@@ -24,7 +42,7 @@ const click = (label: string) =>
     document.querySelector(`button[aria-label="${label}"]`) as HTMLElement
   ).click();
 
-describe('UpdateNotice', () => {
+describe('useUpdateNotice', () => {
   it('sin versión nueva no muestra nada', () => {
     mount(() => false);
     expect(notice()).toBeNull();
@@ -37,9 +55,13 @@ describe('UpdateNotice', () => {
     expect(apply).toHaveBeenCalledOnce();
   });
 
-  it('cerrarlo lo oculta sin aplicar', () => {
-    const apply = mount(() => true);
-    click('Cerrar aviso');
+  it('cerrarlo no aplica y no vuelve a salir', async () => {
+    const [update, setUpdate] = createSignal(true);
+    const apply = mount(update);
+    click('Cerrar');
+    setUpdate(false);
+    setUpdate(true);
+    await new Promise((resolve) => setTimeout(resolve, 600));
     expect(notice()).toBeNull();
     expect(apply).not.toHaveBeenCalled();
   });

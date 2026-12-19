@@ -27,7 +27,7 @@ import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import { useApp, useDocumentRoute, useHomeRoute } from './App.hooks';
 import styles from './App.module.css';
 import StatusBar from './StatusBar/StatusBar';
-import UpdateNotice from './UpdateNotice/UpdateNotice';
+import { useUpdateNotice } from './UpdateNotice/UpdateNotice.hooks';
 
 // Tiptap/ProseMirror (~350 kB) solo se descarga al abrir el editor.
 const EditorPage = lazy(() => import('@/document/EditorPage/EditorPage'));
@@ -109,6 +109,12 @@ registerTaskOpener(() => {
   return (task) => void tasks.open(task);
 });
 
+/** No pinta nada: avisa de la versión nueva (el hook necesita estar bajo el `OverlayProvider`). */
+function UpdateWatcher() {
+  useUpdateNotice();
+  return null;
+}
+
 export default function App() {
   const app = useApp();
 
@@ -168,7 +174,7 @@ export default function App() {
           </Show>
         </PinGate>
       </ReviewProvider>
-      <UpdateNotice />
+      <UpdateWatcher />
       <TooltipHost />
     </OverlayProvider>
   );

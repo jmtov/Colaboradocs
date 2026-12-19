@@ -1,16 +1,16 @@
 // @vitest-environment happy-dom
 
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider } from '@enrique/ui';
-import { render } from 'solid-js/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   itemLabel,
   menuItem,
   menuItems,
   menuTriggers,
   openMenu,
-} from '@/shared/test/openMenus';
+} from '@colaboradocs/review-ui/test/openMenus';
+import { OverlayProvider } from '@enrique/ui';
+import { render } from 'solid-js/web';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import TopBar from './TopBar';
 
 const disposers: (() => void)[] = [];
