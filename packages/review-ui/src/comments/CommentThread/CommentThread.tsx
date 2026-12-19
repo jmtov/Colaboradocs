@@ -3,11 +3,11 @@ import type {
   Thread,
   ThreadComment,
 } from '@colaboradocs/review-core';
+import { useOverlay } from '@enrique/ui';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import ReplyIcon from 'lucide-solid/icons/reply';
 import { createSignal, Show } from 'solid-js';
 import Button from '../../Button/Button';
-import { useOverlay } from '../../overlay/useOverlay';
 import { useReview } from '../../ReviewProvider/review.context';
 import { formatCommentTime } from '../../time/time.utils';
 import CollapseToggle from '../CollapseToggle/CollapseToggle';

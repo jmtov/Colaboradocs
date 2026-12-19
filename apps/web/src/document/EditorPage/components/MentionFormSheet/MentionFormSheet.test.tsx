@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
 
-import {
-  OverlayProvider,
-  ReviewProvider,
-  useOverlay,
-} from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pickOption } from '@/shared/test/pickOption';
@@ -56,13 +52,13 @@ async function open(props: { current?: string; selected?: string } = {}) {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <OverlayProvider>
               <Launcher {...props} />
             </OverlayProvider>
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

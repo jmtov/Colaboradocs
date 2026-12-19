@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PresenceDock from './PresenceDock';
@@ -66,11 +66,11 @@ function mount(documentId?: string) {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <PresenceDock documentId={documentId} />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

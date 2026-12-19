@@ -1,10 +1,9 @@
 import type { IssuedPin } from '@colaboradocs/review-core';
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CopyIcon from 'lucide-solid/icons/copy';
 import { Show } from 'solid-js';
-import BottomSheet from '../../../BottomSheet/BottomSheet';
 import Button from '../../../Button/Button';
-import type { SheetLayerProps } from '../../../overlay/overlay.types';
 import { usePinResultSheet } from './PinResultSheet.hooks';
 import styles from './PinResultSheet.module.css';
 
@@ -18,11 +17,11 @@ export default function PinResultSheet(props: Props) {
   const sheet = usePinResultSheet();
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Accesos"
+      subtitle="Accesos"
       title={`PIN de ${props.issued.reviewer.name}`}
-      compact
+      closeButton
       onClose={props.onClose}
     >
       <div class={styles.content}>
@@ -47,6 +46,6 @@ export default function PinResultSheet(props: Props) {
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }

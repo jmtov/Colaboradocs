@@ -1,9 +1,7 @@
 import type { PersonRef } from '@colaboradocs/review-core';
-import { useOverlay as useUiOverlay } from '@enrique/ui';
+import { type SheetLayerProps, useOverlay } from '@enrique/ui';
 import type { JSX } from 'solid-js';
-import { notifierFor } from '../notify/notify';
-import OverlayProvider from '../overlay/OverlayProvider';
-import type { SheetLayerProps } from '../overlay/overlay.types';
+import { createNotifier } from '../notify/notify';
 import { discoverLegacyPrefixes } from '../session/session.utils';
 import { createReviewStore } from '../store/createReviewStore';
 import type { PersonAvatarRender, RoleField } from '../store/role.utils';
@@ -40,7 +38,7 @@ function browserStorage(): Storage | null {
 export default function ReviewProvider(props: Props) {
   const storage = browserStorage();
   // El OverlayProvider de @enrique/ui envuelve la app: los avisos salen por su snackbar.
-  const notifier = notifierFor(useUiOverlay());
+  const notifier = createNotifier(useOverlay());
   const store = createReviewStore({
     documentId: () => props.documentId ?? null,
     storage,
@@ -54,7 +52,7 @@ export default function ReviewProvider(props: Props) {
   store.start();
   return (
     <ReviewContext.Provider value={store}>
-      <OverlayProvider>{props.children}</OverlayProvider>
+      {props.children}
     </ReviewContext.Provider>
   );
 }

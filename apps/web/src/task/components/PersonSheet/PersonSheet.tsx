@@ -1,6 +1,6 @@
 import type { PersonRef, Task } from '@colaboradocs/review-core';
-import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
-import { Avatar, SectionTitle, Sheet } from '@enrique/ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Avatar, SectionTitle, Sheet, type SheetLayerProps } from '@enrique/ui';
 import { createResource, For, Show } from 'solid-js';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import { labelPath, navigate } from '@/shared/router/router';

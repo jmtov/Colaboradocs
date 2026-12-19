@@ -1,6 +1,5 @@
 import type { TaskStatus } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Button, Sheet, type SheetLayerProps } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import ArrowUpIcon from 'lucide-solid/icons/arrow-up';
 import CheckIcon from 'lucide-solid/icons/check';

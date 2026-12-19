@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { ReviewComment } from '@colaboradocs/review-core';
-import { OverlayProvider as UiOverlayProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,13 +73,13 @@ async function open() {
   disposers.push(
     render(
       () => (
-        <UiOverlayProvider>
+        <OverlayProvider>
           <ReviewProvider documentId={documentId()}>
             <BlockLayer>
               <div innerHTML={html()} />
             </BlockLayer>
           </ReviewProvider>
-        </UiOverlayProvider>
+        </OverlayProvider>
       ),
       host,
     ),

@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 import type { LinkState } from '@/document/editor/link.commands';
 
 /** Resuelve con la dirección (y el texto, si no había selección) o con `remove`; sin resultado si se cancela. */

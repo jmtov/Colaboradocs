@@ -1,4 +1,5 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
+import { useOverlay } from '@enrique/ui';
 import KeyIcon from 'lucide-solid/icons/key';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import RotateCcwIcon from 'lucide-solid/icons/rotate-ccw';
@@ -8,7 +9,6 @@ import { createSignal } from 'solid-js';
 import type { ActionMenuItem } from '../../../ActionMenu/ActionMenu.types';
 import ConfirmSheet from '../../../ConfirmSheet/ConfirmSheet';
 import { useNotify } from '../../../notify/useNotify';
-import { useOverlay } from '../../../overlay/useOverlay';
 import { useReview } from '../../../ReviewProvider/review.context';
 import type { AccessOutcome } from '../../../store/createAccessStore';
 import type { PersonEdit, PersonSheet } from '../../AccessPanel.types';

@@ -1,6 +1,5 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Button, Sheet, type SheetLayerProps } from '@enrique/ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import BookOpenIcon from 'lucide-solid/icons/book-open';

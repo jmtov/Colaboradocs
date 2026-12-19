@@ -1,4 +1,5 @@
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createEffect, on } from 'solid-js';
 import SyncSheet from '@/app/SyncSheet/SyncSheet';
 import { noticeHidden } from '@/shared/offline/OfflineNotice/OfflineNotice.hooks';

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import type { ReviewComment, Thread } from '@colaboradocs/review-core';
+import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,9 +25,6 @@ const source: CommentSource = {
 
 vi.mock('../../ReviewProvider/review.context', () => ({
   useReview: () => ({ snapshot: () => null }),
-}));
-vi.mock('../../overlay/useOverlay', () => ({
-  useOverlay: () => ({ sheet: vi.fn(), isOpen: () => false }),
 }));
 vi.mock('../CommentComposer/CommentComposer', () => ({
   default: () => <div data-composer />,
@@ -59,7 +57,14 @@ function mount(thread: Thread) {
   const host = document.createElement('div');
   document.body.append(host);
   disposers.push(
-    render(() => <CommentThread thread={thread} source={source} />, host),
+    render(
+      () => (
+        <OverlayProvider>
+          <CommentThread thread={thread} source={source} />
+        </OverlayProvider>
+      ),
+      host,
+    ),
   );
   return host;
 }

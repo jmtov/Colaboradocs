@@ -11,9 +11,12 @@ const sheet = vi.fn(async () => undefined);
 const isOpen = vi.fn(() => false);
 const error = vi.fn();
 
+vi.mock('@enrique/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@enrique/ui')>()),
+  useOverlay: () => ({ sheet, isOpen }),
+}));
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
-  useOverlay: () => ({ sheet, isOpen }),
   useNotify: () => ({ error, success: vi.fn(), show: vi.fn() }),
   useReview: () => ({
     copySavedAt: () => null,

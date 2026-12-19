@@ -1,9 +1,5 @@
-import {
-  formatRelativeTime,
-  type SheetLayerProps,
-  type SyncEntry,
-} from '@colaboradocs/review-ui';
-import { Button, SectionTitle, Sheet } from '@enrique/ui';
+import { formatRelativeTime, type SyncEntry } from '@colaboradocs/review-ui';
+import { Button, SectionTitle, Sheet, type SheetLayerProps } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CopyIcon from 'lucide-solid/icons/copy';
 import RefreshIcon from 'lucide-solid/icons/refresh-cw';

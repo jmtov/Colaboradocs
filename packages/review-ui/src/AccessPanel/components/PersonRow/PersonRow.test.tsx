@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { ManagedReviewer } from '@colaboradocs/review-core';
-import { OverlayProvider as UiOverlayProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewProvider from '../../../ReviewProvider/ReviewProvider';
@@ -54,7 +54,7 @@ function mount(
   disposers.push(
     render(
       () => (
-        <UiOverlayProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <ul>
               <PersonRow
@@ -65,7 +65,7 @@ function mount(
               />
             </ul>
           </ReviewProvider>
-        </UiOverlayProvider>
+        </OverlayProvider>
       ),
       host,
     ),

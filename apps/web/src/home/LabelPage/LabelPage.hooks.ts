@@ -1,9 +1,6 @@
 import type { Task } from '@colaboradocs/review-core';
-import {
-  ApiRequestError,
-  useOverlay,
-  useReview,
-} from '@colaboradocs/review-ui';
+import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import {
   createEffect,
   createMemo,

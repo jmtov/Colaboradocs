@@ -1,6 +1,6 @@
 import type { Label } from '@colaboradocs/review-core';
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
-import { useOverlay as useLayers } from '@enrique/ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { useOfflineCopy } from '@/shared/offline/offlineCopy.hooks';
@@ -20,7 +20,6 @@ export function useDocumentMenu(
   const review = useReview();
   const notify = useNotify();
   const overlay = useOverlay();
-  const layers = useLayers();
   const labelPicker = useLabelPicker();
   const pin = usePin('document', id);
   const offlineCopy = useOfflineCopy('document', id, () => ({
@@ -59,7 +58,7 @@ export function useDocumentMenu(
   }
 
   function askArchive() {
-    void layers.confirm({
+    void overlay.confirm({
       title: `¿Archivar «${title()}»?`,
       message:
         'Se oculta de la home. Sus comentarios se conservan y reaparecen si lo vuelves a subir.',

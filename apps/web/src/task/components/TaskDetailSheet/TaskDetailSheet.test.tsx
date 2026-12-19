@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+
 import type { Task } from '@colaboradocs/review-core';
-import { OverlayProvider, useOverlay } from '@colaboradocs/review-ui';
+import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TaskDetailSheet from './TaskDetailSheet';

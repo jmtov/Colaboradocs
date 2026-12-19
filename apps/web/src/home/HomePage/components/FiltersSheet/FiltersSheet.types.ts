@@ -1,5 +1,5 @@
 import type { CatalogLabel, DocumentKind } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** Lo que elige la hoja: el tipo de documento, la etiqueta (`null`, todos) y si solo los que están descargados. */
 export type DocumentFilters = {

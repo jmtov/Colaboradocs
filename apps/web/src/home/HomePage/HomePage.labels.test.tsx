@@ -3,7 +3,7 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { DocumentListItem, Label } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeTab } from '@/shared/router/router';
@@ -84,7 +84,7 @@ function mount(
   document.body.appendChild(host);
   render(
     () => (
-      <LayersProvider>
+      <OverlayProvider>
         <ReviewProvider>
           <HomePage
             name="Espacio de prueba"
@@ -93,7 +93,7 @@ function mount(
             decks={decks}
           />
         </ReviewProvider>
-      </LayersProvider>
+      </OverlayProvider>
     ),
     host,
   );

@@ -1,4 +1,5 @@
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { navigate, settingsPath } from '@/shared/router/router';
 import HowToSheet from '@/shared/ui/HowToReview/components/HowToSheet/HowToSheet';
 

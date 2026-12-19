@@ -3,6 +3,7 @@ import {
   groupThreads,
   openThreadCount,
 } from '@colaboradocs/review-core';
+import { useOverlay } from '@enrique/ui';
 import {
   createEffect,
   createMemo,
@@ -11,7 +12,6 @@ import {
   onMount,
 } from 'solid-js';
 import ApprovalsSheet from '../ApprovalsSheet/ApprovalsSheet';
-import { useOverlay } from '../overlay/useOverlay';
 import { useReview } from '../ReviewProvider/review.context';
 import ThreadSheet from '../ThreadSheet/ThreadSheet';
 import styles from './BlockLayer.module.css';

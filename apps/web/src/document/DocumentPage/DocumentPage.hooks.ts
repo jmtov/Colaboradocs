@@ -1,6 +1,7 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { groupApprovals } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import {
   countPending,

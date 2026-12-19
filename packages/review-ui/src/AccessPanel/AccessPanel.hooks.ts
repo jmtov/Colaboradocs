@@ -1,6 +1,6 @@
 import { type IssuedPin, searchManagedPeople } from '@colaboradocs/review-core';
+import { useOverlay } from '@enrique/ui';
 import { createMemo, createSignal, onMount } from 'solid-js';
-import { useOverlay } from '../overlay/useOverlay';
 import { useReview } from '../ReviewProvider/review.context';
 import type { PersonEdit, PersonSheet } from './AccessPanel.types';
 import PinResultSheet from './components/PinResultSheet/PinResultSheet';

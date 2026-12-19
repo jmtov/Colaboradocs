@@ -1,29 +1,20 @@
-import type { OverlayApi, SnackbarHandle } from '@enrique/ui';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OverlayApi } from '@enrique/ui';
+import { describe, expect, it, vi } from 'vitest';
 import { createNotifier } from './notify';
-import { MAX_NOTICES, NOTICE_MS } from './notify.constants';
+import { NOTICE_MS } from './notify.constants';
 
 type Shown = Parameters<OverlayApi['snackbar']>[0];
 
 function setup() {
   const shown: Shown[] = [];
-  const handles: {
-    update: ReturnType<typeof vi.fn>;
-    close: ReturnType<typeof vi.fn>;
-  }[] = [];
   const overlay = {
-    snackbar: (options: Shown): SnackbarHandle => {
+    snackbar: (options: Shown) => {
       shown.push(options);
-      const handle = { update: vi.fn(), close: vi.fn() };
-      handles.push(handle);
-      return handle as unknown as SnackbarHandle;
+      return { update: vi.fn(), close: vi.fn() };
     },
   };
-  return { shown, handles, notifier: createNotifier(overlay) };
+  return { shown, notifier: createNotifier(overlay) };
 }
-
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('createNotifier', () => {
   it('traduce el tono al del snackbar y da más tiempo a un error', () => {
@@ -39,48 +30,22 @@ describe('createNotifier', () => {
     expect(NOTICE_MS.error).toBeGreaterThan(NOTICE_MS.info);
   });
 
-  it('el mismo texto y tono renueva el aviso en vez de apilarlo', () => {
-    const { shown, handles, notifier } = setup();
+  it('la clave junta texto y tono: lo repetido se renueva, lo distinto no', () => {
+    const { shown, notifier } = setup();
     notifier.error('Sin red');
     notifier.error('Sin red');
-    expect(shown).toHaveLength(1);
-    expect(handles[0]?.update).toHaveBeenCalledWith({
-      durationMs: NOTICE_MS.error,
-    });
+    notifier.show('Sin red');
+    const keys = shown.map((item) => item.key);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
-  it('el mismo texto con otro tono es otro aviso', () => {
+  it('respeta la duración pedida y pasa el onClick', () => {
     const { shown, notifier } = setup();
-    notifier.success('Listo');
-    notifier.error('Listo');
-    expect(shown).toHaveLength(2);
-  });
-
-  it('pasado su tiempo, el mismo texto vuelve a mostrarse', () => {
-    const { shown, notifier } = setup();
-    notifier.success('Guardado');
-    vi.advanceTimersByTime(NOTICE_MS.success + 1);
-    notifier.success('Guardado');
-    expect(shown).toHaveLength(2);
-  });
-
-  it('con más de tres a la vez, cierra el más viejo', () => {
-    const { handles, notifier } = setup();
-    for (let n = 0; n <= MAX_NOTICES; n++) notifier.show(`aviso ${n}`);
-    expect(handles).toHaveLength(MAX_NOTICES + 1);
-    expect(handles[0]?.close).toHaveBeenCalledTimes(1);
-    for (const handle of handles.slice(1)) {
-      expect(handle.close).not.toHaveBeenCalled();
-    }
-  });
-
-  it('tocar un aviso con acción la hace y lo olvida', () => {
-    const { shown, notifier } = setup();
-    const action = vi.fn();
-    notifier.show('Ana comentó', { onClick: action });
+    const onClick = vi.fn();
+    notifier.show('Abrir', { durationMs: 10_000, onClick });
+    expect(shown[0]?.durationMs).toBe(10_000);
     shown[0]?.onClick?.();
-    expect(action).toHaveBeenCalledTimes(1);
-    notifier.show('Ana comentó', { onClick: action });
-    expect(shown).toHaveLength(2);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 });

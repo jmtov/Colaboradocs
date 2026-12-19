@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
 import type { PersonRef } from '@colaboradocs/review-core';
-import { ReviewProvider, useOverlay } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { onMount } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,11 +25,11 @@ async function open(person: PersonRef) {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <Opener person={person} />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

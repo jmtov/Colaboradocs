@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** Lo que se decide en la hoja de una fuente: guardarla con estos datos o quitarla. */
 export type SourceResult = { remove: true } | { label: string; url: string };

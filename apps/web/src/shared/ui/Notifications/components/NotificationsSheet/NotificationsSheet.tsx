@@ -1,5 +1,10 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Button, EmptyState, Sheet, Tabs } from '@enrique/ui';
+import {
+  Button,
+  EmptyState,
+  Sheet,
+  type SheetLayerProps,
+  Tabs,
+} from '@enrique/ui';
 import BellOffIcon from 'lucide-solid/icons/bell-off';
 import CheckCheckIcon from 'lucide-solid/icons/check-check';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';

@@ -1,5 +1,5 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 import type { SectionAttrs } from '@/document/editor/section.commands';
 
 /** Lo que se decidió: los datos nuevos de la sección, o borrarla. Sin resultado si se cancela. */

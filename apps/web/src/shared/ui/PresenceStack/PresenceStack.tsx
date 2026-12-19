@@ -1,4 +1,4 @@
-import { useOverlay } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { Show } from 'solid-js';
 import type { Present } from '@/shared/presence/presence.types';
 import PresenceFaces from './components/PresenceFaces/PresenceFaces';

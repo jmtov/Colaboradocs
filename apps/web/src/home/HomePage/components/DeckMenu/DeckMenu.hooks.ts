@@ -1,6 +1,6 @@
 import type { Label } from '@colaboradocs/review-core';
 import { useNotify, useReview } from '@colaboradocs/review-ui';
-import { useOverlay as useLayers } from '@enrique/ui';
+import { useOverlay } from '@enrique/ui';
 import { useLabelPicker } from '@/label/hooks/useLabelPicker.hooks';
 import { useOnline } from '@/shared/offline/online';
 import { deckEditPath, navigate } from '@/shared/router/router';
@@ -15,7 +15,7 @@ export function useDeckMenu(
 ) {
   const review = useReview();
   const notify = useNotify();
-  const layers = useLayers();
+  const layers = useOverlay();
   const labelPicker = useLabelPicker();
   const pin = usePin('deck', id);
   const online = useOnline();

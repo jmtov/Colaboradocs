@@ -2,8 +2,8 @@ import {
   type DocumentAccess,
   MAX_DOCUMENT_EDITORS,
 } from '@colaboradocs/review-core';
-import { type SheetLayerProps, useReview } from '@colaboradocs/review-ui';
-import { Group } from '@enrique/ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { Group, type SheetLayerProps } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { labelItems } from '@/label/label.utils';
 import { usePersonAvatar } from '@/person/person.hooks';

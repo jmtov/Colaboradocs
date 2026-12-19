@@ -1,5 +1,6 @@
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
 import type { SelectSelection } from '@enrique/ui';
+import { useOverlay } from '@enrique/ui';
 import { createEffect } from 'solid-js';
 import { selectedText } from '@/document/editor/selection.utils';
 import { usePersonAvatar } from '@/person/person.hooks';

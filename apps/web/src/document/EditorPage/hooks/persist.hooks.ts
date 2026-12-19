@@ -1,5 +1,6 @@
 import type { DocumentContent } from '@colaboradocs/review-core';
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { documentPath, navigate } from '@/shared/router/router';
 import { affectedBlocks } from '../affected.utils';

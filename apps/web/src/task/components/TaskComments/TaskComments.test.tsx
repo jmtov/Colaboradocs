@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { TaskComment } from '@colaboradocs/review-core';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -50,9 +50,6 @@ vi.mock(
   '../../../../../../packages/review-ui/src/ReviewProvider/review.context',
   () => ({ useReview: () => review }),
 );
-vi.mock('../../../../../../packages/review-ui/src/overlay/useOverlay', () => ({
-  useOverlay: () => ({ sheet: async () => undefined }),
-}));
 vi.mock('@colaboradocs/review-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@colaboradocs/review-ui')>()),
   useReview: () => review,
@@ -78,9 +75,9 @@ async function mount(taskId = 't1') {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <TaskComments taskId={taskId} />
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

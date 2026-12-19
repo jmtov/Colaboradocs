@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { OverlayProvider as UiOverlayProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 // Prueba de regresión: si una recarga vuelve a dispararse a sí misma en bucle, esta
 // prueba NO termina (las respuestas simuladas son inmediatas y acaparan el hilo).
 
@@ -52,11 +52,11 @@ describe('AccessPanel montado', () => {
     disposers.push(
       render(
         () => (
-          <UiOverlayProvider>
+          <OverlayProvider>
             <ReviewProvider>
               <AccessPanel PersonSheet={() => null} />
             </ReviewProvider>
-          </UiOverlayProvider>
+          </OverlayProvider>
         ),
         host,
       ),

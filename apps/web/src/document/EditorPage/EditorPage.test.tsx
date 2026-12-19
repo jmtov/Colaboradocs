@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DocumentContent } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -225,11 +225,11 @@ function mount() {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider documentId="doc">
             <EditorPage id="doc" name="Espacio" />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

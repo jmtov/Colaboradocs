@@ -10,7 +10,7 @@
 
 /* De extremo a extremo de la hoja: sale del relleno que ella pone. */
 .divider {
-  margin: 0 calc(-1 * var(--sheet-inline));
+  margin-inline: calc(-1 * var(--gutter-left)) calc(-1 * var(--gutter-right));
   border: 0;
   border-top: var(--border-w) solid var(--line);
 }

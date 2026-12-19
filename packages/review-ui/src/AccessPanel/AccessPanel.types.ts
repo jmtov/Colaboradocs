@@ -1,6 +1,6 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
+import type { SheetLayerProps } from '@enrique/ui';
 import type { JSX } from 'solid-js';
-import type { SheetLayerProps } from '../overlay/overlay.types';
 
 /** Cómo se pinta la imagen de una persona (la hoja de la app la sabe pedir y cachear); sin esto, la fila no lleva imagen. */
 export type PersonAvatarOf = (person: ManagedReviewer) => JSX.Element;

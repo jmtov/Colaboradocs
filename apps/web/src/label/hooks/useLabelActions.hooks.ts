@@ -5,8 +5,8 @@ import {
   type LabelGroup,
   type LabelRole,
 } from '@colaboradocs/review-core';
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
-import { useOverlay as useDialogs } from '@enrique/ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import type { SaveOutcome } from '@/shared/form/form.types';
@@ -32,7 +32,6 @@ export function useLabelActions() {
   const review = useReview();
   const notify = useNotify();
   const overlay = useOverlay();
-  const dialogs = useDialogs();
   const avatarOf = usePersonAvatar();
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 
@@ -220,7 +219,7 @@ export function useLabelActions() {
     async removeLabel(id: string): Promise<boolean> {
       const label = labels().find((item) => item.id === id);
       if (!label) return false;
-      const confirmed = await dialogs.confirm({
+      const confirmed = await overlay.confirm({
         title: `Eliminar «${label.name}»`,
         message:
           'Las tareas, documentos y presentaciones que la llevan no se borran: se quedan sin ella.',
@@ -262,7 +261,7 @@ export function useLabelActions() {
     async removeGroup(id: string): Promise<boolean> {
       const group = groups().find((item) => item.id === id);
       if (!group) return false;
-      const confirmed = await dialogs.confirm({
+      const confirmed = await overlay.confirm({
         title: `Eliminar el grupo «${group.name}»`,
         message: 'Sus etiquetas no se borran: se quedan sin grupo.',
         confirmLabel: 'Eliminar',
@@ -314,7 +313,7 @@ export function useLabelActions() {
     async removeRole(id: string): Promise<boolean> {
       const role = roles().find((item) => item.id === id);
       if (!role) return false;
-      const confirmed = await dialogs.confirm({
+      const confirmed = await overlay.confirm({
         title: `Eliminar el rol «${role.name}»`,
         message:
           'Se quita de todas las etiquetas donde lo tenían: las personas y las etiquetas siguen, sin ese rol.',

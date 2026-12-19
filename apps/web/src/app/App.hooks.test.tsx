@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { ReviewProvider, useReview } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useDocumentRoute, useHomeRoute } from './App.hooks';
@@ -51,11 +51,11 @@ function mountHome(): void {
   document.body.appendChild(host);
   render(
     () => (
-      <LayersProvider>
+      <OverlayProvider>
         <ReviewProvider>
           <Probe />
         </ReviewProvider>
-      </LayersProvider>
+      </OverlayProvider>
     ),
     host,
   );
@@ -197,11 +197,11 @@ describe('useDocumentRoute: publicación nueva', () => {
     document.body.appendChild(host);
     dispose = render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider documentId="d">
             <DocumentProbe />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     );

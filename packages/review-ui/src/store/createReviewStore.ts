@@ -16,6 +16,7 @@ import {
   type SnapshotStore,
 } from '@enrique/offline-kit/cache';
 import type { OutboxStore } from '@enrique/offline-kit/outbox';
+import type { SheetLayerProps } from '@enrique/ui';
 import {
   createEffect,
   createMemo,
@@ -29,7 +30,6 @@ import {
   createReviewApi,
   loginRequest,
 } from '../api/review.api';
-import type { SheetLayerProps } from '../overlay/overlay.types';
 import {
   createSessionStorage,
   type StoredSession,

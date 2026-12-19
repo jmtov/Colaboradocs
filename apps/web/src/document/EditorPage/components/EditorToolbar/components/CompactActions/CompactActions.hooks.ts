@@ -1,5 +1,5 @@
-import { useOverlay } from '@colaboradocs/review-ui';
 import type { SelectItem } from '@enrique/ui';
+import { useOverlay } from '@enrique/ui';
 import type { Editor } from '@tiptap/core';
 import AtSignIcon from 'lucide-solid/icons/at-sign';
 import ImageIcon from 'lucide-solid/icons/image';

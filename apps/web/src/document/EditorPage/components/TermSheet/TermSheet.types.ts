@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** Lo que se decide en la hoja de un término: guardarlo con estos datos o quitarlo. */
 export type TermResult =

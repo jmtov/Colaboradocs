@@ -1,6 +1,6 @@
 import type { MyDevice, MyDevices } from '@colaboradocs/review-core';
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
-import { useOverlay as useDialogs } from '@enrique/ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createResource, onMount } from 'solid-js';
 import { resizeToAvatar } from '@/shared/ui/Avatar/avatar.utils';
 
@@ -15,7 +15,7 @@ function roleOf(me: { isAdmin: boolean; isAgent: boolean }): string {
 export function useProfilePanel() {
   const review = useReview();
   const notify = useNotify();
-  const dialogs = useDialogs();
+  const dialogs = useOverlay();
 
   const me = () => review.snapshot()?.me ?? review.session()?.reviewer;
 

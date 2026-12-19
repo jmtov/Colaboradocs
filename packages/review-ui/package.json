@@ -14,7 +14,7 @@
     "@colaboradocs/deck-core": "*",
     "@colaboradocs/review-core": "*",
     "@enrique/offline-kit": "github:jmtov/offline-kit#v0.3.0",
-    "@enrique/ui": "github:jmtov/ui#v0.20.0",
+    "@enrique/ui": "github:jmtov/ui#v0.21.0",
     "lucide-solid": "^1.80.0"
   },
   "peerDependencies": {

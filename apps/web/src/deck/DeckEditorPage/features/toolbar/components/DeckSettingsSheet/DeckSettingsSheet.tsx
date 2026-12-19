@@ -1,5 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Group, Sheet } from '@enrique/ui';
+import { Group, Sheet, type SheetLayerProps } from '@enrique/ui';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 

@@ -40,10 +40,6 @@ describe('vista de impresión (PDF)', () => {
       './document/DocumentPage/components/ReviewNavigation/components/NavigationBar/NavigationBar.module.css',
       '.bar',
     ],
-    [
-      '../../../packages/review-ui/src/BottomSheet/BottomSheet.module.css',
-      '.sheet',
-    ],
   ] as const;
 
   for (const [path, selector] of hidden) {

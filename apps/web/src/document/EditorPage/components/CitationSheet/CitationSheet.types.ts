@@ -1,5 +1,5 @@
 import type { DocumentSource } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** Resuelve con los números de las fuentes elegidas (1 = la primera), o sin resultado si se cancela. */
 export type CitationSheetProps = SheetLayerProps<number[]> & {

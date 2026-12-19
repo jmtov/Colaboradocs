@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
 import type { DocumentSection } from '@colaboradocs/review-core';
-import { ReviewProvider, useOverlay } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewNavigation from './ReviewNavigation';
@@ -81,11 +81,11 @@ beforeEach(() => {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider documentId="d">
             <Harness />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

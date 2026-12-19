@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** `target`: `{}` documento nuevo, `{ replaceId }`: reemplaza ese documento. */
 export type UploadSheetProps = SheetLayerProps & {

@@ -1,5 +1,5 @@
-import { useOverlay } from '@colaboradocs/review-ui';
 import type { SelectItem } from '@enrique/ui';
+import { useOverlay } from '@enrique/ui';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import styles from './FieldInput.module.css';
 

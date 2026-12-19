@@ -112,8 +112,9 @@ registerTaskOpener(() => {
 export default function App() {
   const app = useApp();
 
+  // Tres avisos a la vez como máximo: al llegar otro, sale el más viejo.
   return (
-    <OverlayProvider>
+    <OverlayProvider maxSnackbars={3}>
       <ReviewProvider
         documentId={app.documentId()}
         roleField={app.space()?.roleField}

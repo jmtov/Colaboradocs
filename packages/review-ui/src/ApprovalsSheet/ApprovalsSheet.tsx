@@ -1,6 +1,5 @@
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import { For } from 'solid-js';
-import BottomSheet from '../BottomSheet/BottomSheet';
-import type { SheetLayerProps } from '../overlay/overlay.types';
 import { useApprovalsSheet } from './ApprovalsSheet.hooks';
 import styles from './ApprovalsSheet.module.css';
 
@@ -15,11 +14,11 @@ export default function ApprovalsSheet(props: Props) {
   const sheet = useApprovalsSheet(() => props.blockId);
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="OK"
+      subtitle="OK"
       title="Quién dio OK"
-      compact
+      closeButton
       onClose={props.onClose}
     >
       <blockquote class={styles.paragraph}>{props.blockText}</blockquote>
@@ -38,6 +37,6 @@ export default function ApprovalsSheet(props: Props) {
           )}
         </For>
       </ul>
-    </BottomSheet>
+    </Sheet>
   );
 }

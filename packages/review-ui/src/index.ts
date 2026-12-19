@@ -22,7 +22,6 @@ export {
 export { ApiRequestError, fetchSpace } from './api/review.api';
 export { default as BlockLayer } from './BlockLayer/BlockLayer';
 export { blockTextOf } from './BlockLayer/blockText.utils';
-export { default as BottomSheet } from './BottomSheet/BottomSheet';
 export { default as Button } from './Button/Button';
 export { default as ConfirmSheet } from './ConfirmSheet/ConfirmSheet';
 export { default as CommentComposer } from './comments/CommentComposer/CommentComposer';
@@ -40,9 +39,6 @@ export type {
   Notifier,
 } from './notify/notify.types';
 export { useNotify } from './notify/useNotify';
-export { default as OverlayProvider } from './overlay/OverlayProvider';
-export type { OverlayApi, SheetLayerProps } from './overlay/overlay.types';
-export { useOverlay } from './overlay/useOverlay';
 export { default as PersonCard } from './PersonCard/PersonCard';
 export { default as PinGate } from './PinGate/PinGate';
 export { default as ReviewProvider } from './ReviewProvider/ReviewProvider';

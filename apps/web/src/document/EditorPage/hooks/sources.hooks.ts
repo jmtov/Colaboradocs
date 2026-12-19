@@ -1,4 +1,4 @@
-import { useOverlay } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import {
   insertCitation,
   replaceCitation,

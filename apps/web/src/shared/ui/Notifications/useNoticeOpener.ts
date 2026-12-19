@@ -2,9 +2,9 @@ import type { NotificationThread } from '@colaboradocs/review-core';
 import {
   type NoticeSource,
   ThreadSheet,
-  useOverlay,
   useReview,
 } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { navigate } from '@/shared/router/router';
 import { threadPath } from './notifications.utils';
 import { useTaskOpener } from './taskOpener';

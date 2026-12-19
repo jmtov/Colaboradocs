@@ -6,7 +6,8 @@ import {
   type Task,
   type TaskStatus,
 } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createEffect, createMemo, createSignal, onMount } from 'solid-js';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 import { TASK_STATUS_LABELS } from '@/task/task.constants';

@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import DocumentForm from '../DocumentForm/DocumentForm';
 

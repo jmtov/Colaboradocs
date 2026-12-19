@@ -1,6 +1,7 @@
 import type { CatalogLabel } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
 import type { SelectItem, SelectManage } from '@enrique/ui';
+import { useOverlay } from '@enrique/ui';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import { labelGroups, labelItems } from '../label.utils';
 import { useLabelActions } from './useLabelActions.hooks';

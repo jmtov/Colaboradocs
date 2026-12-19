@@ -1,6 +1,5 @@
-import BottomSheet from '../BottomSheet/BottomSheet';
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import CommentSection from '../comments/CommentSection/CommentSection';
-import type { SheetLayerProps } from '../overlay/overlay.types';
 import { useThreadSheet } from './ThreadSheet.hooks';
 import styles from './ThreadSheet.module.css';
 
@@ -17,10 +16,10 @@ export default function ThreadSheet(props: Props) {
   });
 
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
       title="Sobre este párrafo"
-      compact
+      closeButton
       onClose={props.onClose}
     >
       <blockquote class={styles.paragraph}>{sheet.text()}</blockquote>
@@ -30,6 +29,6 @@ export default function ThreadSheet(props: Props) {
         source={sheet.source}
         placeholder="Escribe un comentario sobre este párrafo"
       />
-    </BottomSheet>
+    </Sheet>
   );
 }

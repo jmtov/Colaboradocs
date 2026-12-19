@@ -1,12 +1,7 @@
 // @vitest-environment happy-dom
 
-import {
-  OverlayProvider,
-  type PersonSheetProps,
-  ReviewProvider,
-  useOverlay,
-} from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { type PersonSheetProps, ReviewProvider } from '@colaboradocs/review-ui';
+import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PersonFormSheet from './PersonFormSheet';
@@ -72,13 +67,13 @@ async function open(municipality: string | null = 'La Ceja', create = false) {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <OverlayProvider>
               <Launcher municipality={municipality} create={create} />
             </OverlayProvider>
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

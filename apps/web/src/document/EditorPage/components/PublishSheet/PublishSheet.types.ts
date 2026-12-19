@@ -1,4 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 import type { AffectedBlock } from '../../affected.utils';
 
 /** Resuelve con la versión a publicar, o sin resultado si se cancela. */

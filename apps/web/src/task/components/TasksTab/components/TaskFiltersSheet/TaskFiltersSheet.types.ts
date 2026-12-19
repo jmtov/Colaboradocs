@@ -1,5 +1,5 @@
 import type { CatalogLabel, TaskStatus } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 import type { TaskGrouping, TaskLayout } from '../../TasksTab.types';
 
 /** Lo que elige la hoja: los documentos, la etiqueta y el estado de los que mostrar tareas (vacío o `null`, todos), y cómo se agrupan. */

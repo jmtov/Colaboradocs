@@ -4,7 +4,8 @@ import {
   groupThreads,
   openThreadCount,
 } from '@colaboradocs/review-core';
-import { blockTextOf, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { blockTextOf, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import {
   createEffect,
   createMemo,

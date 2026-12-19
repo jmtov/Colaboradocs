@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
 
-import {
-  type OverlayApi,
-  ReviewProvider,
-  useOverlay,
-} from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { ReviewProvider } from '@colaboradocs/review-ui';
+import { type OverlayApi, OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blankDeck } from '../DeckForm/DeckForm.utils';
@@ -54,11 +50,11 @@ describe('DeckFormSheet', () => {
     disposers.push(
       render(
         () => (
-          <LayersProvider>
+          <OverlayProvider>
             <ReviewProvider>
               <Probe />
             </ReviewProvider>
-          </LayersProvider>
+          </OverlayProvider>
         ),
         host,
       ),
@@ -89,11 +85,11 @@ describe('DeckFormSheet', () => {
     disposers.push(
       render(
         () => (
-          <LayersProvider>
+          <OverlayProvider>
             <ReviewProvider>
               <Probe />
             </ReviewProvider>
-          </LayersProvider>
+          </OverlayProvider>
         ),
         host,
       ),
@@ -135,11 +131,11 @@ describe('DeckFormSheet: validación', () => {
     disposers.push(
       render(
         () => (
-          <LayersProvider>
+          <OverlayProvider>
             <ReviewProvider>
               <Probe />
             </ReviewProvider>
-          </LayersProvider>
+          </OverlayProvider>
         ),
         host,
       ),

@@ -1,5 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Sheet } from '@enrique/ui';
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import { For, Show } from 'solid-js';
 import { NAV_TITLES } from '@/document/DocumentPage/components/ReviewNavigation/ReviewNavigation.constants';
 import type {

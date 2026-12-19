@@ -1,5 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Button, Sheet } from '@enrique/ui';
+import { Button, Sheet, type SheetLayerProps } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';

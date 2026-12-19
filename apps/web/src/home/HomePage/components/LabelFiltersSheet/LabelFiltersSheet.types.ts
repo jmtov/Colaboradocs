@@ -1,5 +1,5 @@
 import type { CatalogLabel } from '@colaboradocs/review-core';
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
+import type { SheetLayerProps } from '@enrique/ui';
 
 /** Lo que elige la hoja: la etiqueta a mostrar (`null`, todas). */
 export type LabelFilter = { labelId: string | null };

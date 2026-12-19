@@ -1,5 +1,6 @@
 import type { DocumentAccess } from '@colaboradocs/review-core';
-import { useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { createResource } from 'solid-js';
 import DocumentEditorsSheet from '@/document/components/DocumentEditorsSheet/DocumentEditorsSheet';
 

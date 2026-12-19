@@ -1,11 +1,7 @@
 // @vitest-environment happy-dom
 
-import {
-  type OverlayApi,
-  ReviewProvider,
-  useOverlay,
-} from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { ReviewProvider } from '@colaboradocs/review-ui';
+import { type OverlayApi, OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it } from 'vitest';
 import HowToSheet from './components/HowToSheet/HowToSheet';
@@ -28,12 +24,12 @@ function mount() {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <ReviewProvider>
             <Probe />
             <HowToReview />
           </ReviewProvider>
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

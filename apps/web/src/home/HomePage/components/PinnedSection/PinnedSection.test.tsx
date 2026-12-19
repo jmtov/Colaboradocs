@@ -7,7 +7,7 @@ import type {
   Pin,
 } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
-import { OverlayProvider as LayersProvider } from '@enrique/ui';
+import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { menuItem } from '@/shared/test/openMenus';
@@ -89,7 +89,7 @@ function mount() {
   document.body.appendChild(host);
   render(
     () => (
-      <LayersProvider>
+      <OverlayProvider>
         <ReviewProvider>
           <HomePage
             name="Espacio"
@@ -98,7 +98,7 @@ function mount() {
             decks={[DECK]}
           />
         </ReviewProvider>
-      </LayersProvider>
+      </OverlayProvider>
     ),
     host,
   );

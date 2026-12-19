@@ -1,5 +1,5 @@
 import {
-  OverlayProvider as LayersProvider,
+  OverlayProvider,
   type SelectItem,
   type SelectSheetProps,
 } from '@enrique/ui';
@@ -28,7 +28,7 @@ function mount(extra: Partial<SelectSheetProps> = {}) {
   disposers.push(
     render(
       () => (
-        <LayersProvider>
+        <OverlayProvider>
           <SelectSheet
             open
             title="Responsable"
@@ -39,7 +39,7 @@ function mount(extra: Partial<SelectSheetProps> = {}) {
             onClose={() => {}}
             {...extra}
           />
-        </LayersProvider>
+        </OverlayProvider>
       ),
       host,
     ),

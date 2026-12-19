@@ -5,7 +5,8 @@ import {
   type TaskStatus,
   todayIso,
 } from '@colaboradocs/review-core';
-import { useNotify, useOverlay, useReview } from '@colaboradocs/review-ui';
+import { useNotify, useReview } from '@colaboradocs/review-ui';
+import { useOverlay } from '@enrique/ui';
 import { usePersonAvatar } from '@/person/person.hooks';
 import { personItems } from '@/person/person.utils';
 import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';

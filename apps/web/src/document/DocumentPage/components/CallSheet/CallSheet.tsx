@@ -1,5 +1,4 @@
-import type { SheetLayerProps } from '@colaboradocs/review-ui';
-import { Sheet } from '@enrique/ui';
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import { Show } from 'solid-js';
 import { useCallSheet } from './CallSheet.hooks';
 import styles from './CallSheet.module.css';

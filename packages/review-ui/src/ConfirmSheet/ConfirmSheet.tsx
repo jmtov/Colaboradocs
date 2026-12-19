@@ -1,8 +1,7 @@
+import { Sheet, type SheetLayerProps } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CloseIcon from 'lucide-solid/icons/x';
-import BottomSheet from '../BottomSheet/BottomSheet';
 import Button from '../Button/Button';
-import type { SheetLayerProps } from '../overlay/overlay.types';
 import styles from './ConfirmSheet.module.css';
 
 type Props = SheetLayerProps<boolean> & {
@@ -16,11 +15,11 @@ type Props = SheetLayerProps<boolean> & {
 /** Pide confirmar una acción. Resuelve `true` si se confirma y `false` si se cancela. */
 export default function ConfirmSheet(props: Props) {
   return (
-    <BottomSheet
+    <Sheet
       open={props.open}
-      kicker="Confirmar"
+      subtitle="Confirmar"
       title={props.title}
-      compact
+      closeButton
       onClose={() => props.close(false)}
     >
       <div class={styles.content}>
@@ -38,6 +37,6 @@ export default function ConfirmSheet(props: Props) {
           </Button>
         </div>
       </div>
-    </BottomSheet>
+    </Sheet>
   );
 }
