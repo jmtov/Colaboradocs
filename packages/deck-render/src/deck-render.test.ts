@@ -888,6 +888,83 @@ describe('documento autónomo y raíz del deck', () => {
     );
   });
 
+  it('el fondo y el color-scheme de la página salen del tema, no de valores fijos', () => {
+    const out = renderDeck(deck(), theme).html;
+    expect(out).toContain('html { color-scheme: light; }');
+    expect(out).toContain(
+      'html:has(.deck-root[data-theme="dark"]) { color-scheme: dark; }',
+    );
+    const custom = {
+      ...theme,
+      colors: { ...theme.colors, light: { ...theme.colors.light, bg: '#abc' } },
+    };
+    expect(renderDeck(deck(), custom).html).toContain(
+      'body { background: #abc; overflow: hidden; }',
+    );
+  });
+
+  it('lo global del documento es solo html/body/@page/@font-face/@property (lo demás cuelga de .deck-root)', () => {
+    const css = renderDeck(
+      deck({
+        kind: 'content',
+        title: ['a'],
+        body: [{ kind: 'note', text: 'x' }],
+      }),
+      theme,
+    )
+      .html.split('<style>')[1]
+      ?.split('</style>')[0]
+      ?.replace(/\/\*[\s\S]*?\*\//g, '');
+    // los selectores de primer nivel de cada regla, entrando en @media/@container
+    const selectors: string[] = [];
+    const walk = (text: string) => {
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === '{') {
+          if (depth === 0) {
+            const head = text.slice(start, i).trim();
+            if (/^@(media|container|supports)/.test(head)) {
+              let d = 1;
+              let j = i + 1;
+              while (d > 0 && j < text.length) {
+                if (text[j] === '{') d++;
+                if (text[j] === '}') d--;
+                j++;
+              }
+              walk(text.slice(i + 1, j - 1));
+              i = j - 1;
+              start = j;
+              continue;
+            }
+            selectors.push(head);
+          }
+          depth++;
+        } else if (c === '}') {
+          depth--;
+          if (depth === 0) start = i + 1;
+        }
+      }
+    };
+    walk(css ?? '');
+    const global = selectors.filter(
+      (sel) =>
+        !sel.startsWith('@keyframes deck-') &&
+        sel
+          .replace(/:is\([^)]*\)/g, '')
+          .split(',')
+          .some(
+            (part) =>
+              !/^\s*(:where\()?\.deck-root/.test(part) &&
+              !/^\s*(html|body)(:has\(\.deck-root\[[^\]]+\]\))?\s*$/.test(part),
+          ),
+    );
+    expect(
+      global.filter((s) => !/^@(page|font-face|property --deck-)/.test(s)),
+    ).toEqual([]);
+  });
+
   it('el script lleva su configuración (sin clave de tema: la del motor es deck-theme) y el motor', () => {
     const out = html();
     expect(out).toContain(

@@ -144,26 +144,30 @@ export function deckEngineConfig(
 }
 
 /**
- * Lo único global del documento autónomo: que `html`, `body` y la raíz llenen la ventana, y el fondo de
- * la página (el que se ve al rebotar el scroll o bajo la barra de estado) del mismo color que la slide, en
- * claro y en oscuro. Se calcula del tema porque `body` queda fuera de la raíz y no ve sus variables.
+ * Lo único global del documento autónomo, todo calculado del tema/variante/deck resueltos (nada fijo):
+ * - `html, body`: sin margen y a pantalla completa (la raíz `.deck-root` llena su padre).
+ * - `--safe-*`: suelto, la raíz es la página y el área segura la da el teléfono (inline, la hereda de la página).
+ * - `body` con el `bg` del modo base y `overflow: hidden`: sin parpadeo blanco ni bordes al rebotar el scroll o bajo la
+ *   barra de estado. `body` queda fuera de la raíz y no ve sus variables, por eso se copia el color del tema; con el
+ *   modo contrario (botón de tema, `data-theme` en la raíz) cambia el fondo con `:has`.
+ * - `color-scheme` del modo activo: barras de scroll y controles nativos del mismo modo.
  */
-function documentCss(
-  resolved: ReturnType<typeof resolveStyle>,
+export function documentCss(
+  resolved: Pick<ReturnType<typeof resolveStyle>, 'colors'>,
   baseMode: Theme['baseMode'],
 ): string {
   const other = baseMode === 'light' ? 'dark' : 'light';
   const bg = (mode: 'light' | 'dark') => safeCssValue(resolved.colors[mode].bg);
   const base = bg(baseMode);
   const alt = bg(other);
+  const flipped = `${DECK_ROOT_SELECTOR}[data-theme="${other}"]`;
   return [
     'html, body { margin: 0; height: 100%; }',
-    // Suelto, la raíz es la página: el área segura la da el teléfono. Inline, la raíz hereda la de la página.
+    `html { color-scheme: ${baseMode}; }`,
+    `html:has(${flipped}) { color-scheme: ${other}; }`,
     `${DECK_ROOT_SELECTOR} { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); }`,
     `body { ${base ? `background: ${base}; ` : ''}overflow: hidden; }`,
-    alt
-      ? `body:has(${DECK_ROOT_SELECTOR}[data-theme="${other}"]) { background: ${alt}; }`
-      : '',
+    alt ? `body:has(${flipped}) { background: ${alt}; }` : '',
   ]
     .filter(Boolean)
     .join('\n');

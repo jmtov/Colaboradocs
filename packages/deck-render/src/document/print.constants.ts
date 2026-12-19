@@ -1,13 +1,12 @@
 /**
  * Impresión (una slide por página) del documento autónomo. Vive aquí y no en la hoja base porque `@page` no
- * se puede acotar a una raíz: solo el documento suelto, que es dueño de la página, lo lleva. (El paso 5
- * del plan rehace el export; esto mantiene el PDF de siempre con el carril nuevo.)
+ * se puede acotar a una raíz: solo el documento suelto, que es dueño de la página, lo lleva.
  * Sin contenedor (`container-type: normal`), `cqw/cqh` miden la página de impresión: lo mismo que medían `vw/vh`.
  */
 export const PRINT_CSS = `
 @page { size: 13.333in 7.5in; margin: 0; }
 @media print {
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .deck-root, .deck-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { height: auto !important; overflow: visible !important; }
   .deck-root { container-type: normal !important; position: static !important; width: auto !important; height: auto !important; overflow: visible !important; }
   .deck-root .deck-track { display: block !important; height: auto !important; overflow: visible !important; }
