@@ -1,4 +1,4 @@
-import { Button, Menu, useOverlay } from '@enrique/ui';
+import { Button, Menu, SafeArea, useOverlay } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import GridIcon from 'lucide-solid/icons/grid-3x3';
 import LayersIcon from 'lucide-solid/icons/layers';
@@ -14,7 +14,6 @@ import { viewStore } from '@/deck/DeckEditorPage/features/preview/view.store';
 import ActionIsland from '@/shared/ui/ActionIsland/ActionIsland';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
-import SafeArea from '@/shared/ui/SafeArea/SafeArea';
 import type { EditorActions } from '../../DeckEditorPage.hooks';
 import DeckSettingsSheet from './components/DeckSettingsSheet/DeckSettingsSheet';
 import { useDeckFiles } from './Toolbar.hooks';

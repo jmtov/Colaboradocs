@@ -1,5 +1,5 @@
 import type { Deck as DeckData, Theme } from '@colaboradocs/deck-core';
-import { Button, Menu } from '@enrique/ui';
+import { Button, Menu, SafeArea } from '@enrique/ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -9,7 +9,6 @@ import DeckStage, { useBarSizes } from '@/deck/DeckStage/DeckStage';
 import { DECKS_PATH, slideFromSearch } from '@/shared/router/router';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
-import SafeArea from '@/shared/ui/SafeArea/SafeArea';
 import { useBarHidden } from '../DeckPage.hooks';
 import type { DeckFiles } from '../deck.utils';
 import styles from './DeckViewer.module.css';

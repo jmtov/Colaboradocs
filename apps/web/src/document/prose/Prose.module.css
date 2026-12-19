@@ -17,7 +17,7 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-tight);
-  scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-margin-top: calc(4.5rem + var(--safe-top));
 }
 
 .subheading {
@@ -27,7 +27,7 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
   border-left: var(--border-w-heavy) solid var(--fg);
-  scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-margin-top: calc(4.5rem + var(--safe-top));
 }
 
 .heading + .subheading {

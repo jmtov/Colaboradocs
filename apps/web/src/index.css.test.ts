@@ -80,12 +80,8 @@ describe('index.css', () => {
   it('el body no lleva padding lateral: los márgenes son una variable central (--gutter) y la usa cada contenedor', () => {
     const body = /\nbody\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(body).not.toMatch(/padding/);
-    expect(css).toMatch(
-      /--gutter-left:\s*max\(1rem, env\(safe-area-inset-left/,
-    );
-    expect(css).toMatch(
-      /--gutter-right:\s*max\(1rem, env\(safe-area-inset-right/,
-    );
+    expect(css).toMatch(/--gutter-left:\s*max\(1rem, var\(--safe-left\)/);
+    expect(css).toMatch(/--gutter-right:\s*max\(1rem, var\(--safe-right\)/);
     expect(css).toMatch(
       /--gutter:\s*var\(--gutter-left\) var\(--gutter-right\)/,
     );

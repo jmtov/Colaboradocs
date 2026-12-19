@@ -62,7 +62,7 @@
 .side {
   min-width: 0;
   position: sticky;
-  top: calc(var(--island-bar-height) + env(safe-area-inset-top, 0px));
+  top: calc(var(--island-bar-height) + var(--safe-top));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
@@ -93,7 +93,7 @@
 .toolbar {
   position: sticky;
   /* Pegada bajo la barra de bloques. */
-  top: calc(var(--island-bar-height) + env(safe-area-inset-top, 0px));
+  top: calc(var(--island-bar-height) + var(--safe-top));
   z-index: 1;
 }
 

@@ -1,6 +1,6 @@
 .section {
   margin-bottom: 4rem;
-  scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-margin-top: calc(4.5rem + var(--safe-top));
 }
 
 .header {

@@ -1,5 +1,5 @@
+import { useElementSize } from '@enrique/ui';
 import type { JSX } from 'solid-js';
-import { useElementSize } from '@/shared/hooks/useElementSize/useElementSize';
 import styles from './DeckStage.module.css';
 
 /** Cuánto tapan las barras flotantes: se pasan como `ref` a la barra de arriba y a la de abajo. */

@@ -7,18 +7,12 @@
      `padding-inline: var(--gutter)` (así uno a sangre, como una barra o un fondo, puede salirse de ellos).
      Nunca menos de 1rem, y más si el equipo tiene zona segura (notch).
   */
-  --gutter-left: max(1rem, env(safe-area-inset-left, 0px));
-  --gutter-right: max(1rem, env(safe-area-inset-right, 0px));
+  --gutter-left: max(1rem, var(--safe-left));
+  --gutter-right: max(1rem, var(--safe-right));
   /* Margen lateral de todo elemento a ancho de página: `padding-inline: var(--gutter)`. El `body` no lo
      lleva, así un fondo o una barra a sangre puede salirse de él.
   */
   --gutter: var(--gutter-left) var(--gutter-right);
-  /* Áreas seguras del teléfono (notch, barra de estado, indicador de inicio); 0 donde no hay. Lo que se
-     lee o se toca las respeta (`SafeArea`, o padding con estos tokens); los fondos sangran hasta el borde. */
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
   /* El ancho del contenido, sin márgenes. No se usa directo: para limitar un contenedor, --page-max. */
   --page-width: 1200px;
   /* `max-width` de un contenedor de página (barra, título, contenido): ya suma los márgenes laterales. */
@@ -643,7 +637,7 @@
 }
 
 html {
-  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-top: calc(4.5rem + var(--safe-top));
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -2,7 +2,7 @@
   display: grid;
   gap: var(--space-3);
   margin-top: 4rem;
-  scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-margin-top: calc(4.5rem + var(--safe-top));
 }
 
 /* Igual que el título de una sección del documento, con su letra de anexo. */

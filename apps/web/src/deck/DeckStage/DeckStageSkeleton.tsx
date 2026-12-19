@@ -1,7 +1,6 @@
-import { Skeleton } from '@enrique/ui';
+import { SafeArea, Skeleton } from '@enrique/ui';
 import { Show } from 'solid-js';
 import ActionIsland from '@/shared/ui/ActionIsland/ActionIsland';
-import SafeArea from '@/shared/ui/SafeArea/SafeArea';
 import styles from './DeckStageSkeleton.module.css';
 
 /**

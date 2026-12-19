@@ -57,6 +57,10 @@ describe('tokens de index.css', () => {
     '--radius-surface',
     '--surface-glass',
     '--surface-glass-filter',
+    '--safe-top',
+    '--safe-right',
+    '--safe-bottom',
+    '--safe-left',
   ];
 
   it('todo var(--token) que usa un componente está definido en :root', () => {

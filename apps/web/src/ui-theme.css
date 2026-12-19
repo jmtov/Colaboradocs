@@ -186,7 +186,7 @@
   [data-part="sheet"]:not([data-keyboard])
     > [data-part="sheet-body"]:not(:has([data-sticky-footer]))
 ) {
-  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--space-5) + var(--safe-bottom));
 }
 
 @media print {

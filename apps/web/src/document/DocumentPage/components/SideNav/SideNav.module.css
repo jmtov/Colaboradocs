@@ -1,6 +1,6 @@
 .side {
   position: sticky;
-  top: calc(4rem + env(safe-area-inset-top, 0px));
+  top: calc(4rem + var(--safe-top));
   align-self: start;
 }
 
