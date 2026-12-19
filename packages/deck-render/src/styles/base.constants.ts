@@ -18,7 +18,7 @@ export const BASE_CSS = `
   all: initial; display: block; position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size;
   background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
   --surface-inverse: var(--ink); --on-inverse: var(--bg);
-  --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
+  /* --safe-*: no se declaran aquí; la raíz hereda las de la página (el documento suelto las define con env()). */
   /* Transición de lo que cambia al elegir otra variante o modo: tamaños, colores y espacios. */
   --vary: font-size var(--dur-vary) var(--ease), color var(--dur-vary) var(--ease), background-color var(--dur-vary) var(--ease), border-color var(--dur-vary) var(--ease), border-width var(--dur-vary) var(--ease), padding var(--dur-vary) var(--ease), gap var(--dur-vary) var(--ease), margin var(--dur-vary) var(--ease);
 }

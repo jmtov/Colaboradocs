@@ -97,6 +97,53 @@ export function renderSlides(
 }
 
 /**
+ * El CSS del deck y las fuentes que pide: `@font-face`, el tema colgado de `.deck-root` (`styleToCss` con
+ * `scope`), `BASE_CSS` y el CSS del registro. Es todo lo que una página necesita para montar el deck
+ * inline (un solo `<style>`); `renderDeck` suma encima lo global del documento suelto.
+ */
+export function deckStyles(
+  deck: Deck,
+  theme: Theme,
+  options: RenderOptions = {},
+): { css: string; fonts: FontFile[] } {
+  const resolved = resolveStyle(theme, deck.variant, deck.style);
+  const fonts = safeFonts(resolved.fonts);
+  const css = [
+    fontFaces(fonts, options.fontsPath ?? FONTS_PATH_DEFAULT),
+    styleToCss({ ...resolved, fonts }, theme.baseMode, {
+      scope: DECK_ROOT_SELECTOR,
+    }),
+    BASE_CSS,
+    registryFor(options).css ?? '',
+  ].join('\n');
+  return { css, fonts };
+}
+
+/** Las opciones con que se crea el motor para este deck (modo base, botón de tema, zona de controles, cuentas regresivas). */
+export function deckEngineConfig(
+  deck: Deck,
+  theme: Theme,
+  options: Pick<RenderOptions, 'preview'> = {},
+): {
+  baseMode: Theme['baseMode'];
+  themeToggle: boolean;
+  preview?: boolean;
+  topZone?: number;
+  countdownMaxHours?: number;
+} {
+  const engine = deck.engine ?? {};
+  return {
+    baseMode: theme.baseMode,
+    themeToggle: engine.themeToggle ?? true,
+    ...(options.preview && { preview: true }),
+    ...(engine.topZonePx !== undefined && { topZone: engine.topZonePx }),
+    ...(engine.countdownMaxHours !== undefined && {
+      countdownMaxHours: engine.countdownMaxHours,
+    }),
+  };
+}
+
+/**
  * Lo único global del documento autónomo: que `html`, `body` y la raíz llenen la ventana, y el fondo de
  * la página (el que se ve al rebotar el scroll o bajo la barra de estado) del mismo color que la slide, en
  * claro y en oscuro. Se calcula del tema porque `body` queda fuera de la raíz y no ve sus variables.
@@ -111,6 +158,8 @@ function documentCss(
   const alt = bg(other);
   return [
     'html, body { margin: 0; height: 100%; }',
+    // Suelto, la raíz es la página: el área segura la da el teléfono. Inline, la raíz hereda la de la página.
+    `${DECK_ROOT_SELECTOR} { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); }`,
     `body { ${base ? `background: ${base}; ` : ''}overflow: hidden; }`,
     alt
       ? `body:has(${DECK_ROOT_SELECTOR}[data-theme="${other}"]) { background: ${alt}; }`
@@ -141,32 +190,18 @@ export function renderDeck(
       `Deck no válido:\n${issues.map((i) => `- ${i.path}: ${i.message}`).join('\n')}`,
     );
   }
-  const registry = registryFor(options);
-  const resolved = resolveStyle(theme, deck.variant, deck.style);
-  const resolvedStyle = { ...resolved, fonts: safeFonts(resolved.fonts) };
+  const { css: deckCss, fonts } = deckStyles(deck, theme, options);
+  const config = deckEngineConfig(deck, theme, options);
   const slides = renderSlides(deck, options);
-  const engine = deck.engine ?? {};
-  const themeToggle = engine.themeToggle ?? true;
-  const config = {
-    baseMode: theme.baseMode,
-    themeToggle,
-    ...(options.preview && { preview: true }),
-    ...(engine.topZonePx !== undefined && { topZone: engine.topZonePx }),
-    ...(engine.countdownMaxHours !== undefined && {
-      countdownMaxHours: engine.countdownMaxHours,
-    }),
-  };
   const css = [
-    styleToCss(resolvedStyle, theme.baseMode, { scope: DECK_ROOT_SELECTOR }),
-    BASE_CSS,
-    registry.css ?? '',
-    documentCss(resolvedStyle, theme.baseMode),
+    deckCss,
+    documentCss(resolveStyle(theme, deck.variant, deck.style), theme.baseMode),
     PRINT_CSS,
   ].join('\n');
   const root = deckRootHtml(slides, {
     strings: options.strings,
     preview: options.preview,
-    themeToggle,
+    themeToggle: config.themeToggle,
   });
   const html = `<!doctype html>
 <html lang="${esc(deck.lang)}">
@@ -175,7 +210,6 @@ export function renderDeck(
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(deck.title)}</title>
 <style>
-${fontFaces(resolvedStyle.fonts, options.fontsPath ?? FONTS_PATH_DEFAULT)}
 ${css}
 </style>
 </head>
@@ -186,5 +220,5 @@ ${root}
 </body>
 </html>
 `;
-  return { html, fonts: resolvedStyle.fonts };
+  return { html, fonts };
 }

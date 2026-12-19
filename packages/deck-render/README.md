@@ -17,9 +17,13 @@ const { html } = renderDeck(deck, theme, { registry });   // valida antes de dib
 | `renderBlock(s)` / `renderSlide` | Piezas sueltas |
 | `createDeckEngine(root, options)` | El motor de navegación, sin framework ni globales: recibe la raíz `.deck-root` y devuelve `{ go, index, count, replaceSlide, refresh, setCells, highlight, setPreview, toggleTheme, destroy }`. Todo evento va sobre la raíz y `destroy()` lo quita todo |
 | `deckRootHtml(slides, options)` | El contenedor (`.deck-root` con carril, progreso, controles y contador) que el motor espera; sirve para el documento y para montar el deck inline |
+| `deckStyles(deck, theme, options)` | El CSS para montar el deck inline (`@font-face`, tema con `scope`, `BASE_CSS`, CSS del registro) y las fuentes que pide; `renderDeck` parte de él |
+| `deckEngineConfig(deck, theme, options)` | Las opciones del motor para ese deck (modo base, botón de tema, zona de controles, cuentas regresivas) |
 | `BASE_CSS` | La hoja base, toda colgada de `.deck-root` (el tema se pide con `styleToCss(style, mode, { scope: '.deck-root' })`) |
 | `BASE_REGISTRY` | Componentes que todo tema trae (`hand-raise`) |
 | `mergeRegistries` | Une registros de componentes; el último gana |
+
+Área segura: la raíz no declara `--safe-*`; hereda los de la página (`var(--safe-top, 0px)`). El documento suelto los define con `env()` sobre la raíz.
 
 Opciones: `registry` (componentes y CSS propios de un tema o deck), `strings` (textos de la interfaz), `fontsPath`, `preview` (modo vista previa), `skipValidation`.
 

@@ -1,0 +1,5 @@
+/* Llena a su contenedor: la raíz del deck mide su alto y su ancho (container-type: size). */
+.host {
+  width: 100%;
+  height: 100%;
+}

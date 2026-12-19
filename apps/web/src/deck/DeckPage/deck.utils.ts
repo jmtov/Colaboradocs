@@ -27,12 +27,9 @@ export function themeFontFiles(theme: Theme): string[] {
 export function buildDeckHtml(
   bundle: Pick<DeckBundle, 'deck' | 'theme'>,
   loaded: DeckFiles,
-  options: { preview?: boolean } = {},
 ): string {
   const { html } = renderDeck(bundle.deck, bundle.theme, {
     fontsPath: FONTS_PATH,
-    // El editor dibuja decks a medias: la vista previa no se niega a mostrarlos.
-    ...(options.preview && { preview: true, skipValidation: true }),
   });
   return inlineFiles(html, loaded);
 }

@@ -1,6 +1,6 @@
 import type { Deck, Theme } from '@colaboradocs/deck-core';
 import { describe, expect, it } from 'vitest';
-import { buildPreviewHtml } from './preview.utils';
+import { buildDeckMarkup } from './deck.utils';
 
 const theme: Theme = {
   id: 'demo',
@@ -37,10 +37,13 @@ const half: Deck = {
   slides: [{ kind: 'content', category: 3, body: [] }],
 };
 
-describe('buildPreviewHtml', () => {
-  const html = buildPreviewHtml(half, theme, {
+describe('buildDeckMarkup', () => {
+  const loaded = {
     fonts: { 'demo.woff2': 'data:font/woff2;base64,AAA' },
     files: {},
+  };
+  const { html, config } = buildDeckMarkup(half, theme, loaded, {
+    preview: true,
   });
 
   it('dibuja un deck con problemas de validación', () => {
@@ -51,7 +54,20 @@ describe('buildPreviewHtml', () => {
     expect(html).toContain('url("data:font/woff2;base64,AAA")');
   });
 
-  it('activa la vista previa del motor', () => {
-    expect(html).toContain('"preview":true');
+  it('lleva el CSS y la raíz juntos, sin documento ni script', () => {
+    expect(html).toContain('<style>');
+    expect(html).toContain('class="deck-root"');
+    expect(html).not.toMatch(/<html|<body|<script/);
+  });
+
+  it('activa la vista previa en la raíz y en el motor', () => {
+    expect(html).toContain('class="deck-root" tabindex="0" data-preview');
+    expect(config.preview).toBe(true);
+  });
+
+  it('fuera de la vista previa no marca la raíz', () => {
+    const plain = buildDeckMarkup(half, theme, loaded);
+    expect(plain.html).toContain('class="deck-root" tabindex="0">');
+    expect(plain.config.preview).toBeUndefined();
   });
 });
