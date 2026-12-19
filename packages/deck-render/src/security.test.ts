@@ -362,10 +362,64 @@ describe('C16-C17 claves heredadas', () => {
         slides(slideOf({ body: [{ kind: 'custom', component }] })),
       ).toThrow(/no registrado/);
   });
+});
 
-  it('decor no resuelve claves heredadas', () => {
-    expect(() =>
-      slides(slideOf({ decor: { component: 'constructor' } })),
-    ).toThrow(/no registrado/);
+describe('src de imágenes: solo archivos del deck y data:image', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+  const BAD = [
+    'https://x.org/a.png',
+    'http://x.org/a.png',
+    '//x.org/a.png',
+    'javascript:alert(1)',
+    'blob:https://x.org/uuid',
+    '../a.png',
+    'data:text/html;base64,PHNjcmlwdD4=',
+    'data:image/svg+xml;base64,PHN2Zz4=',
+    'a b.png',
+    'a(b).png',
+    'a"b.png',
+    "a'b.png",
+  ];
+  const layer = (src: string) => ({
+    src,
+    ratio: '1 / 1',
+    x: 1,
+    y: 1,
+    width: 10,
+  });
+
+  it.each(BAD)('capa de fondo: no emite --src con %s', (src) => {
+    const html = slides(slideOf({ background: [layer(src)] }));
+    expect(html).not.toContain('--src');
+    expect(html).not.toContain(src);
+  });
+
+  it.each(BAD)('image y qr: no emiten <img> con %s', (src) => {
+    const html = slides(
+      slideOf({
+        body: [
+          { kind: 'image', src, alt: 'a' },
+          { kind: 'qr', src, alt: 'q', link: 'x.org' },
+        ],
+      }),
+    );
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain(src);
+  });
+
+  it('permite una ruta del deck y data:image en capas, image y qr', () => {
+    const html = slides(
+      slideOf({
+        background: [layer('assets/a.png'), layer(PNG)],
+        body: [
+          { kind: 'image', src: 'assets/b.png', alt: 'a' },
+          { kind: 'qr', src: PNG, alt: 'q', link: 'x.org' },
+        ],
+      }),
+    );
+    expect(html).toContain('--src:url(assets/a.png)');
+    expect(html).toContain(`--src:url(${PNG})`);
+    expect(html).toContain('src="assets/b.png"');
+    expect(html).toContain(`src="${PNG}"`);
   });
 });

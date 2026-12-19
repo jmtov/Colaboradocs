@@ -1,3 +1,4 @@
+import { safeAssetSrc } from '../theme/css.utils';
 import type { Issue, Theme } from '../theme/theme.types';
 import { resolveStyle } from '../theme/theme.utils';
 import {
@@ -26,6 +27,9 @@ const isBlockKind = (kind: unknown): kind is Block['kind'] =>
   (BLOCK_KINDS as readonly unknown[]).includes(kind);
 const isSlideKind = (kind: unknown): kind is Slide['kind'] =>
   (SLIDE_KINDS as readonly unknown[]).includes(kind);
+
+const SRC_MESSAGE =
+  'Dirección de imagen no permitida (solo archivos del deck o data:image).';
 
 interface Ctx {
   issues: Issue[];
@@ -90,6 +94,15 @@ function checkBlock(block: Block, path: string, ctx: Ctx) {
         });
       }
       break;
+    case 'image':
+    case 'qr':
+      if (!safeAssetSrc(block.src))
+        ctx.issues.push({
+          path: `${path}.src`,
+          message: SRC_MESSAGE,
+          warning: true,
+        });
+      break;
     case 'list':
       if (block.items.length === 0)
         ctx.issues.push({
@@ -152,8 +165,7 @@ function checkContent(slide: ContentSlide, path: string, ctx: Ctx) {
   }
 }
 
-/** Lo que va dentro de `url(…)` y de `aspect-ratio`: nada que rompa el CSS (comillas, paréntesis, llaves, `;`, espacios en la ruta). */
-const BACKGROUND_SRC = /^[^\s()'"\\;{}<>]+$/;
+/** Lo que va dentro de `aspect-ratio`: nada que rompa el CSS (comillas, llaves, `;`). */
 const BACKGROUND_RATIO = /^[^;{}"'<>\\]+$/;
 
 function checkBackground(layers: BackgroundLayer[], path: string, ctx: Ctx) {
@@ -161,11 +173,12 @@ function checkBackground(layers: BackgroundLayer[], path: string, ctx: Ctx) {
     const at = `${path}[${i}]`;
     const issue = (field: string, message: string) =>
       ctx.issues.push({ path: `${at}.${field}`, message });
-    if (!BACKGROUND_SRC.test(layer.src ?? ''))
-      issue(
-        'src',
-        'Debe ser la ruta de un archivo, sin espacios ni paréntesis (assets/nombre.ext).',
-      );
+    if (!safeAssetSrc(layer.src))
+      ctx.issues.push({
+        path: `${at}.src`,
+        message: SRC_MESSAGE,
+        warning: true,
+      });
     if (!BACKGROUND_RATIO.test(layer.ratio ?? ''))
       issue(
         'ratio',

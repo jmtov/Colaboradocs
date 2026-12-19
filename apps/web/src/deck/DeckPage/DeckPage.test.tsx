@@ -120,6 +120,48 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
     expect(window.location.search).toBe('?slide=1');
   });
 
+  it('una imagen con dirección no permitida es un aviso: el deck se dibuja (sin esa imagen)', async () => {
+    fakeApi();
+    const slide = defaultSlide('cover');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (body: unknown, status = 200) =>
+          new Response(JSON.stringify(body), { status });
+        if (url === '/api/space') return json({ name: 'Mi espacio' });
+        if (url === '/api/decks/charla')
+          return json({
+            deck: {
+              ...deck,
+              slides: [
+                {
+                  ...slide,
+                  background: [
+                    {
+                      src: 'https://x.org/a.png',
+                      ratio: '1 / 1',
+                      x: 50,
+                      y: 50,
+                      width: 40,
+                    },
+                  ],
+                },
+              ],
+            },
+            theme,
+            files: [],
+          });
+        if (url.includes('/files/')) return new Response('x');
+        return json({ error: 'not_found' }, 404);
+      }),
+    );
+    go('/p/charla');
+    const host = mount();
+    await wait(200);
+    expect(host.querySelectorAll('.deck-root .slide')).toHaveLength(1);
+    expect(host.innerHTML).not.toContain('x.org');
+  });
+
   it('un deck que no valida se muestra como error de carga, no se dibuja', async () => {
     fakeApi();
     vi.stubGlobal(

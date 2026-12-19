@@ -53,10 +53,11 @@ export function useDeckPage(id: () => string) {
   const [loaded, { refetch }] = createResource(id, async (deckId) => {
     const bundle = await review.fetchDeck(deckId);
     // `<Deck>` no valida (el editor también dibuja decks a medias); el visor sí, como el documento autónomo.
+    // Los avisos (p. ej. una imagen con dirección no permitida) no impiden verlo: el renderizador omite lo dudoso.
     const issues = [
       ...validateTheme(bundle.theme),
       ...validateDeck(bundle.deck, bundle.theme),
-    ];
+    ].filter((issue) => !issue.warning);
     if (issues.length) {
       throw new Error(
         `Deck no válido:\n${issues.map((i) => `- ${i.path}: ${i.message}`).join('\n')}`,

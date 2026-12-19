@@ -2,6 +2,7 @@ import {
   type AgendaItem,
   type Block,
   type Person,
+  safeAssetSrc,
   safeCssValue,
   safeInt,
   type TitleSize,
@@ -179,18 +180,21 @@ const RENDERERS: Renderers = {
     const ratio = safeCssValue(b.ratio);
     const style = ratio ? `--ratio:${ratio};` : '';
     const reveals = reveal(ctx, style);
+    const src = safeAssetSrc(b.src);
     return el(
       'figure',
       { class: cx('frame', !b.framed && 'plain'), ...reveals },
-      el('img', { src: b.src, alt: b.alt, loading: 'lazy' }),
+      src ? el('img', { src, alt: b.alt, loading: 'lazy' }) : '',
     );
   },
-  qr: (b, ctx) =>
-    el(
+  qr: (b, ctx) => {
+    const src = safeAssetSrc(b.src);
+    return el(
       'div',
       { class: 'qrcol', 'data-r': 'scale', style: `--i:${ctx.reveal()}` },
-      `<div class="qrbox">${el('img', { src: b.src, alt: b.alt })}</div><span class="qrlink">${esc(b.link)}</span>`,
-    ),
+      `<div class="qrbox">${src ? el('img', { src, alt: b.alt }) : ''}</div><span class="qrlink">${esc(b.link)}</span>`,
+    );
+  },
   countdown: (b, ctx) =>
     el('p', {
       class: 'countdown',

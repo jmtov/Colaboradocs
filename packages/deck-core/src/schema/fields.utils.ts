@@ -97,8 +97,11 @@ export function fullSample(fields: Field[], path: string): Obj {
     switch (field.type) {
       case 'text':
       case 'longtext':
-      case 'asset':
         out[field.key] = `«${at}»`;
+        break;
+      case 'asset':
+        // una ruta válida y única: el renderizador descarta cualquier otra dirección
+        out[field.key] = `assets/${at.replaceAll('.', '-')}.png`;
         break;
       case 'icon':
         out[field.key] = 'info';

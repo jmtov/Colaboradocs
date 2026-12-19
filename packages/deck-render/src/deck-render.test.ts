@@ -699,7 +699,9 @@ describe('el renderizador dibuja cada campo que el esquema promete', () => {
   /** Textos únicos de un elemento con todos sus campos llenos. */
   function tokensOf(sample: unknown): string[] {
     if (typeof sample === 'string')
-      return sample.startsWith('«') ? [sample] : [];
+      return sample.startsWith('«') || sample.startsWith('assets/')
+        ? [sample]
+        : [];
     if (Array.isArray(sample)) return sample.flatMap(tokensOf);
     if (sample && typeof sample === 'object')
       return Object.values(sample).flatMap(tokensOf);

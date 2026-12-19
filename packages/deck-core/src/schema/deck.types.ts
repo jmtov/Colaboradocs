@@ -39,12 +39,6 @@ export interface Eyebrow {
   mode?: AgendaMode;
 }
 
-/** Elemento decorativo registrado por el tema o el deck (croquis de fondo, estrellas…). */
-export interface Decor {
-  component: string;
-  props?: Record<string, unknown>;
-}
-
 /** Cómo se pinta una capa de fondo: la imagen tal cual, o su silueta con un color del tema (sigue el claro y el oscuro). */
 export type BackgroundMode = (typeof BACKGROUND_MODES)[number];
 
@@ -56,7 +50,7 @@ export type BackgroundTint = (typeof BACKGROUND_TINTS)[number];
  * slide: `x` e `y` dicen dónde cae el punto de la imagen que marcan `anchorX` y `anchorY`.
  */
 export interface BackgroundLayer {
-  /** Archivo del deck (`assets/…`). */
+  /** Archivo del deck (`assets/…`) o `data:image/…;base64,…`. */
   src: string;
   mode?: BackgroundMode;
   /** Proporción ancho / alto de la imagen, p. ej. `1000 / 1063`. */
@@ -189,7 +183,6 @@ interface SlideBase {
   /** Índice (desde 0) en las categorías del tema: pone `--c` en la slide. */
   category?: number;
   density?: Density;
-  decor?: Decor;
   /** Capas de fondo, de atrás hacia adelante. */
   background?: BackgroundLayer[];
   style?: SlideStyle;

@@ -211,6 +211,22 @@ describe('validateDeck · fondo de la slide', () => {
     ).toEqual([]);
   });
 
+  it('acepta data:image y rechaza direcciones externas o de otro tipo', () => {
+    expect(
+      paths([{ ...layer, src: 'data:image/webp;base64,UklGRg==' }]),
+    ).toEqual([]);
+    for (const src of [
+      'https://x.org/a.png',
+      '//x.org/a.png',
+      'javascript:alert(1)',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      '../a.png',
+    ])
+      expect(paths([{ ...layer, src }])).toEqual([
+        'slides[0].background[0].src',
+      ]);
+  });
+
   it('señala cada campo malo con su ruta', () => {
     expect(
       paths([
@@ -234,5 +250,38 @@ describe('validateDeck · fondo de la slide', () => {
       'slides[0].background[0].tint',
       'slides[0].background[0].opacity',
     ]);
+  });
+});
+
+describe('validateDeck · src de image y qr', () => {
+  const issues = (body: unknown[]) =>
+    validateDeck(
+      deckWith({ kind: 'content', body } as unknown as Slide),
+      theme,
+    );
+
+  it('acepta archivos del deck y data:image', () => {
+    expect(
+      issues([
+        { kind: 'image', src: 'assets/a.png', alt: 'a' },
+        { kind: 'qr', src: 'data:image/png;base64,AAAA', alt: 'q', link: 'x' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('avisa por campo de una dirección no permitida', () => {
+    const found = issues([
+      { kind: 'image', src: 'https://x.org/a.png', alt: 'a', col: 1, row: 1 },
+      { kind: 'qr', src: '//x.org/q.svg', alt: 'q', link: 'x', col: 2, row: 1 },
+    ]).filter((i) => i.path.endsWith('.src'));
+    expect(found.map((i) => i.path)).toEqual([
+      'slides[0].body[0].src',
+      'slides[0].body[1].src',
+    ]);
+    expect(found[0]?.message).toBe(
+      'Dirección de imagen no permitida (solo archivos del deck o data:image).',
+    );
+    // Es un aviso: el deck se puede ver (el renderizador omite la imagen), pero el servidor no lo guarda.
+    expect(found.every((i) => i.warning === true)).toBe(true);
   });
 });

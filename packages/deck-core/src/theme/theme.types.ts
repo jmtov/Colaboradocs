@@ -82,4 +82,9 @@ export interface Issue {
   /** Ruta dentro del objeto validado, p. ej. `slides[3].start[1].kind`. */
   path: string;
   message: string;
+  /**
+   * Un aviso, no un error: el renderizador ya omite lo dudoso (p. ej. una imagen con dirección no permitida), así que
+   * el deck se puede ver. Sigue impidiendo guardar (el servidor rechaza cualquier problema) y el editor lo muestra.
+   */
+  warning?: true;
 }

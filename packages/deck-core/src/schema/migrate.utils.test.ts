@@ -13,6 +13,31 @@ describe('migrateSlide', () => {
     expect(migrateSlide(slide)).toBe(slide);
   });
 
+  it('descarta `decor` (ya no existe) y deja el resto igual', () => {
+    const slide = {
+      kind: 'content',
+      decor: { component: 'croquis', props: { a: 1 } },
+      body: [{ kind: 'heading', title: ['a'] }],
+    };
+    const out = migrateSlide(slide);
+    expect(out).toEqual({
+      kind: 'content',
+      body: [{ kind: 'heading', title: ['a'] }],
+    });
+    expect('decor' in out).toBe(false);
+    expect(slide.decor).toBeDefined(); // no muta la entrada
+  });
+
+  it('descarta `decor` también en una slide de un tipo anterior', () => {
+    const out = migrateSlide({
+      kind: 'section',
+      decor: { component: 'x' },
+      title: ['a'],
+    });
+    expect('decor' in out).toBe(false);
+    expect(out.kind).toBe('content');
+  });
+
   it('el título, el subtítulo y su tamaño pasan a un bloque «heading» en la esquina', () => {
     expect(
       migrateSlide({

@@ -100,20 +100,23 @@ export function safeRelativePath(value: unknown): string | undefined {
     : undefined;
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: justamente se buscan los de control
-const URL_FORBIDDEN = /[\s()"'`;{}<>\\\u0000-\u001f\u007f]/;
+const DATA_IMAGE =
+  /^data:image\/(?:png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_DATA_IMAGE_LENGTH = 3_000_000;
 
 /**
- * La dirección de un archivo para `url(…)` sin comillas: nada que cierre el `url(` o la
- * declaración (`)` `(` `"` `'` `;` `{` `}` `<` `>` `\`, espacios ni controles). No decide qué
- * esquemas o servidores se permiten.
+ * La dirección de una imagen del deck (bloques `image` y `qr`, capas de fondo), o `undefined`.
+ * Solo dos orígenes: un archivo del propio deck (ruta relativa, `assets/qr.svg`) o una imagen
+ * incrustada `data:image/{png,jpeg,gif,webp,avif};base64,…` (hasta ~3 MB de texto). Nada de
+ * `http(s):`, `//host`, `blob:`, `javascript:` ni `data:` de otro tipo (tampoco `svg+xml`): un deck
+ * no hace que el navegador de quien lo ve pida nada a un servidor ajeno ni abra un vector de script.
+ * Lo que pasa nunca trae espacios, paréntesis ni comillas, así que cabe sin comillas en `url(…)`.
  */
-export function safeCssUrl(value: unknown): string | undefined {
-  return typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= 2000 &&
-    !URL_FORBIDDEN.test(value) &&
-    !/\/\*/.test(value)
-    ? value
-    : undefined;
+export function safeAssetSrc(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (value.startsWith('data:'))
+    return value.length <= MAX_DATA_IMAGE_LENGTH && DATA_IMAGE.test(value)
+      ? value
+      : undefined;
+  return safeRelativePath(value);
 }

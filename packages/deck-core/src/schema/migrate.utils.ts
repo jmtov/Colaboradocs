@@ -146,9 +146,16 @@ function titleToHeading(raw: Obj): Obj {
   return { ...slide, body: [heading, ...body] };
 }
 
+/** `decor` (componente de decoración por slide) ya no existe: se descarta al cargar un deck guardado con él. */
+function dropDecor(raw: Obj): Obj {
+  if (!('decor' in raw)) return raw;
+  const { decor, ...slide } = raw;
+  return slide;
+}
+
 /** De cualquier forma anterior de una slide a la actual: contenido con bloques, el título incluido. Si ya está al día, no cambia. */
 export function migrateSlide(raw: Obj): Obj {
-  const content = migrateLayout(customToBlock(raw));
+  const content = migrateLayout(customToBlock(dropDecor(raw)));
   if (!('title' in content || 'subtitle' in content || 'headerSpan' in content))
     return content;
   return titleToHeading(content);

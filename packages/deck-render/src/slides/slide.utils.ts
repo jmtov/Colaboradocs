@@ -10,7 +10,7 @@ import {
   freeCells,
   layoutContent,
   type Placement,
-  safeCssUrl,
+  safeAssetSrc,
   safeCssValue,
   safeIdent,
   safeInt,
@@ -49,26 +49,13 @@ function speakerHtml(speaker: Person | undefined, ctx: SlideContext): string {
   return `<div class="speaker" data-r title="${esc(ctx.strings.speakerTitle)}">${icon('mic')}<span class="mq"><span class="mq-track"><span class="mq-text">${text}</span></span></span></div>`;
 }
 
-function decorHtml(slide: Slide, ctx: SlideContext): string {
-  if (!slide.decor) return '';
-  const component = Object.hasOwn(
-    ctx.registry.components,
-    slide.decor.component,
-  )
-    ? ctx.registry.components[slide.decor.component]
-    : undefined;
-  if (!component)
-    throw new Error(`Componente no registrado: «${slide.decor.component}».`);
-  return component(slide.decor.props ?? {}, ctx);
-}
-
 const num = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
 /** Una capa: la posición y el tamaño van en variables; el archivo, en `--src` (se reemplaza con la ruta real al servir). */
 function layerHtml(layer: BackgroundLayer): string {
   const silhouette = layer.mode === 'silhouette';
-  const src = safeCssUrl(layer.src);
+  const src = safeAssetSrc(layer.src);
   const ratio = safeCssValue(layer.ratio);
   const vars = [
     src && `--src:url(${src})`,
@@ -164,7 +151,7 @@ export function renderSlide(
     slide.category !== undefined && 'has-category',
   );
   const pg = `<div class="pg" aria-hidden="true">${String(page).padStart(2, '0')} / ${String(total).padStart(2, '0')}</div>`;
-  const inner = `${backgroundHtml(slide)}${decorHtml(slide, ctx)}${eyebrowHtml(slide.eyebrow, ctx)}${contentHtml(slide, ctx)}${speakerHtml(slide.speaker, ctx)}${pg}`;
+  const inner = `${backgroundHtml(slide)}${eyebrowHtml(slide.eyebrow, ctx)}${contentHtml(slide, ctx)}${speakerHtml(slide.speaker, ctx)}${pg}`;
   return `<section${style ? ` style="${esc(style)}"` : ''} class="${esc(classes)}"${slide.id ? ` id="${esc(slide.id)}"` : ''}>${inner}</section>`;
 }
 

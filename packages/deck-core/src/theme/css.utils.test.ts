@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  safeCssUrl,
+  safeAssetSrc,
   safeCssValue,
   safeFileName,
   safeFontFamily,
@@ -59,12 +59,54 @@ describe('saneo de nombres y direcciones', () => {
     expect(safeRelativePath('../fonts')).toBeUndefined();
     expect(safeRelativePath('a"b')).toBeUndefined();
   });
-  it('safeCssUrl no decide esquemas, solo que no cierre el url()', () => {
-    expect(safeCssUrl('assets/a.png')).toBe('assets/a.png');
-    expect(safeCssUrl('https://x.org/a.png?b=1')).toBe(
-      'https://x.org/a.png?b=1',
-    );
-    expect(safeCssUrl('a.png);x:url(b')).toBeUndefined();
-    expect(safeCssUrl('a b')).toBeUndefined();
+});
+
+describe('safeAssetSrc', () => {
+  it.each([
+    'assets/qr-registro.svg',
+    'a.png',
+    'data:image/png;base64,iVBORw0KGgo=',
+    'data:image/jpeg;base64,/9j/4AAQ+SkZJRg==',
+    'data:image/gif;base64,R0lGOD',
+    'data:image/webp;base64,UklGRg',
+    'data:image/avif;base64,AAAA',
+  ])('deja pasar %s', (value) => {
+    expect(safeAssetSrc(value)).toBe(value);
+  });
+
+  it.each([
+    'https://x.org/a.png',
+    'http://x.org/a.png',
+    '//x.org/a.png',
+    'javascript:alert(1)',
+    'blob:https://x.org/uuid',
+    'file:///etc/passwd',
+    'ftp://x.org/a.png',
+    '../a.png',
+    'assets/../a.png',
+    '/a.png',
+    'assets\\a.png',
+    'a.png);x:url(b',
+    'a b.png',
+    'a"b.png',
+    "a'b.png",
+    'data:text/html;base64,PHNjcmlwdD4=',
+    'data:image/svg+xml;base64,PHN2Zz4=',
+    'data:image/svg+xml,<svg/>',
+    'data:image/png,AAAA',
+    'data:image/png;base64,AA AA',
+    'data:image/png;base64,AAAA)',
+    'data:image/png;base64,',
+    '',
+  ])('rechaza %s', (value) => {
+    expect(safeAssetSrc(value)).toBeUndefined();
+  });
+
+  it('rechaza lo que no es texto y las imágenes demasiado grandes', () => {
+    expect(safeAssetSrc(undefined)).toBeUndefined();
+    expect(safeAssetSrc(3)).toBeUndefined();
+    expect(
+      safeAssetSrc(`data:image/png;base64,${'A'.repeat(3_000_000)}`),
+    ).toBeUndefined();
   });
 });
