@@ -2,10 +2,10 @@ import {
   MAX_COMMENT_LENGTH,
   type ReviewerLabel,
 } from '@colaboradocs/review-core';
+import { Button } from '@enrique/ui';
 import SendIcon from 'lucide-solid/icons/send';
 import CloseIcon from 'lucide-solid/icons/x';
 import { createSignal, createUniqueId, Show } from 'solid-js';
-import Button from '../../Button/Button';
 import MentionList from '../MentionList/MentionList';
 import { useMentionPicker } from './CommentComposer.hooks';
 import styles from './CommentComposer.module.css';
@@ -98,8 +98,8 @@ export default function CommentComposer(props: Props) {
         <Button
           icon={SendIcon}
           size="sm"
-          variant="primary"
-          submit
+          variant="solid"
+          type="submit"
           form={formId}
           disabled={busy() || !text().trim()}
         >

@@ -1,13 +1,11 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
-import { useOverlay } from '@enrique/ui';
+import { type MenuItem, useOverlay } from '@enrique/ui';
 import KeyIcon from 'lucide-solid/icons/key';
 import PencilIcon from 'lucide-solid/icons/pencil';
 import RotateCcwIcon from 'lucide-solid/icons/rotate-ccw';
 import TrashIcon from 'lucide-solid/icons/trash';
 import type { Accessor } from 'solid-js';
 import { createSignal } from 'solid-js';
-import type { ActionMenuItem } from '../../../ActionMenu/ActionMenu.types';
-import ConfirmSheet from '../../../ConfirmSheet/ConfirmSheet';
 import { useNotify } from '../../../notify/useNotify';
 import { useReview } from '../../../ReviewProvider/review.context';
 import type { AccessOutcome } from '../../../store/createAccessStore';
@@ -39,17 +37,11 @@ export function usePersonRow(
     return result;
   }
 
-  const confirm = (options: {
-    title: string;
-    message: string;
-    confirmLabel: string;
-    danger?: boolean;
-  }) => overlay.sheet(ConfirmSheet, options);
-
   async function regeneratePin() {
-    const accepted = await confirm({
+    const accepted = await overlay.confirm({
       title: 'Regenerar PIN',
       message: `El PIN actual deja de servir y ${person().name} queda fuera hasta recibir el nuevo.`,
+      tone: 'default',
       confirmLabel: 'Regenerar',
     });
     if (!accepted) return;
@@ -58,14 +50,16 @@ export function usePersonRow(
       void overlay.sheet(PinResultSheet, { issued: result.value });
   }
 
-  async function removePerson() {
-    const accepted = await confirm({
+  function removePerson() {
+    void overlay.confirm({
       title: 'Eliminar persona',
       message: `${person().name} pierde el acceso. Sus comentarios se conservan.`,
       confirmLabel: 'Eliminar',
-      danger: true,
+      action: async () => {
+        const result = await run(() => access.remove(person().id));
+        return result?.ok ?? false;
+      },
     });
-    if (accepted) await run(() => access.remove(person().id));
   }
 
   const role = () => {
@@ -74,8 +68,8 @@ export function usePersonRow(
   };
 
   /** Las acciones del menú; las que cambian el acceso faltan si la persona está protegida. */
-  function menuItems(): ActionMenuItem[] {
-    const items: ActionMenuItem[] = [
+  function menuItems(): MenuItem[] {
+    const items: MenuItem[] = [
       {
         label: 'Editar',
         icon: PencilIcon,
@@ -109,8 +103,8 @@ export function usePersonRow(
       {
         label: 'Eliminar',
         icon: TrashIcon,
-        danger: true,
-        onSelect: () => void removePerson(),
+        tone: 'danger',
+        onSelect: removePerson,
       },
     );
     return items;

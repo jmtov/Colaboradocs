@@ -1,12 +1,10 @@
+import { Button, Menu, type MenuItem } from '@enrique/ui';
 import CircleCheckIcon from 'lucide-solid/icons/circle-check';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import ReplyIcon from 'lucide-solid/icons/reply';
 import RotateCcwIcon from 'lucide-solid/icons/rotate-ccw';
 import TrashIcon from 'lucide-solid/icons/trash';
 import { type JSX, Show } from 'solid-js';
-import ActionMenu from '../../ActionMenu/ActionMenu';
-import type { ActionMenuItem } from '../../ActionMenu/ActionMenu.types';
-import Button from '../../Button/Button';
 import styles from './CommentItem.module.css';
 
 type Props = {
@@ -32,7 +30,7 @@ type Props = {
 
 /** Un comentario, igual en documentos y en tareas: quién, cuándo, sus opciones y lo que dice. */
 export default function CommentItem(props: Props) {
-  const actions = (): ActionMenuItem[] => [
+  const actions = (): MenuItem[] => [
     ...(props.onEdit
       ? [{ label: 'Editar', icon: PencilIcon, onSelect: props.onEdit }]
       : []),
@@ -50,7 +48,7 @@ export default function CommentItem(props: Props) {
           {
             label: 'Eliminar',
             icon: TrashIcon,
-            danger: true,
+            tone: 'danger' as const,
             onSelect: props.onDelete,
           },
         ]
@@ -81,14 +79,14 @@ export default function CommentItem(props: Props) {
             <Button
               icon={ReplyIcon}
               size="xs"
-              aria-label="Responder"
+              label="Responder"
               onClick={() => props.onReply?.()}
             />
           </Show>
           <Show when={actions().length > 0}>
-            <ActionMenu
+            <Menu
               label="Opciones del comentario"
-              size="xs"
+              trigger={{ size: 'xs' }}
               items={actions()}
             />
           </Show>

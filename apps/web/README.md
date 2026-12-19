@@ -110,7 +110,7 @@ Lo del navegador y la interfaz de las copias que guarda `review-ui` (ver su READ
 - **Campos.** `Group`, `FieldRow`, `FieldInput`, `TextAreaRow`, `PickerRow`, `SelectRow` (abre `SelectSheet`) y `ChoiceRow` (muestra lo elegido y llama a `onClick`: quien lo usa abre su propia hoja). `shared/ui/ItemSelectField` es un adaptador fino sobre `SelectRow`.
 - **Vacíos y errores.** `EmptyState` de la lib (borde punteado y texto a la izquierda por `ui-theme.css`); `shared/ui/LoadFailure` le suma la lógica de red.
 - **Otros.** `SectionTitle`, `Avatar`, `Skeleton`, `Collapsible`, `PageTabs` (con `href` son enlaces), `SearchInput` (el buscador de `ListFilter`) y `SegmentedControl` (el selector de tema).
-- **Sigue dentro de la app** lo que es suyo: `IslandBar`, `SideNav`, las tarjetas, `TextButton`, y el editor. `packages/review-ui` (hilos, bloques, accesos, `ConfirmSheet` interno) se saca del repo en una fase aparte.
+- **Sigue dentro de la app** lo que es suyo: `IslandBar`, `SideNav`, las tarjetas, `TextButton`, y el editor. `packages/review-ui` (hilos, bloques, accesos) se saca del repo en una fase aparte.
 
 ## Desarrollo
 

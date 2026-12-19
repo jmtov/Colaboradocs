@@ -1,8 +1,8 @@
+import { Button } from '@enrique/ui';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import UserPlusIcon from 'lucide-solid/icons/user-plus';
 import { type Component, For, type JSX, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
-import Button from '../Button/Button';
 import { useAccessPanel } from './AccessPanel.hooks';
 import styles from './AccessPanel.module.css';
 import type { PersonAvatarOf, PersonSheet } from './AccessPanel.types';

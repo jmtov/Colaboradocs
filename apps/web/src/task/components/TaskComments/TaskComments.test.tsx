@@ -4,6 +4,7 @@ import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { menuItem } from '@/shared/test/openMenus';
 import TaskComments from './TaskComments';
 
 type Pending = {
@@ -202,12 +203,7 @@ describe('TaskComments: lo que espera en la cola', () => {
   it('al volver a pedir la lista, lo que se está editando no se pierde', async () => {
     listComments.mockImplementation(async () => [sent('c1', 'Original')]);
     const host = await mount();
-    host
-      .querySelector('[popover]')
-      ?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-    [...host.querySelectorAll('button')]
-      .find((button) => button.textContent?.trim() === 'Editar')
-      ?.click();
+    menuItem('Editar', host)?.click();
     await wait(400);
     const field = () =>
       host.querySelector<HTMLTextAreaElement>('[data-comment] textarea');
@@ -250,12 +246,8 @@ const write = (box: HTMLTextAreaElement, value: string) => {
   box.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-/** El contenido del menú se monta al abrirse: se le avisa como lo haría el popover. */
 async function chooseInMenu(host: HTMLElement, label: string) {
-  host
-    .querySelector('[popover]')
-    ?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-  press(host, label);
+  menuItem(label, host)?.click();
   await wait(400);
 }
 

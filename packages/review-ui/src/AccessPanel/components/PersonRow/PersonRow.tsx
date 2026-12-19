@@ -1,6 +1,6 @@
 import type { ManagedReviewer } from '@colaboradocs/review-core';
+import { Menu } from '@enrique/ui';
 import { Show } from 'solid-js';
-import ActionMenu from '../../../ActionMenu/ActionMenu';
 import type { PersonAvatarOf, PersonSheet } from '../../AccessPanel.types';
 import { usePersonRow } from './PersonRow.hooks';
 import styles from './PersonRow.module.css';
@@ -49,7 +49,7 @@ export default function PersonRow(props: Props) {
           </span>
         </span>
       </div>
-      <ActionMenu
+      <Menu
         label={`Acciones para ${props.person.name}`}
         items={row.menuItems()}
         note={row.lockedNote(props.isMe)}

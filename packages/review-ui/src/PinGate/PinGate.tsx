@@ -1,6 +1,6 @@
+import { Button } from '@enrique/ui';
 import ArrowRightIcon from 'lucide-solid/icons/arrow-right';
 import { type JSX, Show } from 'solid-js';
-import Button from '../Button/Button';
 import { usePinGate } from './PinGate.hooks';
 import styles from './PinGate.module.css';
 
@@ -47,8 +47,8 @@ export default function PinGate(props: Props) {
           </Show>
           <Button
             icon={ArrowRightIcon}
-            variant="primary"
-            submit
+            variant="solid"
+            type="submit"
             disabled={gate.submitDisabled()}
           >
             {gate.busy() ? 'Verificando…' : 'Entrar'}

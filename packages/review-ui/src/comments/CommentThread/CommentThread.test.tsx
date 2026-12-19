@@ -4,6 +4,12 @@ import { OverlayProvider } from '@enrique/ui';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  itemLabel,
+  menuItems,
+  menuTriggers,
+  openMenu,
+} from '../../test/openMenus';
 import type { CommentSource } from '../comments.types';
 import CommentThread from './CommentThread';
 
@@ -74,12 +80,11 @@ const menus = (host: HTMLElement) =>
     'button[aria-label="Opciones del comentario"]',
   ).length;
 
-/** El contenido del menú se monta al abrirse: se le avisa como lo haría el popover. */
 async function chooseInMenu(host: HTMLElement, label: string) {
-  const menu = host.querySelector<HTMLElement>('[popover]');
-  menu?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-  [...host.querySelectorAll('button')]
-    .find((button) => button.textContent?.trim() === label)
+  const [trigger] = menuTriggers(host);
+  if (!trigger) throw new Error('el comentario no tiene menú');
+  menuItems(openMenu(trigger))
+    .find((item) => itemLabel(item) === label)
     ?.click();
   await new Promise((resolve) => setTimeout(resolve, 400));
 }
@@ -197,10 +202,10 @@ describe('CommentThread: plegar y responder', () => {
       root: { ...comment('c1'), authorId: 'luis' },
       replies: [],
     });
-    host
-      .querySelector('[popover]')
-      ?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-    expect(labels(host)).toContain('Eliminar');
-    expect(labels(host)).not.toContain('Editar');
+    const [trigger] = menuTriggers(host);
+    if (!trigger) throw new Error('el comentario no tiene menú');
+    const options = menuItems(openMenu(trigger)).map(itemLabel);
+    expect(options).toContain('Eliminar');
+    expect(options).not.toContain('Editar');
   });
 });

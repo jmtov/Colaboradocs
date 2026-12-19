@@ -1,8 +1,8 @@
+import { Button } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CommentIcon from 'lucide-solid/icons/message-circle';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
-import Button from '../Button/Button';
 import styles from './BlockActionBar.module.css';
 
 type Props = {
@@ -30,7 +30,7 @@ export default function BlockActionBar(props: Props) {
       </Button>
       <Button
         icon={CheckIcon}
-        variant={props.mine ? 'ok' : 'default'}
+        tone={props.mine ? 'accent' : undefined}
         pressed={props.mine}
         onClick={props.onToggleApproval}
       >

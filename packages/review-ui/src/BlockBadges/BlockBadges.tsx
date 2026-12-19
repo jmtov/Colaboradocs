@@ -1,7 +1,7 @@
+import { Button } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CommentIcon from 'lucide-solid/icons/message-circle';
 import { Show } from 'solid-js';
-import Button from '../Button/Button';
 import styles from './BlockBadges.module.css';
 
 type Props = {
@@ -22,7 +22,7 @@ export default function BlockBadges(props: Props) {
       <Show when={props.approvals > 0}>
         <Button
           icon={CheckIcon}
-          variant="ok"
+          tone="accent"
           size="xs"
           class={styles.pill}
           aria-label={`${props.approvals} OK${props.mine ? ' (incluido el tuyo)' : ''}: ver quién`}
@@ -34,7 +34,7 @@ export default function BlockBadges(props: Props) {
       <Show when={props.openThreads > 0}>
         <Button
           icon={CommentIcon}
-          variant="ok"
+          tone="accent"
           size="xs"
           class={styles.pill}
           aria-label={`${props.openThreads} ${props.openThreads === 1 ? 'hilo abierto' : 'hilos abiertos'}: ver comentarios`}

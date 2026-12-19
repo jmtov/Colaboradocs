@@ -5,7 +5,12 @@ import { OverlayProvider } from '@enrique/ui';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewProvider from '../../../ReviewProvider/ReviewProvider';
-import { openMenus } from '../../../test/openMenus';
+import {
+  itemLabel,
+  menuTriggers,
+  openMenu,
+  menuItems as panelItems,
+} from '../../../test/openMenus';
 import type { PersonAvatarOf, PersonSheet } from '../../AccessPanel.types';
 import PersonRow from './PersonRow';
 
@@ -73,18 +78,28 @@ function mount(
   return host;
 }
 
-const menuItems = (host: HTMLElement) => {
-  openMenus(host);
-  return [...host.querySelectorAll<HTMLElement>('[popover] button')].map(
-    (button) => button.textContent?.trim(),
-  );
+const openRowMenu = (host: HTMLElement) => {
+  const [trigger] = menuTriggers(host);
+  if (!trigger) throw new Error('la fila no tiene menú');
+  return openMenu(trigger);
 };
-const press = (root: ParentNode, text: string) => {
-  openMenus(root);
-  return [...root.querySelectorAll('button')]
-    .find((button) => button.textContent?.trim() === text)
-    ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-};
+const menuItems = (host: HTMLElement) =>
+  panelItems(openRowMenu(host)).map(itemLabel);
+/** Elige una opción del menú de la fila. */
+const choose = (host: HTMLElement, label: string) =>
+  panelItems(openRowMenu(host))
+    .find((item) => itemLabel(item) === label)
+    ?.click();
+/** Un botón de la hoja o confirmación abierta (no las opciones del menú). */
+const press = (text: string) =>
+  [...document.querySelectorAll('button')]
+    .filter(
+      (button) =>
+        button.textContent?.trim() === text &&
+        !button.closest('[data-part="menu"]'),
+    )
+    .at(-1)
+    ?.click();
 const dialog = () => document.querySelector('dialog[open]');
 
 beforeEach(() => {
@@ -132,9 +147,7 @@ describe('PersonRow: menú de acciones', () => {
       'Regenerar PIN',
       'Eliminar',
     ]);
-    openMenus(host);
-    const buttons = host.querySelectorAll('[popover] button');
-    for (const button of buttons) {
+    for (const button of panelItems(openRowMenu(host))) {
       expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     }
   });
@@ -149,7 +162,7 @@ describe('PersonRow: menú de acciones', () => {
 describe('PersonRow: Editar abre una hoja', () => {
   it('abre la hoja con la persona y guarda nombre y rol en un solo PATCH', async () => {
     const host = mount(luis);
-    press(host, 'Editar');
+    choose(host, 'Editar');
     await wait();
     expect(dialog()?.textContent).toContain('Editar a Luis');
     dialog()
@@ -169,19 +182,19 @@ describe('PersonRow: Editar abre una hoja', () => {
 describe('PersonRow: acciones que piden confirmar', () => {
   it('Eliminar pide confirmación: cancelar no borra', async () => {
     const host = mount(luis);
-    press(host, 'Eliminar');
+    choose(host, 'Eliminar');
     await wait();
     expect(dialog()?.textContent).toContain('pierde el acceso');
-    press(dialog() as ParentNode, 'Cancelar');
+    press('Cancelar');
     await wait();
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
   });
 
   it('confirmar Eliminar borra a la persona', async () => {
     const host = mount(luis);
-    press(host, 'Eliminar');
+    choose(host, 'Eliminar');
     await wait();
-    press(dialog() as ParentNode, 'Eliminar');
+    press('Eliminar');
     await wait();
     const removal = calls.find((call) => call.method === 'DELETE');
     expect(removal?.url).toBe('/api/admin/reviewers/p1');
@@ -189,7 +202,7 @@ describe('PersonRow: acciones que piden confirmar', () => {
 
   it('Regenerar PIN también pide confirmación', async () => {
     const host = mount(luis);
-    press(host, 'Regenerar PIN');
+    choose(host, 'Regenerar PIN');
     await wait();
     expect(dialog()?.textContent).toContain('queda fuera');
     expect(calls.some((call) => call.url.endsWith('/pin'))).toBe(false);

@@ -1,9 +1,8 @@
 import type { IssuedPin } from '@colaboradocs/review-core';
-import { Sheet, type SheetLayerProps } from '@enrique/ui';
+import { Button, Sheet, type SheetLayerProps } from '@enrique/ui';
 import CheckIcon from 'lucide-solid/icons/check';
 import CopyIcon from 'lucide-solid/icons/copy';
 import { Show } from 'solid-js';
-import Button from '../../../Button/Button';
 import { usePinResultSheet } from './PinResultSheet.hooks';
 import styles from './PinResultSheet.module.css';
 
@@ -39,7 +38,7 @@ export default function PinResultSheet(props: Props) {
           </Button>
           <Button
             icon={CheckIcon}
-            variant="primary"
+            variant="solid"
             onClick={() => props.close()}
           >
             Listo

@@ -115,7 +115,7 @@ describe('insignias de un bloque', () => {
     expect(dialog()?.textContent).toContain('Primer párrafo');
   });
 
-  it('los botones del hilo llevan la sombra levantada (data-lift)', async () => {
+  it('los botones del hilo son el Button de la lib (data-part="button")', async () => {
     await wait();
     press(pills('b1')[1]);
     await wait();
@@ -123,7 +123,7 @@ describe('insignias de un bloque', () => {
       (button) => button.getAttribute('aria-label') === 'Responder',
     );
     expect(reply).toBeDefined();
-    expect(reply?.hasAttribute('data-lift')).toBe(true);
+    expect(reply?.getAttribute('data-part')).toBe('button');
   });
 
   it('tocar la pastilla de OK abre quién dio OK y cuándo, del más antiguo al más reciente', async () => {
