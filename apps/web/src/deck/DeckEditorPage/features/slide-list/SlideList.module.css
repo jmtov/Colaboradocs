@@ -1,5 +1,6 @@
 .wrapper {
-  padding: var(--space-2);
+  /* El contenido pone su margen (la hoja no lo trae): como los campos del panel. */
+  padding: var(--space-2) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -15,6 +16,8 @@
 .row {
   display: flex;
   align-items: stretch;
+  /* El margen va dentro de la fila: el fondo de la elegida llega de borde a borde. */
+  padding-inline: var(--space-2);
   border: var(--border-w) solid transparent;
 }
 .row:hover {
@@ -70,8 +73,4 @@
 .row:focus-within .more,
 .on .more {
   opacity: 1;
-}
-.add {
-  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- ajuste fino de alineación */
-  padding: 0 0.1rem;
 }

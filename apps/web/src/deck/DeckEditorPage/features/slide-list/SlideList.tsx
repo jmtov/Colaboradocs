@@ -73,7 +73,8 @@ function rowMenu(
   ];
 }
 
-export default function SlideList() {
+/** La lista de slides. `onSelect` avisa cuando se elige una (p. ej. para cerrar la hoja que la lleva). */
+export default function SlideList(props: { onSelect?: () => void }) {
   const overlay = useOverlay();
   return (
     <div class={styles.wrapper}>
@@ -89,7 +90,10 @@ export default function SlideList() {
               <button
                 type="button"
                 class={styles.item}
-                onClick={() => deckStore.select(i())}
+                onClick={() => {
+                  deckStore.select(i());
+                  props.onSelect?.();
+                }}
               >
                 <span class={styles.number}>
                   {String(i() + 1).padStart(2, '0')}
@@ -111,7 +115,7 @@ export default function SlideList() {
               <span class={styles.more}>
                 <Menu
                   label={'Acciones de la slide'}
-                  trigger={{ icon: EllipsisVerticalIcon, size: 'xs' }}
+                  trigger={{ icon: EllipsisVerticalIcon, size: 'xxs' }}
                   groups={rowMenu(i(), overlay.confirm)}
                 />
               </span>
@@ -119,7 +123,7 @@ export default function SlideList() {
           )}
         </For>
       </ol>
-      <div class={styles.add}>
+      <div>
         <Menu
           label={'Agregar slide al final'}
           trigger={{ icon: PlusIcon, label: 'Agregar slide', size: 'sm' }}

@@ -29,6 +29,9 @@ export const viewStore = {
   hoverBlock,
   setHoverBlock,
   openRequest,
+  /** La edición ya atendió la petición: no se repite al montarse otro panel. */
+  clearOpen: () => setOpenRequest(null),
+  clearAdd: () => setAddRequest(null),
   requestOpen: (slide: number, block: number) =>
     setOpenRequest({ slide, block, id: Date.now() }),
 };

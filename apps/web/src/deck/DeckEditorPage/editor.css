@@ -25,3 +25,10 @@
 [data-deck-editor] .muted {
   color: var(--muted);
 }
+
+/* Hojas del editor (lista y campos): el padding lateral lo pone su contenido, no el cuerpo de la hoja
+   (que aquí lo traería de `ui-theme.css`); la columna única se encoge para no generar scroll horizontal. */
+[data-part="sheet-body"]:has(> [data-deck-editor]) {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0;
+}

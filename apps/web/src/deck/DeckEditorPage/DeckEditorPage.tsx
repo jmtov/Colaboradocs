@@ -10,16 +10,12 @@ import { useDeckEditorPage } from './DeckEditorPage.hooks';
 import styles from './DeckEditorPage.module.css';
 import DeckEditorSkeleton from './DeckEditorSkeleton/DeckEditorSkeleton';
 import Preview from './features/preview/Preview';
-import SlideList from './features/slide-list/SlideList';
-import SlidePanel from './features/slide-panel/SlidePanel';
 import Toolbar from './features/toolbar/Toolbar';
 import { useLockPageScroll } from './features/ui/pageScroll.hooks';
-import { useScrolling } from './features/ui/scrolling.hooks';
 
-/** El editor de una presentación (solo admins): lista de slides, vista previa en vivo y panel de campos. */
+/** El editor de una presentación (solo admins): vista previa en vivo a pantalla completa; la lista de slides y los campos van en hojas (barra de abajo, ver Toolbar). */
 export default function DeckEditorPage(props: { id: string }) {
   const page = useDeckEditorPage(() => props.id);
-  const scroll = useScrolling();
   useLockPageScroll();
 
   return (
@@ -51,19 +47,9 @@ export default function DeckEditorPage(props: { id: string }) {
           <div class={styles.toolbar}>
             <Toolbar actions={page.actions} />
           </div>
-          <aside class={styles.list}>
-            <SlideList />
-          </aside>
           <main class={styles.preview}>
             <Preview />
           </main>
-          <aside
-            class={styles.panel}
-            classList={{ [styles.scrolling]: scroll.scrolling() }}
-            onScroll={scroll.onScroll}
-          >
-            <SlidePanel />
-          </aside>
         </div>
       </Match>
       <Match when={page.opened.loading}>

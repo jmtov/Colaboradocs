@@ -8,7 +8,7 @@ import {
   SINGLE_BLOCK_KINDS,
 } from '@colaboradocs/deck-core';
 import type { MenuGroup } from '@enrique/ui';
-import { Button, Dot, Menu } from '@enrique/ui';
+import { Button, Dot, Group, Menu } from '@enrique/ui';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import PlusIcon from 'lucide-solid/icons/plus';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -21,7 +21,6 @@ import {
 import { viewStore } from '@/deck/DeckEditorPage/features/preview/view.store';
 import PaneSheet from '@/deck/DeckEditorPage/features/ui/PaneSheet/PaneSheet';
 import FieldForm from '../FieldForm/FieldForm';
-import FieldSection from '../FieldSection/FieldSection';
 import styles from './BlocksField.module.css';
 import {
   blockSummary,
@@ -65,7 +64,7 @@ export default function BlocksField(props: BlocksFieldProps) {
     const at = editing();
     if (at !== null && at >= blocks().length) setEditing(null);
   });
-  // un «+» pulsado en la vista previa ofrece los tipos de bloque para esa celda
+  // un «+» pulsado en la vista previa ofrece los tipos de bloque para esa celda (la petición se consume al atenderla: el panel puede montarse después, en una hoja)
   const [adding, setAdding] = createSignal<{ col: number; row: number } | null>(
     null,
   );
@@ -73,10 +72,11 @@ export default function BlocksField(props: BlocksFieldProps) {
     on(
       () => viewStore.addRequest(),
       (request) => {
-        if (request && request.slide === slideIndex())
+        if (request && request.slide === slideIndex()) {
           setAdding({ col: request.col, row: request.row });
+          viewStore.clearAdd();
+        }
       },
-      { defer: true },
     ),
   );
   createEffect(
@@ -100,10 +100,11 @@ export default function BlocksField(props: BlocksFieldProps) {
           request &&
           request.slide === slideIndex() &&
           blocks()[request.block]
-        )
+        ) {
           setEditing(request.block);
+          viewStore.clearOpen();
+        }
       },
-      { defer: true },
     ),
   );
 
@@ -147,7 +148,7 @@ export default function BlocksField(props: BlocksFieldProps) {
   const current = () => blocks()[shownAt()];
 
   return (
-    <FieldSection title={`${props.field.label} (${blocks().length})`}>
+    <Group bare title={`${props.field.label} (${blocks().length})`}>
       <ul class={styles.blocks}>
         <For each={blocks()}>
           {(block, i) => (
@@ -260,6 +261,6 @@ export default function BlocksField(props: BlocksFieldProps) {
           );
         })()}
       </PaneSheet>
-    </FieldSection>
+    </Group>
   );
 }

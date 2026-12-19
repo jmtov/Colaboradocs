@@ -1,6 +1,14 @@
 import type { Theme } from '@colaboradocs/deck-core';
 import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
-import { createResource, createSignal, onCleanup, onMount } from 'solid-js';
+import {
+  createEffect,
+  createResource,
+  createSignal,
+  on,
+  onCleanup,
+  onMount,
+} from 'solid-js';
+import { useSafeInsets } from '@/shared/safe-insets/useSafeInsets.hooks';
 import {
   blobToDataUrl,
   buildDeckHtml,
@@ -79,6 +87,17 @@ export function useDeckPage(id: () => string) {
   };
   onMount(() => window.addEventListener('message', onMessage));
   onCleanup(() => window.removeEventListener('message', onMessage));
+  // El iframe no ve las áreas seguras (`env()` vale 0 ahí dentro): se las mandamos. Arriba solo
+  // cuentan si la barra está oculta; con la barra, el iframe empieza debajo de ella.
+  let barHidden = false;
+  const safeInsets = useSafeInsets();
+  const sendInsets = () => {
+    const insets = safeInsets();
+    const deckInset = barHidden ? insets : { ...insets, top: 0 };
+    frame?.contentWindow?.postMessage({ deckInset }, '*');
+  };
+  // Si cambian al girar o redimensionar, se reenvían.
+  createEffect(on(safeInsets, sendInsets, { defer: true }));
 
   return {
     deck: html,
@@ -87,6 +106,11 @@ export function useDeckPage(id: () => string) {
     slide,
     setFrame: (element: HTMLIFrameElement) => {
       frame = element;
+    },
+    /** Le dice al iframe qué áreas seguras respetar; llamar al cargar y al mostrar u ocultar la barra. */
+    sendInsets: (hiddenBar: boolean) => {
+      barHidden = hiddenBar;
+      sendInsets();
     },
     /** Lleva el iframe a una slide (desde 1); sin número, lo deja donde está (la primera). */
     goTo: (target: number | undefined) => {

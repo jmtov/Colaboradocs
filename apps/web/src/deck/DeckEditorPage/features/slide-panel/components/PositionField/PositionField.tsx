@@ -4,12 +4,11 @@ import {
   type ContentSlide,
   layoutContent,
 } from '@colaboradocs/deck-core';
-import { Button } from '@enrique/ui';
+import { Button, Group } from '@enrique/ui';
 import RefreshIcon from 'lucide-solid/icons/rotate-cw';
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
-import FieldSection from '../FieldSection/FieldSection';
 import styles from './PositionField.module.css';
 import {
   type Cell,
@@ -89,7 +88,8 @@ export default function PositionField(props: PositionFieldProps) {
   return (
     <Show when={layout()}>
       {(current) => (
-        <FieldSection
+        <Group
+          bare
           title="Posición"
           actions={
             <Button
@@ -160,7 +160,7 @@ export default function PositionField(props: PositionFieldProps) {
             </Show>
             {fixedWidth() ? ' · ocupa todas las columnas' : ''}
           </p>
-        </FieldSection>
+        </Group>
       )}
     </Show>
   );

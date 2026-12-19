@@ -1,12 +1,11 @@
 import { defaultValue, type Field } from '@colaboradocs/deck-core';
-import { Button } from '@enrique/ui';
+import { Button, Group } from '@enrique/ui';
 import PlusIcon from 'lucide-solid/icons/plus';
 import CloseIcon from 'lucide-solid/icons/x';
 import { Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
 import FieldForm from '../FieldForm/FieldForm';
-import FieldSection from '../FieldSection/FieldSection';
 
 interface ObjectFieldProps {
   field: Extract<Field, { type: 'object' }>;
@@ -39,7 +38,7 @@ export default function ObjectField(props: ObjectFieldProps) {
       </Button>
     );
   return (
-    <FieldSection title={props.field.label} actions={action()}>
+    <Group bare title={props.field.label} actions={action()}>
       <Show when={props.value}>
         {(value) => (
           <FieldForm
@@ -49,6 +48,6 @@ export default function ObjectField(props: ObjectFieldProps) {
           />
         )}
       </Show>
-    </FieldSection>
+    </Group>
   );
 }

@@ -1,24 +1,18 @@
 .app {
   display: grid;
-  height: 100vh;
-  height: 100dvh;
-  grid-template-columns: 220px minmax(0, 1fr) var(--panel-width);
+  /* Fijo a los cuatro bordes físicos: no depende de cómo mida `dvh` el navegador. */
+  position: fixed;
+  inset: 0;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "toolbar toolbar toolbar" "list preview panel";
+  grid-template-areas: "toolbar" "preview";
 }
 .toolbar {
   grid-area: toolbar;
-  /* Por encima de la hoja del panel (z-fixed): su fondo cubre la hoja y la barra no se oscurece. */
+  /* Por encima de las hojas (z-fixed): su fondo las cubre y la barra no se oscurece. */
   position: relative;
   z-index: var(--z-chrome);
   background: var(--bg);
-}
-.list {
-  grid-area: list;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-right: var(--border-w) solid var(--line);
-  background: var(--surface);
 }
 .preview {
   grid-area: preview;
@@ -26,16 +20,4 @@
   min-height: 0;
   position: relative;
   background: var(--fill);
-}
-.panel {
-  grid-area: panel;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-left: var(--border-w) solid var(--line);
-  background: var(--surface);
-}
-
-/* Mientras se desplaza el panel, su contenido no recibe el puntero (sin hover ni animaciones de botones). */
-.scrolling > * {
-  pointer-events: none;
 }

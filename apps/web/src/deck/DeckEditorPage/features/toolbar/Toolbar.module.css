@@ -8,3 +8,23 @@
   font-size: var(--font-size-sm);
   color: var(--muted);
 }
+
+/* La barra de abajo, centrada; el `SafeArea` que la envuelve la sube sobre el indicador de inicio. */
+.dock {
+  position: fixed;
+  inset: auto var(--gutter-right) var(--space-4) var(--gutter-left);
+  z-index: var(--z-sticky);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+}
+
+@media print {
+  .dock {
+    display: none;
+  }
+}

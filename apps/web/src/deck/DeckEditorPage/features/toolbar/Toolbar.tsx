@@ -1,20 +1,25 @@
 import { Button, Menu, useOverlay } from '@enrique/ui';
 import ArrowDownIcon from 'lucide-solid/icons/arrow-down';
 import GridIcon from 'lucide-solid/icons/grid-3x3';
+import LayersIcon from 'lucide-solid/icons/layers';
 import RedoIcon from 'lucide-solid/icons/redo-2';
 import SlidersIcon from 'lucide-solid/icons/sliders-horizontal';
+import SquarePenIcon from 'lucide-solid/icons/square-pen';
 import TrashIcon from 'lucide-solid/icons/trash';
 import UndoIcon from 'lucide-solid/icons/undo-2';
 import UploadIcon from 'lucide-solid/icons/upload';
 import { Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import { viewStore } from '@/deck/DeckEditorPage/features/preview/view.store';
+import ActionIsland from '@/shared/ui/ActionIsland/ActionIsland';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
+import SafeArea from '@/shared/ui/SafeArea/SafeArea';
 import type { EditorActions } from '../../DeckEditorPage.hooks';
 import DeckSettingsSheet from './components/DeckSettingsSheet/DeckSettingsSheet';
 import { useDeckFiles } from './Toolbar.hooks';
 import styles from './Toolbar.module.css';
+import { useToolSheets } from './ToolSheets.hooks';
 
 type Props = { actions: EditorActions };
 
@@ -25,9 +30,36 @@ const SAVE_LABELS = {
   error: 'No se pudo guardar',
 } as const;
 
+/** Deshacer y rehacer, en la barra de abajo. */
+function UndoRedo() {
+  return (
+    <>
+      <Button
+        variant="ghost"
+        icon={UndoIcon}
+        size="sm"
+        data-flat
+        disabled={deckStore.history().past.length === 0}
+        label="Deshacer (Cmd+Z)"
+        onClick={() => deckStore.undo()}
+      />
+      <Button
+        variant="ghost"
+        icon={RedoIcon}
+        size="sm"
+        data-flat
+        disabled={deckStore.history().future.length === 0}
+        label="Rehacer (Cmd+Mayús+Z)"
+        onClick={() => deckStore.redo()}
+      />
+    </>
+  );
+}
+
 export default function Toolbar(props: Props) {
   const files = useDeckFiles();
   const overlay = useOverlay();
+  const tools = useToolSheets();
   return (
     <>
       <IslandBar
@@ -55,24 +87,6 @@ export default function Toolbar(props: Props) {
         }
         actions={
           <>
-            <Button
-              variant="ghost"
-              icon={UndoIcon}
-              size="sm"
-              data-flat
-              disabled={deckStore.history().past.length === 0}
-              label="Deshacer (Cmd+Z)"
-              onClick={() => deckStore.undo()}
-            />
-            <Button
-              variant="ghost"
-              icon={RedoIcon}
-              size="sm"
-              data-flat
-              disabled={deckStore.history().future.length === 0}
-              label="Rehacer (Cmd+Mayús+Z)"
-              onClick={() => deckStore.redo()}
-            />
             <Menu
               label={'Opciones'}
               groups={[
@@ -136,6 +150,30 @@ export default function Toolbar(props: Props) {
           </>
         }
       />
+      {/* Barra flotante abajo (al alcance del pulgar, en cualquier pantalla): lista y campos viven en hojas. */}
+      <SafeArea edges={['bottom']} class={styles.dock}>
+        <ActionIsland>
+          <UndoRedo />
+          <Button
+            variant="ghost"
+            icon={LayersIcon}
+            size="sm"
+            data-flat
+            onClick={tools.openSlides}
+          >
+            Slides
+          </Button>
+          <Button
+            variant="ghost"
+            icon={SquarePenIcon}
+            size="sm"
+            data-flat
+            onClick={tools.openFields}
+          >
+            Campos
+          </Button>
+        </ActionIsland>
+      </SafeArea>
       <input
         ref={files.setImportInput}
         type="file"

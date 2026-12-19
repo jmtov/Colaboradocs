@@ -5,7 +5,7 @@ import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
-import { Match, Show, Switch } from 'solid-js';
+import { createEffect, Match, Show, Switch } from 'solid-js';
 import {
   DECKS_PATH,
   deckEditPath,
@@ -28,6 +28,8 @@ export default function DeckPage(props: Props) {
   const page = useDeckPage(() => props.id);
   const bar = useBarHidden();
   const review = useReview();
+  // Mostrar u ocultar la barra cambia qué área segura le toca a la slide.
+  createEffect(() => page.sendInsets(bar.hidden()));
   const isAdmin = () => review.session()?.reviewer.isAdmin === true;
 
   return (
@@ -99,7 +101,10 @@ export default function DeckPage(props: Props) {
               allow="fullscreen"
               srcdoc={deck.html}
               ref={page.setFrame}
-              onLoad={() => page.goTo(slideFromSearch(window.location.search))}
+              onLoad={() => {
+                page.goTo(slideFromSearch(window.location.search));
+                page.sendInsets(bar.hidden());
+              }}
             />
             <Show when={bar.hidden()}>
               <div class={styles.reveal}>

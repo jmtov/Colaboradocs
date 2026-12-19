@@ -3,12 +3,11 @@ import {
   layoutContent,
   tidyGrid,
 } from '@colaboradocs/deck-core';
-import { Button } from '@enrique/ui';
+import { Button, Group } from '@enrique/ui';
 import ArrowDownToLineIcon from 'lucide-solid/icons/arrow-down-to-line';
 import { createSignal, For } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
-import FieldSection from '../FieldSection/FieldSection';
 import styles from './GridSizeField.module.css';
 import { describeGrid, GRID_SIDE, isShaded } from './GridSizeField.utils';
 
@@ -52,7 +51,8 @@ export default function GridSizeField(props: GridSizeFieldProps) {
   };
 
   return (
-    <FieldSection
+    <Group
+      bare
       title="Cuadrícula"
       actions={
         <Button
@@ -92,6 +92,6 @@ export default function GridSizeField(props: GridSizeFieldProps) {
         </For>
       </fieldset>
       <p class={styles.help}>{describeGrid(shown().col, shown().row)}</p>
-    </FieldSection>
+    </Group>
   );
 }

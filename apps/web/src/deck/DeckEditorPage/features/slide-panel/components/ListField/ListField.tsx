@@ -1,12 +1,11 @@
 import { defaultValue, type Field } from '@colaboradocs/deck-core';
-import { Button } from '@enrique/ui';
+import { Button, Group } from '@enrique/ui';
 import PlusIcon from 'lucide-solid/icons/plus';
 import { For } from 'solid-js';
 import { cloneJson } from '@/deck/DeckEditorPage/features/deck/clone.utils';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import type { Path } from '@/deck/DeckEditorPage/features/deck/deck.utils';
 import FieldForm from '../FieldForm/FieldForm';
-import FieldSection from '../FieldSection/FieldSection';
 import ItemCard from '../ItemCard/ItemCard';
 import styles from './ListField.module.css';
 
@@ -27,7 +26,8 @@ export default function ListField(props: ListFieldProps) {
   };
   const canRemove = () => !props.field.required || items().length > 1;
   return (
-    <FieldSection
+    <Group
+      bare
       title={props.field.label}
       actions={
         <Button icon={PlusIcon} size="sm" onClick={add}>
@@ -55,6 +55,6 @@ export default function ListField(props: ListFieldProps) {
           )}
         </For>
       </div>
-    </FieldSection>
+    </Group>
   );
 }

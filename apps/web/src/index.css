@@ -13,6 +13,12 @@
      lleva, así un fondo o una barra a sangre puede salirse de él.
   */
   --gutter: var(--gutter-left) var(--gutter-right);
+  /* Áreas seguras del teléfono (notch, barra de estado, indicador de inicio); 0 donde no hay. Lo que se
+     lee o se toca las respeta (`SafeArea`, o padding con estos tokens); los fondos sangran hasta el borde. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   /* El ancho del contenido, sin márgenes. No se usa directo: para limitar un contenedor, --page-max. */
   --page-width: 1200px;
   /* `max-width` de un contenedor de página (barra, título, contenido): ya suma los márgenes laterales. */

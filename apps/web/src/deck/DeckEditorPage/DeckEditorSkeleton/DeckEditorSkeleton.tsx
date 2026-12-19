@@ -1,11 +1,7 @@
 import { Skeleton } from '@enrique/ui';
-import { For } from 'solid-js';
 import styles from './DeckEditorSkeleton.module.css';
 
-const SLIDES = [0, 1, 2, 3, 4, 5];
-const FIELDS = [0, 1, 2, 3, 4];
-
-/** El editor de presentaciones mientras abre: la barra, la lista de slides, el lienzo y el panel de campos. */
+/** El editor de presentaciones mientras abre: la barra y el lienzo. */
 export default function DeckEditorSkeleton() {
   return (
     <div class={styles.app} role="status" aria-label="Abriendo el editor">
@@ -17,16 +13,9 @@ export default function DeckEditorSkeleton() {
         <Skeleton width="6rem" height="2rem" />
         <Skeleton width="7rem" height="2rem" />
       </header>
-      <aside class={styles.list}>
-        <For each={SLIDES}>{() => <Skeleton height="3.5rem" />}</For>
-      </aside>
       <main class={styles.preview}>
         <div class={styles.slide} />
       </main>
-      <aside class={styles.panel}>
-        <Skeleton width="60%" height="1.5rem" />
-        <For each={FIELDS}>{() => <Skeleton height="2.5rem" />}</For>
-      </aside>
     </div>
   );
 }

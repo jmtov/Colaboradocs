@@ -1,0 +1,16 @@
+/* Cada lado que se respeta suma el área segura del teléfono como padding (`--safe-*`, en `index.css`). */
+.top {
+  padding-top: var(--safe-top);
+}
+
+.right {
+  padding-right: var(--safe-right);
+}
+
+.bottom {
+  padding-bottom: var(--safe-bottom);
+}
+
+.left {
+  padding-left: var(--safe-left);
+}
