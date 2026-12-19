@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it } from 'vitest';
-import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
-import DeckSkeleton from '@/deck/DeckPage/DeckSkeleton/DeckSkeleton';
+import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
 import TasksSkeleton from '@/task/components/TasksTab/components/TasksSkeleton/TasksSkeleton';
@@ -16,8 +15,10 @@ afterEach(() => {
 const screens = {
   documento: DocumentSkeleton,
   'editor de documento': EditorSkeleton,
-  presentación: DeckSkeleton,
-  'editor de presentaciones': DeckEditorSkeleton,
+  presentación: () => <DeckStageSkeleton label="Cargando la presentación" />,
+  'editor de presentaciones': () => (
+    <DeckStageSkeleton dock label="Abriendo el editor" />
+  ),
   tareas: TasksSkeleton,
 };
 

@@ -1,5 +1,4 @@
-import type { DeckBundle, Theme } from '@colaboradocs/deck-core';
-import { renderDeck } from '@colaboradocs/deck-render';
+import type { Theme } from '@colaboradocs/deck-core';
 
 /** Carpeta ficticia de las fuentes en el HTML: se reemplaza por data URIs. */
 const FONTS_PATH = 'fonts';
@@ -18,20 +17,6 @@ export function themeFontFiles(theme: Theme): string[] {
     for (const font of variant.fonts ?? []) names.add(font.file);
   }
   return [...names];
-}
-
-/**
- * El HTML del deck listo para un iframe sin red: el visor baja las fuentes y los archivos
- * con el token (el iframe no puede mandarlo) y aquí se incrustan como data URIs.
- */
-export function buildDeckHtml(
-  bundle: Pick<DeckBundle, 'deck' | 'theme'>,
-  loaded: DeckFiles,
-): string {
-  const { html } = renderDeck(bundle.deck, bundle.theme, {
-    fontsPath: FONTS_PATH,
-  });
-  return inlineFiles(html, loaded);
 }
 
 /** Cambia las rutas de fuentes y archivos del deck por sus data URIs (también en el HTML suelto de una slide). */

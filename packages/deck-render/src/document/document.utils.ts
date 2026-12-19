@@ -175,7 +175,7 @@ function documentCss(
  *
  * El deck va dentro de una raíz `.deck-root` (la misma que se monta inline en la web); el documento solo
  * añade lo global que una página suelta necesita: `html`/`body` a pantalla completa, impresión y el script
- * del motor con su adaptador temporal (hash y mensajes del iframe).
+ * del motor con su adaptador (hash y foco).
  */
 export function renderDeck(
   deck: Deck,

@@ -41,6 +41,8 @@ export interface DeckProps extends DeckInput {
   preview?: boolean;
   /** Slide de arranque (desde 0). Solo se lee al montar. */
   initialIndex?: number;
+  /** Da el foco a la raíz al montar, para que el teclado (flechas, espacio…) funcione desde el principio. El editor no: tiene campos. */
+  autofocus?: boolean;
   /** Clave donde el motor guarda el modo claro/oscuro elegido. */
   themeKey?: string;
   onSlide?: (index: number) => void;
@@ -96,6 +98,7 @@ export default function Deck(props: DeckProps) {
         onDelete: (i) => props.onDelete?.(i),
         onHover: (i) => props.onHover?.(i),
       });
+      if (props.autofocus) root.focus({ preventScroll: true });
       if (cells) engine.setCells(true);
       if (highlighted !== null) engine.highlight(highlighted);
       files = input.files;

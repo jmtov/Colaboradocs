@@ -1,4 +1,4 @@
-/* Misma estructura que el editor: lienzo a los cuatro bordes y las islas flotando encima. */
+/* Misma estructura que `DeckStage`: lienzo a los cuatro bordes y las islas flotando encima. */
 .app {
   /* Alto de la pantalla grande (`lvh`), como el editor: el lienzo llega bajo la barra del navegador móvil. */
   position: fixed;
@@ -31,6 +31,11 @@
   width: min(100%, 60rem);
   aspect-ratio: 16 / 9;
   background: var(--bg);
+}
+
+/* Sin barra de abajo (el visor): solo el área segura. */
+.noDock .preview {
+  --island-bottom-h: 0rem;
 }
 
 /* Como `IslandBar`: el área segura arriba y los bloques en una fila. */

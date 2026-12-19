@@ -37,14 +37,14 @@ Opciones: `registry` (componentes y CSS propios de un tema o deck), `strings` (t
 - **Estilo.** `BASE_CSS` solo usa variables; el tema las define. Una prueba exige que todo `font-size` salga de una variable y que no queden roles de texto huérfanos. Las filas fijadas y vacías dejan `--row-min`.
 - **Raíz y carril.** Todo el CSS cuelga de `.deck-root`, un contenedor (`container-type: size`): las medidas son `cqw/cqh` y las consultas `@container`, no de la pantalla. Cada slide es una página de un carril con scroll horizontal y snap (`.deck-track`); lo que antes iba `fixed` (fondo, eyebrow, speaker, degradados) va `sticky` dentro de la slide. Las `@keyframes` y las variables tipadas (`@property`) llevan prefijo `deck-`.
 - **Motor** (`createDeckEngine`): el índice sale del scroll del carril (`go` solo desplaza), teclas (flechas, espacio, Enter, Backspace, Home, End, T, F), clic en la slide, claro/oscuro (clave `deck-theme` por omisión), cuentas regresivas, texto deslizante, pantalla completa de la raíz, controles que salen con el puntero arriba. No toca la URL: avisa con `onSlide` y quien lo monta decide.
-- **Documento autónomo.** `renderDeck` mete la raíz en un `<body>` mínimo y suma lo único global (`html`/`body` a pantalla completa con el fondo del tema, `@page` e impresión: una slide por página). El script es el mismo motor, empaquetado por `scripts/build-engine.mjs` a `src/engine/standalone.generated.ts` (`npm run build:engine -w @colaboradocs/deck-render`; una prueba falla si está desactualizado), más `standalone.entry.ts`, un adaptador **temporal** que lleva el hash y el protocolo de mensajes del iframe y se retira cuando la web deje el iframe.
+- **Documento autónomo.** `renderDeck` mete la raíz en un `<body>` mínimo y suma lo único global (`html`/`body` a pantalla completa con el fondo del tema, `@page` e impresión: una slide por página). El script es el mismo motor, empaquetado por `scripts/build-engine.mjs` a `src/engine/standalone.generated.ts` (`npm run build:engine -w @colaboradocs/deck-render`; una prueba falla si está desactualizado), más `standalone.entry.ts`, el adaptador del documento suelto (lleva la slide en el hash y da el foco al teclado). No hay protocolo de mensajes: la web monta el motor inline.
 - **Componentes registrados.** Un bloque `custom` pide un componente por nombre al registro; si no existe, es un error.
 
 ## Modo vista previa (`preview: true`)
 
 Solo para el editor y la galería; el deck final no lleva nada de esto:
 
-- El adaptador temporal del documento acepta mensajes del editor (`deckGo`, `deckReplace`, `deckPreview`, `deckCells`, `deckHighlight`) y avisa de lo que se hace dentro (`deckSlide`, `deckBlock`, `deckHover`, `deckAdd`, `deckDelete`).
+- El editor maneja el motor inline (`replaceSlide`, `setCells`, `highlight`, `setPreview`) y recibe `onSlide`, `onBlock`, `onHover`, `onAdd` y `onDelete`.
 - Cada celda libre muestra un «+» para agregar un bloque, y cada bloque, un botón de eliminar al pasar el cursor.
 - «Ver celdas» dibuja columnas, filas y celdas con su número.
 - No hay zonas de clic para pasar de slide.

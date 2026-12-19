@@ -431,7 +431,7 @@ describe('renderDeck', () => {
     );
   });
 
-  it('el motor de la vista previa avisa de la celda pulsada y resalta la que pide el editor', () => {
+  it('la vista previa trae el estilo de la celda resaltada', () => {
     const { html } = renderDeck(
       deck({ kind: 'content', title: ['a'] }),
       theme,
@@ -439,12 +439,6 @@ describe('renderDeck', () => {
         preview: true,
       },
     );
-    // el adaptador temporal traduce los avisos del motor al protocolo de mensajes de siempre
-    expect(html).toContain('post({ deckBlock: index })');
-    expect(html).toContain('post({ deckHover: index })');
-    expect(html).toContain('post({ deckAdd: cell })');
-    expect(html).toContain('post({ deckDelete: index })');
-    expect(html).toContain('"deckHighlight" in data');
     expect(html).toContain('.content > .cell.hl');
   });
 
@@ -521,7 +515,7 @@ describe('renderDeck', () => {
     expect(css).toMatch(/--gap-scale-compact: ?\.45/);
   });
 
-  it('ver celdas: el motor acepta el mensaje deckCells y el CSS dibuja los bordes solo con esa clase', () => {
+  it('ver celdas: el CSS dibuja los bordes solo con la clase de la raíz', () => {
     const { html } = renderDeck(
       deck({ kind: 'content', title: ['a'] }),
       theme,
@@ -529,7 +523,6 @@ describe('renderDeck', () => {
         preview: true,
       },
     );
-    expect(html).toContain('"deckCells" in data');
     expect(html).toContain('.deck-root.show-cells [data-cell]::before');
   });
 
@@ -548,19 +541,19 @@ describe('renderDeck', () => {
 });
 
 describe('motor', () => {
-  it('guarda la slide en el hash y avisa a la página que lo contiene', () => {
+  it('guarda la slide en el hash y no manda mensajes a ninguna página', () => {
     const { html } = renderDeck(
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
     );
-    // el adaptador temporal (no el motor) es quien toca la URL y avisa a la página que lo contiene
+    // el adaptador del documento (no el motor) es quien toca la URL
     // biome-ignore lint/suspicious/noTemplateCurlyInString: es texto del script, no una plantilla
     expect(html).toContain('history.replaceState(null, "", `#${index + 1}`)');
-    expect(html).toContain('if (framed) post({ deckSlide: index + 1 })');
+    expect(html).not.toContain('postMessage');
     expect(html).toContain(
       'Number.parseInt(location.hash.slice(1), 10) || 1) - 1',
     );
-    // la slide de arranque no se avisa (el motor solo avisa de los cambios): la página que contiene el deck puede haber pedido otra
+    // la slide de arranque no se avisa (el motor solo avisa de los cambios): quien monta el deck puede haber pedido otra
     expect(html).toContain('if (notify) o.onSlide?.(n)');
   });
 });
@@ -580,7 +573,7 @@ describe('clic para pasar de slide', () => {
 });
 
 describe('vista previa (galería)', () => {
-  it('solo se activa si se pide, y entonces el motor acepta mensajes deckPreview', () => {
+  it('solo se activa si se pide', () => {
     const off = renderDeck(
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
@@ -594,7 +587,6 @@ describe('vista previa (galería)', () => {
       },
     ).html;
     expect(on).toContain('"preview":true');
-    expect(on).toContain('data.deckPreview');
     // en la galería y el editor las cuentas regresivas se ven aunque falten más de 24 horas
     expect(on).toContain('!preview && msLeft >');
   });
@@ -619,14 +611,6 @@ describe('modo de la línea superior', () => {
     expect(renderDeck(deck(), hidden).html).toContain(
       '--eyebrow-mode-display: none;',
     );
-  });
-});
-
-describe('motor: ir a una slide desde la página que contiene el deck', () => {
-  it('escucha `deckGo` también fuera de la vista previa, y solo del padre', () => {
-    const { html } = renderDeck(deck(), theme);
-    expect(html).toContain('data.deckGo');
-    expect(html).toContain('e.source !== window.parent');
   });
 });
 
@@ -772,7 +756,7 @@ describe('renderSlides y reemplazo en vivo', () => {
     expect(slides[1]).toContain('02 / 02');
   });
 
-  it('el motor de vista previa sabe reemplazar una slide sin recargar', () => {
+  it('el motor sabe reemplazar una slide sin recargar', () => {
     const on = renderDeck(
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
@@ -780,8 +764,7 @@ describe('renderSlides y reemplazo en vivo', () => {
         preview: true,
       },
     ).html;
-    expect(on).toContain('data.deckReplace');
-    expect(on).toContain('engine.replaceSlide(');
+    expect(on).toContain('function replaceSlide(');
     expect(on).toContain('old.replaceWith(fresh)');
     expect(on).toContain('fresh.classList.add("is-active")');
   });

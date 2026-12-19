@@ -1,0 +1,60 @@
+/*
+ * El deck llena la pantalla y las barras (la de arriba y, si hay, la de abajo) flotan encima, para que el fondo de la
+ * slide llegue a los bordes. Quien monta la barra publica lo que tapa: `--bar-top-h` (la barra de arriba, ya con el
+ * área segura dentro) y `--bar-bottom-h` (la de abajo, con su área segura); aquí se convierten en `--deck-inset-*`
+ * (ver el README de deck-render). Sin barra en un lado, el inset es el área segura de ese lado. A los lados, el
+ * área segura que el deck hereda del documento. `--deck-offset-*`: el aire (1rem) entre una barra y el eyebrow / el
+ * contador; solo se pone en el lado que tiene barra, sin ella la slide usa su margen normal.
+ */
+.stage {
+  /*
+   * Fijo arriba y a los lados, con el alto de la pantalla GRANDE (`lvh`): en Safari móvil, `inset: 0` solo llega
+   * hasta la barra de herramientas y debajo asomaría el fondo de la página. El deck llena toda la caja y la
+   * zona que tapa el navegador abajo se descuenta con `--hidden-bottom` (`100lvh - 100dvh`).
+   */
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  min-height: 100%;
+  /* Lo que el navegador móvil deja tapado abajo (su barra de herramientas): 0 donde no hay. */
+  --hidden-bottom: 0px;
+  --deck-inset-top: var(--bar-top-h, var(--safe-top, 0px));
+  --deck-inset-bottom: calc(
+    var(--bar-bottom-h, var(--safe-bottom, 0px)) +
+    var(--hidden-bottom)
+  );
+}
+
+.barTop {
+  --deck-offset-top: var(--space-4);
+}
+
+.barBottom {
+  --deck-offset-bottom: var(--space-4);
+}
+
+.deck {
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+}
+
+.bars {
+  /* Cubre la pantalla pero no tapa el puntero: solo las barras (arriba y abajo) lo reciben. */
+  position: fixed;
+  inset: 0;
+  /* La barra de arriba y la de abajo, una en cada extremo. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  /* Por encima de las hojas (z-fixed): su fondo las cubre y la barra no se oscurece. */
+  z-index: var(--z-chrome);
+}
+
+@supports (height: 100lvh) and (height: 100dvh) {
+  .stage {
+    --hidden-bottom: calc(100lvh - 100dvh);
+  }
+}

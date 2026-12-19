@@ -74,16 +74,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** El iframe avisa en qué slide va, como lo hace el motor del deck (`deckSlide`). */
-function reportSlide(frame: HTMLIFrameElement, slide: number) {
-  window.dispatchEvent(
-    new MessageEvent('message', {
-      data: { deckSlide: slide },
-      source: frame.contentWindow,
-    }),
-  );
-}
-
 describe('DeckPage: ir al editor y volver, en la misma slide', () => {
   it('«atrás» de una presentación vuelve a la lista de presentaciones, no a los documentos', async () => {
     fakeApi();
@@ -98,46 +88,55 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
     expect(window.location.pathname).toBe('/presentaciones');
   });
 
-  it('«Editar» abre el editor en la slide que se está viendo', async () => {
+  it('el visor dibuja el deck inline, sin iframe, con la barra encima', async () => {
     fakeApi();
     go('/p/charla');
     const host = mount();
     await wait(200);
-    const frame = host.querySelector('iframe');
-    if (!frame) throw new Error('falta el iframe');
-    reportSlide(frame, 3);
-    const edit = [...host.querySelectorAll('button')].find((item) =>
-      item.textContent?.includes('Editar'),
-    );
-    edit?.click();
-    expect(window.location.pathname).toBe('/p/charla/editar');
-    expect(window.location.search).toBe('?slide=3');
+    expect(host.querySelector('iframe')).toBeNull();
+    expect(host.querySelectorAll('.deck-root .slide')).toHaveLength(3);
   });
 
-  it('ignora lo que avise otra ventana que no es el iframe', async () => {
+  it('«Editar» abre el editor en la slide con la que se abrió (?slide=N)', async () => {
+    fakeApi();
+    go('/p/charla?slide=2');
+    const host = mount();
+    await wait(200);
+    [...host.querySelectorAll('button')]
+      .find((item) => item.textContent?.includes('Editar'))
+      ?.click();
+    expect(window.location.pathname).toBe('/p/charla/editar');
+    expect(window.location.search).toBe('?slide=2');
+  });
+
+  it('sin ?slide, «Editar» abre el editor en la primera', async () => {
     fakeApi();
     go('/p/charla');
     const host = mount();
     await wait(200);
-    window.dispatchEvent(
-      new MessageEvent('message', { data: { deckSlide: 2 }, source: window }),
-    );
     [...host.querySelectorAll('button')]
       .find((item) => item.textContent?.includes('Editar'))
       ?.click();
     expect(window.location.search).toBe('?slide=1');
   });
 
-  it('al abrir con ?slide=N, lleva el iframe a esa slide cuando carga', async () => {
+  it('un deck que no valida se muestra como error de carga, no se dibuja', async () => {
     fakeApi();
-    go('/p/charla?slide=2');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (body: unknown, status = 200) =>
+          new Response(JSON.stringify(body), { status });
+        if (url === '/api/space') return json({ name: 'Mi espacio' });
+        if (url === '/api/decks/charla')
+          return json({ deck: { ...deck, slides: 'mal' }, theme, files: [] });
+        return json({ error: 'not_found' }, 404);
+      }),
+    );
+    go('/p/charla');
     const host = mount();
     await wait(200);
-    const frame = host.querySelector('iframe');
-    if (!frame?.contentWindow) throw new Error('falta el iframe');
-    const post = vi.spyOn(frame.contentWindow, 'postMessage');
-    frame.dispatchEvent(new Event('load'));
-    expect(post).toHaveBeenCalledWith({ deckGo: 2 }, '*');
+    expect(host.querySelector('.deck-root')).toBeNull();
   });
 
   it('el editor abre en la slide de ?slide=N, y «Volver a la presentación» vuelve a ella', async () => {

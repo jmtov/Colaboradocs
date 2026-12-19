@@ -1,0 +1,29 @@
+/* La barra de arriba: no tapa el puntero entre las islas (estas lo recuperan). */
+.top {
+  pointer-events: none;
+}
+
+/* Sin barra: el botón para volver a mostrarla flota en la esquina, bajo la barra de estado y el notch. */
+.reveal {
+  align-self: flex-end;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* El aire al borde va aparte: el `SafeArea` ya pone su padding (el área segura) en esta misma caja. */
+.revealButton {
+  padding: var(--space-2);
+  pointer-events: auto;
+}
+
+.reveal:hover,
+.reveal:focus-within {
+  opacity: 1;
+}
+
+.barTitle {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}

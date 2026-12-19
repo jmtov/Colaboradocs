@@ -3,8 +3,8 @@ import { EmptyState, OverlayProvider, TooltipHost } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { lazy, Match, Show, Suspense, Switch } from 'solid-js';
-import DeckEditorSkeleton from '@/deck/DeckEditorPage/DeckEditorSkeleton/DeckEditorSkeleton';
 import DeckPage from '@/deck/DeckPage/DeckPage';
+import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
 import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
@@ -151,7 +151,11 @@ export default function App() {
               </Match>
               <Match when={app.deckEditId()} keyed>
                 {(id) => (
-                  <Suspense fallback={<DeckEditorSkeleton />}>
+                  <Suspense
+                    fallback={
+                      <DeckStageSkeleton dock label="Abriendo el editor" />
+                    }
+                  >
                     <DeckEditorPage id={id} />
                   </Suspense>
                 )}

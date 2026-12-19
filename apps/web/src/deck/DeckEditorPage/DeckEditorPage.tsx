@@ -2,14 +2,13 @@ import { EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { Match, Switch } from 'solid-js';
-import { useElementSize } from '@/shared/hooks/useElementSize/useElementSize';
+import DeckStage, { useBarSizes } from '@/deck/DeckStage/DeckStage';
+import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
 import { DECKS_PATH, navigate } from '@/shared/router/router';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import StatePage from '@/shared/ui/StatePage/StatePage';
 import './editor.css';
 import { useDeckEditorPage } from './DeckEditorPage.hooks';
-import styles from './DeckEditorPage.module.css';
-import DeckEditorSkeleton from './DeckEditorSkeleton/DeckEditorSkeleton';
 import Preview from './features/preview/Preview';
 import Toolbar from './features/toolbar/Toolbar';
 import { useLockPageScroll } from './features/ui/pageScroll.hooks';
@@ -18,8 +17,7 @@ import { useLockPageScroll } from './features/ui/pageScroll.hooks';
 export default function DeckEditorPage(props: { id: string }) {
   const page = useDeckEditorPage(() => props.id);
   useLockPageScroll();
-  const top = useElementSize();
-  const dock = useElementSize();
+  const sizes = useBarSizes();
 
   return (
     <Switch>
@@ -46,29 +44,21 @@ export default function DeckEditorPage(props: { id: string }) {
         </StatePage>
       </Match>
       <Match when={page.opened()}>
-        <div
-          class={styles.app}
-          data-deck-editor
-          // biome-ignore lint/plugin: lo que tapan las barras es un dato de runtime (lo mide `useElementSize`)
-          style={{
-            '--bar-top-h': `${top.size().height}px`,
-            '--bar-bottom-h': `${dock.size().height}px`,
-          }}
-        >
-          <main class={styles.preview}>
-            <Preview />
-          </main>
-          <div class={styles.toolbar}>
+        <DeckStage
+          editor
+          sizes={sizes}
+          deck={<Preview />}
+          bars={
             <Toolbar
               actions={page.actions}
-              topRef={top.ref}
-              dockRef={dock.ref}
+              topRef={sizes.top.ref}
+              dockRef={sizes.bottom.ref}
             />
-          </div>
-        </div>
+          }
+        />
       </Match>
       <Match when={page.opened.loading}>
-        <DeckEditorSkeleton />
+        <DeckStageSkeleton dock label="Abriendo el editor" />
       </Match>
     </Switch>
   );
