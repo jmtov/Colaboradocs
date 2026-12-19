@@ -8,12 +8,15 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:engine": "node scripts/build-engine.mjs"
   },
   "dependencies": {
     "@colaboradocs/deck-core": "*"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
     "vitest": "^4.1.0"
   }
 }

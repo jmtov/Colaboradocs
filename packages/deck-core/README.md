@@ -13,7 +13,7 @@ El contrato del sistema: qué es un deck, qué es un tema y cómo se valida. Sol
 | `schema/fields.utils.ts` | De los descriptores: `defaultBlock`, `defaultSlide`, `fullSample`, `applyTestCase` (corto, largo, muchos, mínimo), `partsOf` (general, contenido, otros datos) |
 | `schema/templates.constants.ts` | Las plantillas al agregar una slide (portada, sección, una columna, dos columnas, cuadrícula) |
 | `schema/migrate.utils.ts` | `migrateSlide`: pasa slides con formas anteriores (`cover`, `split`, `flow`, `title` en la slide…) a la actual |
-| `theme/theme.constants.ts`, `theme.types.ts`, `theme.utils.ts` | El contrato de tema: tokens y sus valores por omisión, colores claro y oscuro, categorías; `resolveStyle`, `styleToCss`, `validateTheme` |
+| `theme/theme.constants.ts`, `theme.types.ts`, `theme.utils.ts` | El contrato de tema: tokens y sus valores por omisión, colores claro y oscuro, categorías; `resolveStyle`, `styleToCss` (con `{ scope }` para colgar las variables de otra raíz que `:root`), `validateTheme`; los tamaños van en unidades de contenedor (`cqw/cqh`), no de pantalla |
 
 ## Ideas
 

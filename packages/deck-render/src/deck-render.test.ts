@@ -13,7 +13,12 @@ import {
 import { describe, expect, it } from 'vitest';
 import { ICONS } from './icons.constants';
 import { icon } from './icons.utils';
-import { mergeRegistries, renderDeck, renderSlides } from './index';
+import {
+  deckRootHtml,
+  mergeRegistries,
+  renderDeck,
+  renderSlides,
+} from './index';
 import { BASE_CSS } from './styles/base.constants';
 
 const theme: Theme = {
@@ -183,9 +188,9 @@ describe('renderDeck', () => {
     expect(html).toContain(
       '<span class="mq"><span class="mq-track"><span class="mq-text">Espacio para participar</span></span></span>',
     );
-    // el motor mide, duplica el texto y lo anima solo en la slide activa
-    expect(html).toContain('function mqMeasure(mq)');
-    expect(html).toContain('mqActivate(slides[n]);');
+    // el motor (el mismo que usa la web inline) mide, duplica el texto y lo anima solo en la slide activa
+    expect(html).toContain('mq-copy');
+    expect(html).toContain('marquees.activate(slides[n])');
     // sin texto no hay contenedor (no ocuparía lugar)
     const sin = renderDeck(
       deck({ kind: 'content', eyebrow: { minutes: 5 }, body: [] }),
@@ -275,8 +280,12 @@ describe('renderDeck', () => {
 
   it('sin botón de tema cuando el deck lo desactiva', () => {
     const d = { ...deck(), engine: { themeToggle: false } };
-    expect(renderDeck(d, theme).html).not.toContain('id="theme"');
-    expect(renderDeck(deck(), theme).html).toContain('id="theme"');
+    expect(renderDeck(d, theme).html).not.toContain(
+      'class="themebtn deck-theme"',
+    );
+    expect(renderDeck(deck(), theme).html).toContain(
+      'class="themebtn deck-theme"',
+    );
   });
 
   it('el motor y el CSS no llevan texto sin resolver', () => {
@@ -284,8 +293,10 @@ describe('renderDeck', () => {
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
     );
-    expect(html).not.toContain('undefined');
-    expect(html).not.toContain('${');
+    // el script es código (puede decir `undefined` o llevar plantillas): se mira el resto del documento
+    const markup = html.replace(/<script>[\s\S]*?<\/script>/g, '');
+    expect(markup).not.toContain('undefined');
+    expect(markup).not.toContain('${');
     expect(html).toContain('--cat-1: #111;');
   });
 
@@ -428,11 +439,12 @@ describe('renderDeck', () => {
         preview: true,
       },
     );
-    expect(html).toContain('{ deckBlock: index }');
-    expect(html).toContain('{ deckHover: index }');
-    expect(html).toContain('deckAdd: {');
-    expect(html).toContain('{ deckDelete: owner }');
-    expect(html).toContain("'deckHighlight' in e.data");
+    // el adaptador temporal traduce los avisos del motor al protocolo de mensajes de siempre
+    expect(html).toContain('post({ deckBlock: index })');
+    expect(html).toContain('post({ deckHover: index })');
+    expect(html).toContain('post({ deckAdd: cell })');
+    expect(html).toContain('post({ deckDelete: index })');
+    expect(html).toContain('"deckHighlight" in data');
     expect(html).toContain('.content > .cell.hl');
   });
 
@@ -517,8 +529,8 @@ describe('renderDeck', () => {
         preview: true,
       },
     );
-    expect(html).toContain("'deckCells' in e.data");
-    expect(html).toContain('.show-cells [data-cell]::before');
+    expect(html).toContain('"deckCells" in data');
+    expect(html).toContain('.deck-root.show-cells [data-cell]::before');
   });
 
   it('un bloque de ancho completo ocupa todas las columnas', () => {
@@ -541,12 +553,15 @@ describe('motor', () => {
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
     );
-    expect(html).toContain("history.replaceState(null, '', '#' + (n + 1))");
-    expect(html).toContain('window.parent.postMessage({ deckSlide: n + 1 }');
-    // la slide de arranque no se avisa: la página que contiene el deck puede haber pedido otra
-    expect(html).toContain('var first = cur < 0;');
-    expect(html).toContain('if (!first && window.parent !== window)');
-    expect(html).toContain('(parseInt(location.hash.slice(1), 10) || 1) - 1');
+    // el adaptador temporal (no el motor) es quien toca la URL y avisa a la página que lo contiene
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: es texto del script, no una plantilla
+    expect(html).toContain('history.replaceState(null, "", `#${index + 1}`)');
+    expect(html).toContain('if (framed) post({ deckSlide: index + 1 })');
+    expect(html).toContain(
+      'Number.parseInt(location.hash.slice(1), 10) || 1) - 1',
+    );
+    // la slide de arranque no se avisa (el motor solo avisa de los cambios): la página que contiene el deck puede haber pedido otra
+    expect(html).toContain('if (notify) o.onSlide?.(n)');
   });
 });
 
@@ -556,11 +571,11 @@ describe('clic para pasar de slide', () => {
       deck({ kind: 'content', titleSize: 'xl', title: ['a'] }),
       theme,
     );
-    expect(html).toContain("if (!C.preview) document.addEventListener('click'");
+    expect(html).toContain('if (o.preview) return;');
+    expect(html).toContain('"a, button, input, textarea, select, kbd"');
     expect(html).toContain(
-      "closest('a, button, input, textarea, select, kbd')",
+      'clientX - rootLeft < rootWidth * PREV_ZONE_FRACTION',
     );
-    expect(html).toContain('e.clientX < innerWidth / 4');
   });
 });
 
@@ -579,9 +594,9 @@ describe('vista previa (galería)', () => {
       },
     ).html;
     expect(on).toContain('"preview":true');
-    expect(on).toContain('e.data.deckPreview');
+    expect(on).toContain('data.deckPreview');
     // en la galería y el editor las cuentas regresivas se ven aunque falten más de 24 horas
-    expect(on).toContain('!C.preview && ms >');
+    expect(on).toContain('!preview && msLeft >');
   });
 });
 
@@ -610,7 +625,7 @@ describe('modo de la línea superior', () => {
 describe('motor: ir a una slide desde la página que contiene el deck', () => {
   it('escucha `deckGo` también fuera de la vista previa, y solo del padre', () => {
     const { html } = renderDeck(deck(), theme);
-    expect(html).toContain('e.data.deckGo');
+    expect(html).toContain('data.deckGo');
     expect(html).toContain('e.source !== window.parent');
   });
 });
@@ -765,9 +780,10 @@ describe('renderSlides y reemplazo en vivo', () => {
         preview: true,
       },
     ).html;
-    expect(on).toContain('e.data.deckReplace');
+    expect(on).toContain('data.deckReplace');
+    expect(on).toContain('engine.replaceSlide(');
     expect(on).toContain('old.replaceWith(fresh)');
-    expect(on).toContain("fresh.classList.add('is-active')");
+    expect(on).toContain('fresh.classList.add("is-active")');
   });
 });
 
@@ -836,5 +852,99 @@ describe('personas en una tarjeta', () => {
       '<span class="p"><b>Ana</b><span class="mono">Norte</span></span>',
     );
     expect(BASE_CSS).toMatch(/\.card \.people \.p \{[^}]*column-gap/);
+  });
+});
+
+describe('documento autónomo y raíz del deck', () => {
+  const html = (options = {}) =>
+    renderDeck(
+      deck(
+        { kind: 'content', title: ['a'] },
+        { kind: 'content', title: ['b'] },
+      ),
+      theme,
+      options,
+    ).html;
+
+  it('el deck va en una raíz con su carril, y cada slide es una página del carril', () => {
+    const out = html();
+    expect(out).toContain('<div class="deck-root" tabindex="0">');
+    expect(out).toMatch(
+      /<div class="deck-track">\s*<section[^>]*class="slide /,
+    );
+    expect(out).not.toContain('id="deck"');
+    expect(out).not.toContain('id="bar"');
+    expect(out).toContain('<span class="deck-counter">01 / 02</span>');
+  });
+
+  it('las variables del tema cuelgan de la raíz, con el modo contrario por data-theme', () => {
+    const out = html();
+    expect(out).toContain('.deck-root { --font-sans');
+    expect(out).toContain('.deck-root[data-theme="dark"] { --bg: #000;');
+    expect(out).not.toContain(':root');
+  });
+
+  it('lo global es solo del documento: html y body a pantalla completa, con el fondo calculado del tema', () => {
+    const out = html();
+    expect(out).toContain('html, body { margin: 0; height: 100%; }');
+    expect(out).toContain('body { background: #fff; overflow: hidden; }');
+    expect(out).toContain(
+      'body:has(.deck-root[data-theme="dark"]) { background: #000; }',
+    );
+    // la hoja base no lleva nada de eso, ni la impresión (@page): viven en el documento
+    expect(BASE_CSS).not.toMatch(/(^|\n)\s*(html|body)\b/);
+    expect(out).toContain('@page { size: 13.333in 7.5in; margin: 0; }');
+  });
+
+  it('con base oscura el fondo de la página es el oscuro, y el claro queda para el modo contrario', () => {
+    const dark = { ...theme, baseMode: 'dark' as const };
+    const out = renderDeck(deck(), dark).html;
+    expect(out).toContain('body { background: #000; overflow: hidden; }');
+    expect(out).toContain(
+      'body:has(.deck-root[data-theme="light"]) { background: #fff; }',
+    );
+  });
+
+  it('el script lleva su configuración (sin clave de tema: la del motor es deck-theme) y el motor', () => {
+    const out = html();
+    expect(out).toContain(
+      'window.DECK_CONFIG = {"baseMode":"light","themeToggle":true};',
+    );
+    expect(out).toContain('ENGINE_DEFAULTS');
+  });
+});
+
+describe('deckRootHtml', () => {
+  it('arma el contenedor que espera el motor: progreso, carril, navegación, controles y contador', () => {
+    const root = deckRootHtml(['<section class="slide">a</section>']);
+    for (const part of [
+      'class="deck-root"',
+      'class="progress"><i class="deck-bar">',
+      'class="deck-track"',
+      'class="deck-prev"',
+      'class="deck-next"',
+      'class="themebtn deck-theme"',
+      'class="deck-counter">01 / 01<',
+    ])
+      expect(root, part).toContain(part);
+  });
+
+  it('en la vista previa no hay zonas de clic; sin tema no hay botón; los textos se pueden cambiar', () => {
+    const root = deckRootHtml([], {
+      preview: true,
+      themeToggle: false,
+      strings: { navigate: 'move' },
+    });
+    expect(root).toContain('data-preview');
+    expect(root).not.toContain('deck-prev');
+    expect(root).not.toContain('deck-theme');
+    expect(root).toContain('move</span>');
+  });
+
+  it('renderSlides y deckRootHtml juntos dan lo que renderDeck pone en el documento', () => {
+    const d = deck({ kind: 'content', title: ['a'] });
+    const slides = renderSlides(d);
+    const out = renderDeck(d, theme).html;
+    expect(out).toContain(deckRootHtml(slides));
   });
 });

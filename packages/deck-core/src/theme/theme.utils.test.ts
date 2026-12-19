@@ -107,6 +107,33 @@ describe('styleToCss', () => {
   });
 });
 
+describe('styleToCss con alcance', () => {
+  const scoped = styleToCss(resolveStyle(base, undefined), 'light', {
+    scope: '.deck-root',
+  });
+
+  it('las variables y el modo contrario cuelgan de la raíz pedida, no de :root', () => {
+    expect(scoped).toContain('.deck-root { --font-sans');
+    expect(scoped).toContain('.deck-root[data-theme="dark"] { --bg: #000;');
+    expect(scoped).not.toContain(':root');
+  });
+
+  it('la impresión también se acota a la raíz', () => {
+    const print = scoped.slice(scoped.indexOf('@media print'));
+    expect(print).toContain(
+      '.deck-root, .deck-root[data-theme="dark"], .deck-root[data-theme="light"] {',
+    );
+  });
+
+  it('un selector que se sale de la regla se rechaza', () => {
+    expect(() =>
+      styleToCss(resolveStyle(base, undefined), 'light', {
+        scope: '.a } body { x: y',
+      }),
+    ).toThrow();
+  });
+});
+
 describe('slideStyleAttr', () => {
   it('escribe los tokens y la categoría como variables', () => {
     expect(slideStyleAttr({ tokens: { h1: '3rem' } }, 1)).toBe(

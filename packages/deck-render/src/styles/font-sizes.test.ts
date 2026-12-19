@@ -30,8 +30,9 @@ describe('tamaños de fuente', () => {
     const used = new Set(
       fontSizes(CSS).map((s) => /var\(--([\w-]+)\)/.exec(s)?.[1] ?? ''),
     );
-    // --fig-size y --fig-unit son derivados de las cifras (se ajustan al ancho), no tokens editables.
-    const derived = new Set(['fig-size', 'fig-unit']);
+    // --fig-size y --fig-unit son derivados de las cifras (se ajustan al ancho), no tokens editables;
+    // --deck-fig-caption es el token de la leyenda ya resuelto en la cifra (ver `.figure-wrap`).
+    const derived = new Set(['fig-size', 'fig-unit', 'deck-fig-caption']);
     const missing = [...used].filter(
       (name) => !(name in TOKEN_DEFAULTS) && !derived.has(name),
     );

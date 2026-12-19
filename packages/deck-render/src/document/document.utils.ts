@@ -2,6 +2,7 @@ import {
   type Deck,
   type FontFile,
   resolveStyle,
+  safeCssValue,
   safeFileName,
   safeFontFamily,
   safeFontWeight,
@@ -12,13 +13,15 @@ import {
   validateTheme,
 } from '@colaboradocs/deck-core';
 import { HAND_RAISE_CSS, handRaise } from '../components/hand-raise.utils';
-import { ENGINE_JS } from '../engine/engine.constants';
+import { ENGINE_JS } from '../engine/standalone.generated';
 import { esc } from '../html.utils';
 import { mergeRegistries, type Registry } from '../render.types';
 import { renderSlide, slideContext } from '../slides/slide.utils';
 import { STRINGS_ES, type Strings } from '../strings.constants';
 import { BASE_CSS } from '../styles/base.constants';
 import { escapeForScript } from './document.utils.helpers';
+import { PRINT_CSS } from './print.constants';
+import { deckRootHtml } from './root.utils';
 
 /** Componentes que todo tema trae. */
 export const BASE_REGISTRY: Registry = {
@@ -65,6 +68,9 @@ function fontFaces(fonts: FontFile[], path: string): string {
     .join('\n');
 }
 
+/** Raíz del deck: a ella cuelga todo el CSS (ver `BASE_CSS`). */
+export const DECK_ROOT_SELECTOR = '.deck-root';
+
 const registryFor = (options: RenderOptions): Registry =>
   mergeRegistries(BASE_REGISTRY, options.registry ?? { components: {} });
 
@@ -91,8 +97,36 @@ export function renderSlides(
 }
 
 /**
+ * Lo único global del documento autónomo: que `html`, `body` y la raíz llenen la ventana, y el fondo de
+ * la página (el que se ve al rebotar el scroll o bajo la barra de estado) del mismo color que la slide, en
+ * claro y en oscuro. Se calcula del tema porque `body` queda fuera de la raíz y no ve sus variables.
+ */
+function documentCss(
+  resolved: ReturnType<typeof resolveStyle>,
+  baseMode: Theme['baseMode'],
+): string {
+  const other = baseMode === 'light' ? 'dark' : 'light';
+  const bg = (mode: 'light' | 'dark') => safeCssValue(resolved.colors[mode].bg);
+  const base = bg(baseMode);
+  const alt = bg(other);
+  return [
+    'html, body { margin: 0; height: 100%; }',
+    `body { ${base ? `background: ${base}; ` : ''}overflow: hidden; }`,
+    alt
+      ? `body:has(${DECK_ROOT_SELECTOR}[data-theme="${other}"]) { background: ${alt}; }`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
  * Deck + tema → un HTML autocontenido (CSS, motor y datos dentro; las fuentes y los assets
  * se piden por ruta relativa). Función pura: no lee ni escribe archivos.
+ *
+ * El deck va dentro de una raíz `.deck-root` (la misma que se monta inline en la web); el documento solo
+ * añade lo global que una página suelta necesita: `html`/`body` a pantalla completa, impresión y el script
+ * del motor con su adaptador temporal (hash y mensajes del iframe).
  */
 export function renderDeck(
   deck: Deck,
@@ -108,14 +142,12 @@ export function renderDeck(
     );
   }
   const registry = registryFor(options);
-  const strings = stringsFor(options);
   const resolved = resolveStyle(theme, deck.variant, deck.style);
   const resolvedStyle = { ...resolved, fonts: safeFonts(resolved.fonts) };
-  const slides = renderSlides(deck, options).join('\n');
+  const slides = renderSlides(deck, options);
   const engine = deck.engine ?? {};
   const themeToggle = engine.themeToggle ?? true;
   const config = {
-    themeKey: 'theme',
     baseMode: theme.baseMode,
     themeToggle,
     ...(options.preview && { preview: true }),
@@ -125,33 +157,30 @@ export function renderDeck(
     }),
   };
   const css = [
-    styleToCss(resolvedStyle, theme.baseMode),
+    styleToCss(resolvedStyle, theme.baseMode, { scope: DECK_ROOT_SELECTOR }),
     BASE_CSS,
     registry.css ?? '',
+    documentCss(resolvedStyle, theme.baseMode),
+    PRINT_CSS,
   ].join('\n');
-  const toggle = themeToggle
-    ? `<button class="themebtn" id="theme" aria-label="${esc(strings.themeAria)}"><kbd>T</kbd> ${esc(strings.theme)}</button>`
-    : '';
+  const root = deckRootHtml(slides, {
+    strings: options.strings,
+    preview: options.preview,
+    themeToggle,
+  });
   const html = `<!doctype html>
 <html lang="${esc(deck.lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(deck.title)}</title>
-<script>try{var m=localStorage.getItem('theme');if(m)document.documentElement.dataset.theme=m}catch(e){}</script>
 <style>
 ${fontFaces(resolvedStyle.fonts, options.fontsPath ?? FONTS_PATH_DEFAULT)}
 ${css}
 </style>
 </head>
 <body>
-<div class="progress"><i id="bar"></i></div>
-<main id="deck">
-${slides}
-</main>
-${options.preview ? '' : `<nav class="nav" aria-label="${esc(strings.navAria)}"><button id="prev" aria-label="${esc(strings.previous)}"></button><button id="next" aria-label="${esc(strings.next)}"></button></nav>`}
-<div class="controls"><span><kbd>←</kbd> <kbd>→</kbd> ${esc(strings.navigate)}</span><span><kbd>F</kbd> ${esc(strings.fullscreen)}</span>${toggle}</div>
-<div class="hud"><span id="counter">01 / ${String(deck.slides.length).padStart(2, '0')}</span></div>
+${root}
 <script>window.DECK_CONFIG = ${escapeForScript(JSON.stringify(config))};</script>
 <script>${ENGINE_JS}</script>
 </body>

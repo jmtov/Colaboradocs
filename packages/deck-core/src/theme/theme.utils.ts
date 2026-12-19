@@ -96,11 +96,32 @@ function categoryDeclarations(
   );
 }
 
+/** Selector de la raíz de las variables cuando no se pide otro: la página entera (`<html>`). */
+export const DEFAULT_STYLE_SCOPE = ':root';
+
+export interface StyleCssOptions {
+  /**
+   * Selector de la raíz donde viven las variables y el atributo `data-theme` del modo contrario
+   * (por ejemplo `.deck-root`). Por omisión `:root`: el comportamiento de siempre.
+   */
+  scope?: string;
+}
+
+/** Un selector de raíz es de quien llama (no del contenido del deck), pero no debe poder salirse de la regla. */
+const SAFE_SCOPE = /^[\w.#:[\]="'-]+$/;
+
 /**
- * CSS de las variables de un deck: `:root` con el modo base, el modo contrario y la impresión (que
- * siempre va en claro, porque el papel es blanco).
+ * CSS de las variables de un deck: la raíz (`:root` o `options.scope`) con el modo base, el modo
+ * contrario (`[data-theme]`) y la impresión (que siempre va en claro, porque el papel es blanco).
  */
-export function styleToCss(style: ResolvedStyle, baseMode: ColorMode): string {
+export function styleToCss(
+  style: ResolvedStyle,
+  baseMode: ColorMode,
+  options: StyleCssOptions = {},
+): string {
+  const scope = options.scope ?? DEFAULT_STYLE_SCOPE;
+  if (!SAFE_SCOPE.test(scope))
+    throw new Error(`Selector de raíz no válido: ${scope}`);
   const other: ColorMode = baseMode === 'light' ? 'dark' : 'light';
   const tokenDecl = declarations(
     Object.entries(style.tokens)
@@ -108,9 +129,9 @@ export function styleToCss(style: ResolvedStyle, baseMode: ColorMode): string {
       .map(([k, v]) => [`--${k}`, v]),
   );
   const rules = [
-    `:root { ${tokenDecl} ${colorDeclarations(style.colors[baseMode])} ${categoryDeclarations(style.categories, baseMode)} }`,
-    `:root[data-theme="${other}"] { ${colorDeclarations(style.colors[other])} ${categoryDeclarations(style.categories, other)} }`,
-    `@media print { :root, :root[data-theme="dark"], :root[data-theme="light"] { ${colorDeclarations(style.colors.light)} ${categoryDeclarations(style.categories, 'print')} } }`,
+    `${scope} { ${tokenDecl} ${colorDeclarations(style.colors[baseMode])} ${categoryDeclarations(style.categories, baseMode)} }`,
+    `${scope}[data-theme="${other}"] { ${colorDeclarations(style.colors[other])} ${categoryDeclarations(style.categories, other)} }`,
+    `@media print { ${scope}, ${scope}[data-theme="dark"], ${scope}[data-theme="light"] { ${colorDeclarations(style.colors.light)} ${categoryDeclarations(style.categories, 'print')} } }`,
   ];
   return rules.join('\n');
 }

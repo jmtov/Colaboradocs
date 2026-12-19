@@ -230,7 +230,7 @@ describe('B7-B8 tema y fuentes', () => {
 
   it('los valores legítimos pasan', () => {
     const html = full(slideOf({}));
-    expect(html).toContain('--h1: clamp(2.8rem, min(7.6vw, 14vh), 8rem);');
+    expect(html).toContain('--h1: clamp(2.8rem, min(7.6cqw, 14cqh), 8rem);');
     expect(html).toContain(
       '--muted: color-mix(in srgb, var(--ink) 62%, var(--bg));',
     );
