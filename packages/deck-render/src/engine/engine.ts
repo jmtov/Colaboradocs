@@ -5,6 +5,7 @@ import {
   ENGINE_DEFAULTS,
   KEY_IGNORE_SELECTOR,
   SCROLL_SETTLE_MS,
+  VIRTUAL_WINDOW,
 } from './engine.constants';
 import type {
   DeckEngine,
@@ -15,6 +16,7 @@ import {
   clampIndex,
   counterText,
   indexFromScroll,
+  isInWindow,
   isPrevZone,
   keyAction,
   otherMode,
@@ -47,6 +49,7 @@ export function createDeckEngine(
     baseMode: 'light' as ColorMode,
     themeToggle: true,
     preview: false,
+    virtualize: false,
     ...stripUndefined(options),
   };
 
@@ -90,10 +93,63 @@ export function createDeckEngine(
     preview: o.preview,
   });
 
+  // ---------- virtualización ----------
+  // El HTML de cada slide (lo de dentro de la `<section>`) tal como llegó, para rellenarla al acercarse. Se
+  // guarda una vez y no se vuelve a leer del DOM: así el contenido siempre vuelve limpio (marquesinas y
+  // animación de entrada desde cero). La `<section>` nunca se quita: conserva clases, estilo y ancho.
+  const pristine = new WeakMap<HTMLElement, string>();
+  const isLazy = (s: HTMLElement) => s.hasAttribute('data-lazy');
+  let printing = false;
+
+  function keepHtml(s: HTMLElement) {
+    if (o.virtualize && !isLazy(s)) pristine.set(s, s.innerHTML);
+  }
+
+  function dehydrate(s: HTMLElement) {
+    if (isLazy(s)) return;
+    if (!pristine.has(s)) pristine.set(s, s.innerHTML);
+    s.replaceChildren();
+    s.setAttribute('data-lazy', '');
+    s.setAttribute('aria-hidden', 'true');
+  }
+
+  function hydrate(s: HTMLElement) {
+    if (!isLazy(s)) return;
+    s.innerHTML = pristine.get(s) ?? '';
+    s.removeAttribute('data-lazy');
+  }
+
+  /** Rellena las slides cercanas a `n` y vacía las lejanas. Devuelve si cambió algo en la slide `n` (rellenada). */
+  function syncWindow(n: number): boolean {
+    if (!o.virtualize) return false;
+    let changed = false;
+    let target = false;
+    slides.forEach((s, i) => {
+      const keep = printing || isInWindow(i, n, VIRTUAL_WINDOW);
+      if (keep && isLazy(s)) {
+        hydrate(s);
+        marquees.setup(s);
+        changed = true;
+        if (i === n) target = true;
+      } else if (!keep && !isLazy(s)) {
+        dehydrate(s);
+        changed = true;
+      }
+    });
+    if (changed) {
+      marquees.prune();
+      countdowns.refresh();
+    }
+    return target;
+  }
+
   function apply(n: number, notify: boolean) {
     if (n === cur) return;
     const focused = doc.activeElement;
     const leaving = slides[cur];
+    const focusInside = !!focused && !!leaving?.contains(focused);
+    // Antes de marcar la activa: si su contenido acaba de aparecer, se calcula su estilo ya (así la animación de entrada sí corre).
+    if (syncWindow(n)) void slides[n]?.offsetWidth;
     slides.forEach((s, i) => {
       const active = i === n;
       s.classList.toggle('is-active', active);
@@ -101,8 +157,7 @@ export function createDeckEngine(
       s.toggleAttribute('inert', !active);
     });
     // Si el foco estaba dentro de la slide que se va (ahora inerte), vuelve a la raíz para no perder el teclado.
-    if (focused && leaving?.contains(focused))
-      root.focus({ preventScroll: true });
+    if (focusInside) root.focus({ preventScroll: true });
     cur = n;
     marquees.activate(slides[n]);
     if (bar)
@@ -142,12 +197,15 @@ export function createDeckEngine(
   function go(target: number, opts: { instant?: boolean } = {}) {
     if (destroyed || slides.length === 0) return;
     const n = clampIndex(target, slides.length);
+    const previous = cur;
     anchor = n;
     apply(n, true);
     const w = track?.clientWidth ?? 0;
     if (!track || w === 0) return;
     measuredWidth = w;
-    const instant = opts.instant === true || reduced();
+    // Un salto largo no se anima: los huecos del camino pasarían como páginas vacías.
+    const far = o.virtualize && Math.abs(n - previous) > VIRTUAL_WINDOW;
+    const instant = opts.instant === true || reduced() || far;
     pending = instant ? null : n;
     track.scrollTo({
       left: scrollLeftFor(n, w, slides.length),
@@ -272,14 +330,28 @@ export function createDeckEngine(
     observer.observe(track);
   }
 
+  // Al imprimir, todas las páginas llevan contenido.
+  if (o.virtualize && view) {
+    listen(view, 'beforeprint', () => {
+      printing = true;
+      syncWindow(cur);
+    });
+    listen(view, 'afterprint', () => {
+      printing = false;
+      syncWindow(cur);
+    });
+  }
+
   // ---------- vista previa ----------
   const bridge = o.preview
     ? createPreviewBridge(root, () => slides[cur], o)
     : undefined;
 
   // ---------- arranque ----------
-  for (const s of slides) marquees.setup(s);
+  for (const s of slides) keepHtml(s);
   anchor = clampIndex(o.initialIndex ?? 0, slides.length);
+  syncWindow(anchor);
+  for (const s of slides) if (!isLazy(s)) marquees.setup(s);
   hold();
   apply(anchor, false);
   void doc.fonts?.ready.then(() => {
@@ -299,10 +371,14 @@ export function createDeckEngine(
       old.getAttribute('aria-hidden') ?? 'true',
     );
     if (old.hasAttribute('inert')) fresh.setAttribute('inert', '');
+    keepHtml(fresh);
     old.replaceWith(fresh);
     slides[index] = fresh;
+    // Fuera de la ventana queda hueca (con el HTML nuevo guardado); dentro, con contenido.
+    if (o.virtualize && !printing && !isInWindow(index, cur, VIRTUAL_WINDOW))
+      dehydrate(fresh);
     marquees.prune();
-    marquees.setup(fresh);
+    if (!isLazy(fresh)) marquees.setup(fresh);
     if (fresh.classList.contains('is-active')) marquees.activate(fresh);
     countdowns.refresh();
   }
@@ -310,7 +386,10 @@ export function createDeckEngine(
   function refresh() {
     if (destroyed) return;
     slides = readSlides();
-    for (const s of slides) marquees.setup(s);
+    for (const s of slides) {
+      keepHtml(s);
+      if (!isLazy(s)) marquees.setup(s);
+    }
     const keep = clampIndex(cur < 0 ? anchor : cur, slides.length);
     cur = -1;
     anchor = keep;
@@ -339,6 +418,8 @@ export function createDeckEngine(
       marquees.destroy();
       countdowns.destroy();
       bridge?.destroy();
+      // La raíz queda completa, como llegó.
+      for (const s of slides) hydrate(s);
       root.classList.remove('is-idle', 'is-top');
     },
   };

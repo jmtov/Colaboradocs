@@ -17,6 +17,28 @@ export function indexFromScroll(
   return clampIndex(Math.round(scrollLeft / width), total);
 }
 
+/** ¿La slide `index` cae en la ventana de `size` slides a cada lado de la actual (`current`)? */
+export function isInWindow(
+  index: number,
+  current: number,
+  size: number,
+): boolean {
+  return Math.abs(index - current) <= size;
+}
+
+/** Los índices con contenido cuando la actual es `current`: `current ± size`, sin salir de [0, total - 1]. */
+export function windowIndexes(
+  current: number,
+  total: number,
+  size: number,
+): number[] {
+  if (total <= 0) return [];
+  const center = clampIndex(current, total);
+  const from = Math.max(center - Math.max(size, 0), 0);
+  const to = Math.min(center + Math.max(size, 0), total - 1);
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
 /** Dónde queda el borde izquierdo de la slide `index` en el carril. */
 export function scrollLeftFor(index: number, width: number, total: number) {
   return clampIndex(index, total) * width;

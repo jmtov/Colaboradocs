@@ -15,6 +15,12 @@ export interface DeckEngineOptions {
   initialIndex?: number;
   /** Vista previa del editor: las celdas avisan de los clics y la navegación por clic se apaga. */
   preview?: boolean;
+  /**
+   * Solo las slides cercanas a la actual (`VIRTUAL_WINDOW`) llevan contenido; las demás son la misma
+   * `<section>` vacía (`data-lazy`, `aria-hidden`) y se rellenan al acercarse. Al imprimir se rellenan todas.
+   * Por omisión no (un documento suelto no lo necesita).
+   */
+  virtualize?: boolean;
   /** Modo del tema (`light`/`dark`): el botón de tema alterna contra el otro. */
   baseMode?: ColorMode;
   themeToggle?: boolean;

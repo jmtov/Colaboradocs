@@ -4,11 +4,13 @@ import {
   countdownDisplay,
   counterText,
   indexFromScroll,
+  isInWindow,
   isPrevZone,
   keyAction,
   otherMode,
   progressFraction,
   scrollLeftFor,
+  windowIndexes,
 } from './engine.utils';
 
 describe('clampIndex', () => {
@@ -130,5 +132,32 @@ describe('countdownDisplay', () => {
       hidden: false,
       time: '25:00:00',
     });
+  });
+});
+
+describe('ventana de virtualización', () => {
+  it('isInWindow: a size slides de distancia o menos', () => {
+    expect(isInWindow(4, 4, 1)).toBe(true);
+    expect(isInWindow(3, 4, 1)).toBe(true);
+    expect(isInWindow(5, 4, 1)).toBe(true);
+    expect(isInWindow(6, 4, 1)).toBe(false);
+    expect(isInWindow(2, 4, 1)).toBe(false);
+    expect(isInWindow(0, 0, 0)).toBe(true);
+  });
+
+  it('windowIndexes: current ± size, sin salir de los bordes', () => {
+    expect(windowIndexes(5, 27, 1)).toEqual([4, 5, 6]);
+    expect(windowIndexes(0, 27, 1)).toEqual([0, 1]);
+    expect(windowIndexes(26, 27, 1)).toEqual([25, 26]);
+    expect(windowIndexes(2, 27, 2)).toEqual([0, 1, 2, 3, 4]);
+    expect(windowIndexes(1, 2, 3)).toEqual([0, 1]);
+  });
+
+  it('windowIndexes: casos de borde (sin slides, índice fuera de rango, size 0)', () => {
+    expect(windowIndexes(0, 0, 1)).toEqual([]);
+    expect(windowIndexes(99, 5, 1)).toEqual([3, 4]);
+    expect(windowIndexes(-4, 5, 1)).toEqual([0, 1]);
+    expect(windowIndexes(2, 5, 0)).toEqual([2]);
+    expect(windowIndexes(2, 5, -1)).toEqual([2]);
   });
 });

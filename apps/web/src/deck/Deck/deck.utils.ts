@@ -28,7 +28,8 @@ export function buildDeckMarkup(
     fontsPath: FONTS_PATH,
     ...(options.preview && { preview: true }),
   };
-  const config = deckEngineConfig(deck, theme, render);
+  // En la web se virtualiza (solo las slides cercanas llevan contenido); el documento autónomo no.
+  const config = deckEngineConfig(deck, theme, { ...render, virtualize: true });
   const { css } = deckStyles(deck, theme, render);
   const root = deckRootHtml(renderSlides(deck, render), {
     preview: options.preview,

@@ -32,3 +32,6 @@ export const SCROLL_SETTLE_MS = 1200;
 /** Marquee: velocidad del deslizamiento y pausa entre vueltas. */
 export const MARQUEE_PX_PER_S = 40;
 export const MARQUEE_PAUSE_MS = 1000;
+
+/** Virtualización: las slides a esta distancia (o menos) de la actual llevan contenido; las demás son huecos. */
+export const VIRTUAL_WINDOW = 1;

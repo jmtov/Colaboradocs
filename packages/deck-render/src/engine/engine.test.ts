@@ -377,3 +377,211 @@ describe('createDeckEngine: destroy', () => {
     engine.destroy();
   });
 });
+
+describe('createDeckEngine: virtualización', () => {
+  const MANY = Array.from({ length: 10 }, (_, i) => slideHtml(i + 1));
+  const mountV = (options: DeckEngineOptions = {}, slides = MANY) =>
+    mount(slides, { virtualize: true, ...options });
+  const lazy = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll('.slide')).map((s) =>
+      s.hasAttribute('data-lazy'),
+    );
+  const withContent = (root: HTMLElement) =>
+    lazy(root).flatMap((l, i) => (l ? [] : [i]));
+
+  it('al arrancar solo la actual y sus vecinas llevan contenido; los huecos conservan clases y aria-hidden', () => {
+    const slides = MANY.map((h, i) =>
+      h.replace('class="slide"', `class="slide tone-accent" data-n="${i}"`),
+    );
+    const { root, engine } = mountV({}, slides);
+    expect(withContent(root)).toEqual([0, 1]);
+    const hole = root.querySelectorAll('.slide')[5] as HTMLElement;
+    expect(hole.children.length).toBe(0);
+    expect(hole.className).toContain('tone-accent');
+    expect(hole.getAttribute('data-n')).toBe('5');
+    expect(hole.getAttribute('aria-hidden')).toBe('true');
+    expect(engine.count()).toBe(10);
+    engine.destroy();
+  });
+
+  it('arranca en otra slide con su ventana', () => {
+    const { root, engine } = mountV({ initialIndex: 5 });
+    expect(withContent(root)).toEqual([4, 5, 6]);
+    engine.destroy();
+  });
+
+  it('hidrata al acercarse y vacía al alejarse (nunca más de 2·ventana+1)', () => {
+    const { root, engine } = mountV();
+    for (let i = 1; i < 10; i++) {
+      engine.go(i, { instant: true });
+      const now = withContent(root);
+      expect(now.length).toBeLessThanOrEqual(3);
+      expect(now).toContain(i);
+    }
+    expect(withContent(root)).toEqual([8, 9]);
+    engine.go(0, { instant: true });
+    expect(withContent(root)).toEqual([0, 1]);
+    engine.destroy();
+  });
+
+  it('el contenido vuelve limpio al hidratar, con la misma slide como activa', () => {
+    const { root, engine } = mountV();
+    engine.go(5, { instant: true });
+    engine.go(0, { instant: true });
+    engine.go(5, { instant: true });
+    const s = root.querySelectorAll('.slide')[5] as HTMLElement;
+    expect(s.querySelector('p')?.textContent).toBe('Slide 6');
+    expect(s.classList.contains('is-active')).toBe(true);
+    expect(s.getAttribute('aria-hidden')).toBe('false');
+    engine.destroy();
+  });
+
+  it('go a una slide lejana la hidrata (y a sus vecinas) y avisa una vez', () => {
+    const onSlide = vi.fn();
+    const { root, engine } = mountV({ onSlide });
+    engine.go(7);
+    expect(withContent(root)).toEqual([6, 7, 8]);
+    expect(onSlide).toHaveBeenCalledTimes(1);
+    expect(onSlide).toHaveBeenCalledWith(7);
+    engine.destroy();
+  });
+
+  it('go lejano salta sin animación (sin huecos que pasen como páginas vacías), el cercano sí anima', () => {
+    const { root, engine } = mountV();
+    const track = root.querySelector('.deck-track') as HTMLElement;
+    Object.defineProperty(track, 'clientWidth', { value: 400 });
+    const scrollTo = vi.fn();
+    track.scrollTo = scrollTo as unknown as typeof track.scrollTo;
+    engine.go(1);
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 400,
+      behavior: 'smooth',
+    });
+    engine.go(6);
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 2400,
+      behavior: 'instant',
+    });
+    engine.destroy();
+  });
+
+  it('sin virtualizar, un go lejano sigue animándose', () => {
+    const { root, engine } = mount(MANY);
+    const track = root.querySelector('.deck-track') as HTMLElement;
+    Object.defineProperty(track, 'clientWidth', { value: 400 });
+    const scrollTo = vi.fn();
+    track.scrollTo = scrollTo as unknown as typeof track.scrollTo;
+    engine.go(6);
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 2400,
+      behavior: 'smooth',
+    });
+    engine.destroy();
+  });
+
+  it('replaceSlide en un hueco guarda el HTML nuevo (y las clases nuevas) sin pintarlo', () => {
+    const { root, engine } = mountV();
+    engine.replaceSlide(
+      6,
+      slideHtml(7, '<p class="nuevo">nuevo</p>').replace(
+        'class="slide"',
+        'class="slide tone-inverse"',
+      ),
+    );
+    const s = root.querySelectorAll('.slide')[6] as HTMLElement;
+    expect(s.hasAttribute('data-lazy')).toBe(true);
+    expect(s.children.length).toBe(0);
+    expect(s.classList.contains('tone-inverse')).toBe(true);
+    engine.go(6, { instant: true });
+    expect(s.hasAttribute('data-lazy')).toBe(false);
+    expect(s.querySelector('.nuevo')).not.toBeNull();
+    engine.destroy();
+  });
+
+  it('replaceSlide en una hidratada la cambia al momento y el cambio sobrevive a vaciarse y volver', () => {
+    const { root, engine } = mountV();
+    engine.replaceSlide(1, slideHtml(2, '<p class="nuevo">nuevo</p>'));
+    expect(
+      root.querySelectorAll('.slide')[1]?.querySelector('.nuevo'),
+    ).not.toBeNull();
+    engine.go(8, { instant: true });
+    expect(root.querySelectorAll('.slide')[1]?.hasAttribute('data-lazy')).toBe(
+      true,
+    );
+    engine.go(1, { instant: true });
+    expect(
+      root.querySelectorAll('.slide')[1]?.querySelector('.nuevo'),
+    ).not.toBeNull();
+    engine.destroy();
+  });
+
+  it('las cuentas regresivas y las celdas siguen funcionando en una slide recién hidratada', () => {
+    const cd =
+      '<span class="countdown" data-target="2999-01-01T00:00:00Z"></span>';
+    const slides = MANY.map((h, i) => (i === 5 ? slideHtml(6, cd) : h));
+    const { root, engine } = mountV(
+      { preview: true, countdownMaxHours: 99999999 },
+      slides,
+    );
+    engine.go(5, { instant: true });
+    const el = root.querySelector('.countdown') as HTMLElement;
+    expect(el.hidden).toBe(false);
+    expect(el.textContent).toMatch(/\d\d:\d\d:\d\d/);
+    engine.setCells(true);
+    expect(root.classList.contains('show-cells')).toBe(true);
+    engine.highlight(0);
+    expect(
+      root.querySelectorAll('.slide')[5]?.querySelector('.cell.hl'),
+    ).not.toBeNull();
+    engine.destroy();
+  });
+
+  it('la delegación de la vista previa funciona sobre bloques recién hidratados', () => {
+    const onBlock = vi.fn();
+    const onDelete = vi.fn();
+    const { root, engine } = mountV({ preview: true, onBlock, onDelete });
+    engine.go(5, { instant: true });
+    const slide = root.querySelectorAll('.slide')[5] as HTMLElement;
+    (slide.querySelector('.cell p') as HTMLElement).click();
+    expect(onBlock).toHaveBeenCalledWith(0);
+    (slide.querySelector('.cell-delete') as HTMLElement).click();
+    expect(onDelete).toHaveBeenCalledWith(0);
+    engine.destroy();
+  });
+
+  it('virtualize: false (por omisión) deja todas con contenido', () => {
+    const { root, engine } = mount(MANY);
+    expect(withContent(root)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    engine.go(7, { instant: true });
+    expect(withContent(root).length).toBe(10);
+    engine.destroy();
+  });
+
+  it('al imprimir se hidratan todas, y al terminar vuelve la ventana', () => {
+    const { root, engine } = mountV();
+    window.dispatchEvent(new Event('beforeprint'));
+    expect(withContent(root).length).toBe(10);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(withContent(root)).toEqual([0, 1]);
+    engine.destroy();
+  });
+
+  it('refresh conserva los huecos y la ventana', () => {
+    const { root, engine } = mountV({ initialIndex: 3 });
+    engine.refresh();
+    expect(withContent(root)).toEqual([2, 3, 4]);
+    expect(engine.index()).toBe(3);
+    engine.destroy();
+  });
+
+  it('destroy deja la raíz completa y quita los eventos de impresión', () => {
+    const { root, engine } = mountV();
+    engine.destroy();
+    expect(withContent(root).length).toBe(10);
+    expect(root.querySelector('.slide:nth-child(7) p')?.textContent).toBe(
+      'Slide 7',
+    );
+    window.dispatchEvent(new Event('afterprint'));
+    expect(withContent(root).length).toBe(10);
+  });
+});

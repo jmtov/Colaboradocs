@@ -119,23 +119,25 @@ export function deckStyles(
   return { css, fonts };
 }
 
-/** Las opciones con que se crea el motor para este deck (modo base, botón de tema, zona de controles, cuentas regresivas). */
+/** Las opciones con que se crea el motor para este deck (modo base, botón de tema, zona de controles, cuentas regresivas). `virtualize` (solo las slides cercanas llevan contenido) se pide a propósito: el documento autónomo no lo usa. */
 export function deckEngineConfig(
   deck: Deck,
   theme: Theme,
-  options: Pick<RenderOptions, 'preview'> = {},
+  options: Pick<RenderOptions, 'preview'> & { virtualize?: boolean } = {},
 ): {
   baseMode: Theme['baseMode'];
   themeToggle: boolean;
   preview?: boolean;
   topZone?: number;
   countdownMaxHours?: number;
+  virtualize?: boolean;
 } {
   const engine = deck.engine ?? {};
   return {
     baseMode: theme.baseMode,
     themeToggle: engine.themeToggle ?? true,
     ...(options.preview && { preview: true }),
+    ...(options.virtualize && { virtualize: true }),
     ...(engine.topZonePx !== undefined && { topZone: engine.topZonePx }),
     ...(engine.countdownMaxHours !== undefined && {
       countdownMaxHours: engine.countdownMaxHours,

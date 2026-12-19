@@ -15,6 +15,7 @@ interface StandaloneConfig {
   preview?: boolean;
   topZone?: number;
   countdownMaxHours?: number;
+  virtualize?: boolean;
 }
 
 function start() {
