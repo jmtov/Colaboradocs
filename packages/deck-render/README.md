@@ -55,3 +55,5 @@ Solo para el editor y la galería; el deck final no lleva nada de esto:
 npm test -w @colaboradocs/deck-render
 npm run typecheck -w @colaboradocs/deck-render
 ```
+
+Lista de variables de estilo (tokens y colores) y su precedencia: [`ESQUEMA.md`](../deck-core/ESQUEMA.md#variables-de-estilo) de deck-core.

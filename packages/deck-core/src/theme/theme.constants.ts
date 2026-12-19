@@ -38,10 +38,6 @@ export const COLOR_VARS = {
   lineStrong: '--line-strong',
 } as const;
 
-/**
- * Valores de referencia de los tokens que no son color. Toda variable de estilo de un deck sale de
- * esta lista: un tema, una variante, el deck o una slide solo pueden sobrescribir estos nombres.
- */
 /** Lo que tapa el padre de cada lado (`--deck-inset-*`); por omisión, el área segura de la página. */
 const INSET = {
   top: 'var(--deck-inset-top, var(--safe-top, 0px))',
@@ -70,6 +66,12 @@ const OFFSET = {
 const EASE_EYEBROW = '.5rem';
 const FADE_TOP = '1rem';
 
+/**
+ * Valores de referencia de los tokens que no son color. Toda variable de estilo de un deck sale de
+ * esta lista: un tema, una variante, el deck o una slide solo pueden sobrescribir estos nombres.
+ * Documentadas en `ESQUEMA.md` («Variables de estilo»): la tabla se vigila con una prueba
+ * (`variables.test.ts`), así que añadir o quitar un nombre obliga a actualizarla.
+ */
 export const TOKEN_DEFAULTS = {
   // Tipografía
   'font-sans': '"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif',

@@ -21,7 +21,7 @@ El contrato del sistema: qué es un deck, qué es un tema y cómo se valida. Sol
 - **Cascada de estilo:** tema → variante → deck → slide, con `resolveStyle`. Los nombres de token se validan contra `TOKEN_DEFAULTS`.
 - **Los descriptores son la única verdad** del formulario del editor, de los valores de prueba y de la prueba que comprueba que el renderizador dibuja todo.
 
-Diseño completo en [`docs/ESQUEMA.md`](../../docs/ESQUEMA.md).
+Diseño completo en [`ESQUEMA.md`](ESQUEMA.md); las variables de estilo, en su sección «Variables de estilo».
 
 ## Comandos
 
