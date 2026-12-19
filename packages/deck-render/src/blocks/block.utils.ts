@@ -1,10 +1,12 @@
-import type {
-  AgendaItem,
-  Block,
-  Person,
-  TitleSize,
+import {
+  type AgendaItem,
+  type Block,
+  type Person,
+  safeCssValue,
+  safeInt,
+  type TitleSize,
 } from '@colaboradocs/deck-core';
-import { cx, el, esc } from '../html.utils';
+import { classPart, cx, el, esc } from '../html.utils';
 import { icon } from '../icons.utils';
 import type { SlideContext } from '../render.types';
 import type { Strings } from '../strings.constants';
@@ -19,7 +21,9 @@ export function reveal(
 }
 
 const categoryStyle = (category: number | undefined) =>
-  category === undefined ? '' : `--c:var(--cat-${category + 1});`;
+  typeof category === 'number' && Number.isFinite(category)
+    ? `--c:var(--cat-${safeInt(category, 0, 0, 99) + 1});`
+    : '';
 
 function personHtml(person: Person): string {
   const role = person.role
@@ -39,7 +43,9 @@ function agendaRow(
     ? [item.speaker.name, item.speaker.role].filter(Boolean).join(' · ')
     : '';
   const meta = [
-    item.mode ? strings.modes[item.mode] : '',
+    item.mode && Object.hasOwn(strings.modes, item.mode)
+      ? strings.modes[item.mode]
+      : '',
     item.minutes ? `${item.minutes} min` : '',
     speaker,
   ]
@@ -71,7 +77,7 @@ function titleHtml(lines: string[], size: TitleSize): string {
         `<span class="mask"${i ? ` style="--i:${i}"` : ''}><span>${esc(line)}</span></span>`,
     )
     .join('');
-  return `<${tag} class="title t-${size}">${spans}</${tag}>`;
+  return `<${tag} class="title t-${classPart(size)}">${spans}</${tag}>`;
 }
 
 const RENDERERS: Renderers = {
@@ -135,7 +141,7 @@ const RENDERERS: Renderers = {
     const cls = cx(
       'card',
       hasCategory && 'has-category',
-      b.tone && b.tone !== 'default' && `tone-${b.tone}`,
+      b.tone && b.tone !== 'default' && `tone-${classPart(b.tone)}`,
     );
     return el(
       'div',
@@ -170,7 +176,8 @@ const RENDERERS: Renderers = {
     );
   },
   image: (b, ctx) => {
-    const style = b.ratio ? `--ratio:${b.ratio};` : '';
+    const ratio = safeCssValue(b.ratio);
+    const style = ratio ? `--ratio:${ratio};` : '';
     const reveals = reveal(ctx, style);
     return el(
       'figure',
@@ -199,7 +206,7 @@ const RENDERERS: Renderers = {
       `${b.icon ? icon(b.icon) : ''}<span>${esc(b.text)}</span>`,
     ),
   agenda: (b, ctx) => {
-    const columns = b.columns ?? 1;
+    const columns = b.columns === 2 ? 2 : 1;
     const cut =
       columns === 2
         ? (b.split ?? Math.ceil(b.items.length / 2))
@@ -244,7 +251,9 @@ const RENDERERS: Renderers = {
         .join(''),
     ),
   custom: (b, ctx) => {
-    const component = ctx.registry.components[b.component];
+    const component = Object.hasOwn(ctx.registry.components, b.component)
+      ? ctx.registry.components[b.component]
+      : undefined;
     if (!component)
       throw new Error(`Componente no registrado: «${b.component}».`);
     return component(b.props ?? {}, ctx);
@@ -263,6 +272,8 @@ function agendaRowRevealed(
 }
 
 export function renderBlock(block: Block, ctx: SlideContext): string {
+  if (!Object.hasOwn(RENDERERS, block.kind))
+    throw new Error(`Tipo de bloque desconocido: «${String(block.kind)}».`);
   const render = RENDERERS[block.kind] as (b: Block, c: SlideContext) => string;
   return render(block, ctx);
 }

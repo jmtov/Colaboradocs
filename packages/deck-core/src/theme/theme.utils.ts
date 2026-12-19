@@ -1,3 +1,4 @@
+import { safeCssValue, safeInt } from './css.utils';
 import {
   COLOR_MODES,
   COLOR_VARS,
@@ -62,7 +63,12 @@ export function resolveStyle(
 }
 
 function declarations(entries: [string, string][]): string {
-  return entries.map(([name, value]) => `${name}: ${value};`).join(' ');
+  const safe: string[] = [];
+  for (const [name, value] of entries) {
+    const clean = safeCssValue(value);
+    if (clean !== undefined) safe.push(`${name}: ${clean};`);
+  }
+  return safe.join(' ');
 }
 
 function colorDeclarations(colors: ResolvedStyle['colors'][ColorMode]): string {
@@ -85,7 +91,7 @@ function categoryDeclarations(
   return declarations(
     categories.map((c, i): [string, string] => [
       `--cat-${i + 1}`,
-      mode === 'print' ? (c.print ?? c.light) : c[mode],
+      (mode === 'print' ? (c.print ?? c.light) : c[mode]) as string,
     ]),
   );
 }
@@ -97,7 +103,9 @@ function categoryDeclarations(
 export function styleToCss(style: ResolvedStyle, baseMode: ColorMode): string {
   const other: ColorMode = baseMode === 'light' ? 'dark' : 'light';
   const tokenDecl = declarations(
-    Object.entries(style.tokens).map(([k, v]) => [`--${k}`, v]),
+    Object.entries(style.tokens)
+      .filter(([k]) => isToken(k))
+      .map(([k, v]) => [`--${k}`, v]),
   );
   const rules = [
     `:root { ${tokenDecl} ${colorDeclarations(style.colors[baseMode])} ${categoryDeclarations(style.categories, baseMode)} }`,
@@ -114,10 +122,11 @@ export function slideStyleAttr(
 ): string {
   const entries: [string, string][] = [];
   for (const [name, value] of Object.entries(style?.tokens ?? {})) {
-    if (isToken(name) && value) entries.push([`--${name}`, value]);
+    if (isToken(name) && typeof value === 'string' && value)
+      entries.push([`--${name}`, value]);
   }
-  if (category !== undefined)
-    entries.push(['--c', `var(--cat-${category + 1})`]);
+  if (typeof category === 'number' && Number.isFinite(category))
+    entries.push(['--c', `var(--cat-${safeInt(category, 0, 0, 99) + 1})`]);
   return declarations(entries);
 }
 

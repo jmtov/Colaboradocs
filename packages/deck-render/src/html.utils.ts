@@ -1,3 +1,5 @@
+import { safeIdent } from '@colaboradocs/deck-core';
+
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -7,7 +9,7 @@ const ESCAPES: Record<string, string> = {
 
 /** Escapa texto para HTML (contenido y atributos). */
 export function esc(text: string): string {
-  return text.replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
+  return String(text).replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
 }
 
 export type AttrValue = string | number | boolean | undefined;
@@ -33,4 +35,9 @@ export function el(
 /** Une clases ignorando las vacías (`classList.add('')` rompe en Safari). */
 export function cx(...classes: (string | false | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
+}
+
+/** Lo que un deck pone en el nombre de una clase (`tone-…`, `t-…`): solo `[A-Za-z0-9_-]`, o nada. */
+export function classPart(value: unknown): string {
+  return safeIdent(value) ?? '';
 }

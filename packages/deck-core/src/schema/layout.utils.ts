@@ -1,4 +1,10 @@
-import { BLOCK_SPAN, MAX_ROWS, type SpanPolicy } from './deck.constants';
+import { safeInt } from '../theme/css.utils';
+import {
+  BLOCK_SPAN,
+  COLUMN_COUNTS,
+  MAX_ROWS,
+  type SpanPolicy,
+} from './deck.constants';
 import type { Block, ContentSlide, Span } from './deck.types';
 
 /** Dónde cae un elemento en la cuadrícula: columna y fila (desde 1) y cuántas ocupa. */
@@ -22,16 +28,26 @@ export interface ContentLayout {
   issues: LayoutIssue[];
 }
 
+const MAX_COLUMNS = Math.max(...COLUMN_COUNTS);
+
+/** Un entero de la cuadrícula, o `undefined` si el deck trae otra cosa (el render nunca confía en la validación). */
+const gridInt = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.trunc(value)
+    : undefined;
+
 export const columnsOf = (slide: Pick<ContentSlide, 'columns'>): number =>
-  slide.columns ?? 1;
+  safeInt(slide.columns, 1, 1, MAX_COLUMNS);
 
 /** Columnas que ocupa un bloque: las de la slide si es de ancho completo; si no, las que pidió dentro de su rango. */
 export function blockSpan(block: Block, columns: number): number {
-  const policy: SpanPolicy = BLOCK_SPAN[block.kind] ?? { min: 1, max: 1 };
+  const policy: SpanPolicy = Object.hasOwn(BLOCK_SPAN, block.kind)
+    ? BLOCK_SPAN[block.kind]
+    : { min: 1, max: 1 };
   if (policy === 'fill') return columns;
   const initial = policy.wide ? columns : policy.min;
   const wanted = Math.min(
-    Math.max(block.span ?? initial, policy.min),
+    Math.max(gridInt(block.span) ?? initial, policy.min),
     policy.max,
   );
   return Math.min(wanted, columns);
@@ -68,14 +84,16 @@ export function layoutContent(slide: ContentSlide): ContentLayout {
 
   const sizeOf = (block: Block) => ({
     span: blockSpan(block, columns),
-    rowSpan: Math.max(1, Math.min(block.rowSpan ?? 1, MAX_ROWS)),
+    rowSpan: Math.max(1, Math.min(gridInt(block.rowSpan) ?? 1, MAX_ROWS)),
   });
   const blocks: Placement[] = new Array(body.length);
 
   // primero los que dicen dónde van
   body.forEach((block, index) => {
-    if (block.col === undefined || block.row === undefined) return;
-    const at = { col: block.col, row: block.row, ...sizeOf(block) };
+    const col = gridInt(block.col);
+    const row = gridInt(block.row);
+    if (col === undefined || row === undefined) return;
+    const at = { col, row, ...sizeOf(block) };
     if (at.col < 1 || at.col + at.span - 1 > columns || at.row < 1)
       issues.push({ kind: 'bounds', index });
     else if (!isFree(grid, at)) issues.push({ kind: 'overlap', index });
@@ -119,7 +137,11 @@ export function layoutContent(slide: ContentSlide): ContentLayout {
   });
   return {
     columns,
-    rows: Math.max(slide.rows ?? 1, used),
+    // un `row` fuera de la cuadrícula es un problema (`bounds`), pero no debe pedir miles de filas
+    rows: Math.min(
+      MAX_ROWS,
+      Math.max(safeInt(slide.rows, 1, 1, MAX_ROWS), used),
+    ),
     blocks,
     issues,
   };

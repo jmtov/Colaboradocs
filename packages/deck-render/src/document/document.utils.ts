@@ -2,6 +2,10 @@ import {
   type Deck,
   type FontFile,
   resolveStyle,
+  safeFileName,
+  safeFontFamily,
+  safeFontWeight,
+  safeRelativePath,
   styleToCss,
   type Theme,
   validateDeck,
@@ -39,11 +43,24 @@ export interface RenderedDeck {
   fonts: FontFile[];
 }
 
+const FONTS_PATH_DEFAULT = 'assets/fonts';
+
+/** Una fuente con nombre, peso o archivo inseguro se omite: el texto cae a la siguiente de la pila. */
+function safeFonts(fonts: FontFile[]): FontFile[] {
+  return fonts.filter(
+    (f) =>
+      safeFontFamily(f.family) &&
+      safeFontWeight(f.weight) &&
+      safeFileName(f.file),
+  );
+}
+
 function fontFaces(fonts: FontFile[], path: string): string {
+  const folder = safeRelativePath(path) ?? FONTS_PATH_DEFAULT;
   return fonts
     .map(
       (f) =>
-        `@font-face { font-family: "${f.family}"; src: url("${path}/${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap; }`,
+        `@font-face { font-family: "${f.family}"; src: url("${folder}/${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap; }`,
     )
     .join('\n');
 }
@@ -92,7 +109,8 @@ export function renderDeck(
   }
   const registry = registryFor(options);
   const strings = stringsFor(options);
-  const style = resolveStyle(theme, deck.variant, deck.style);
+  const resolved = resolveStyle(theme, deck.variant, deck.style);
+  const resolvedStyle = { ...resolved, fonts: safeFonts(resolved.fonts) };
   const slides = renderSlides(deck, options).join('\n');
   const engine = deck.engine ?? {};
   const themeToggle = engine.themeToggle ?? true;
@@ -107,7 +125,7 @@ export function renderDeck(
     }),
   };
   const css = [
-    styleToCss(style, theme.baseMode),
+    styleToCss(resolvedStyle, theme.baseMode),
     BASE_CSS,
     registry.css ?? '',
   ].join('\n');
@@ -118,11 +136,11 @@ export function renderDeck(
 <html lang="${esc(deck.lang)}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(deck.title)}</title>
 <script>try{var m=localStorage.getItem('theme');if(m)document.documentElement.dataset.theme=m}catch(e){}</script>
 <style>
-${fontFaces(style.fonts, options.fontsPath ?? 'assets/fonts')}
+${fontFaces(resolvedStyle.fonts, options.fontsPath ?? FONTS_PATH_DEFAULT)}
 ${css}
 </style>
 </head>
@@ -139,5 +157,5 @@ ${options.preview ? '' : `<nav class="nav" aria-label="${esc(strings.navAria)}">
 </body>
 </html>
 `;
-  return { html, fonts: style.fonts };
+  return { html, fonts: resolvedStyle.fonts };
 }

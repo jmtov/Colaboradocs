@@ -5,6 +5,7 @@
  */
 export const BASE_CSS = `
 :root { --surface-inverse: var(--ink); --on-inverse: var(--bg); }
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); }
 /* Transición de lo que cambia al elegir otra variante o modo: tamaños, colores y espacios. */
 :root { --vary: font-size var(--dur-vary) var(--ease), color var(--dur-vary) var(--ease), background-color var(--dur-vary) var(--ease), border-color var(--dur-vary) var(--ease), border-width var(--dur-vary) var(--ease), padding var(--dur-vary) var(--ease), gap var(--dur-vary) var(--ease), margin var(--dur-vary) var(--ease); }
 * { box-sizing: border-box; }

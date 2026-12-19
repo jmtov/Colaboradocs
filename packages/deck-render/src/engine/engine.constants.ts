@@ -92,6 +92,14 @@ export const ENGINE_JS = `
     if (e.source !== window.parent) return;
     if (e.data && typeof e.data.deckGo === 'number') go(e.data.deckGo - 1);
   });
+  // Dentro de un iframe env(safe-area-inset-*) vale 0: la página que lo contiene manda las medidas.
+  addEventListener('message', function (e) {
+    var s = e.source === window.parent && e.data && e.data.deckInset;
+    if (!s) return;
+    ['top', 'right', 'bottom', 'left'].forEach(function (side) {
+      document.documentElement.style.setProperty('--safe-' + side, (Number(s[side]) || 0) + 'px');
+    });
+  });
   // Solo en la galería: la página que contiene el deck cambia las variantes de la slide actual para verlas.
   if (C.preview) {
     // El editor cambia el HTML de una slide sin recargar la página (la animación de entrada no se repite).

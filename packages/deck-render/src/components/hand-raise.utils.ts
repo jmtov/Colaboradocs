@@ -1,3 +1,4 @@
+import { esc } from '../html.utils';
 import { icon } from '../icons.utils';
 import type { Component } from '../render.types';
 
@@ -14,5 +15,5 @@ export const HAND_RAISE_CSS = `
 /** «Levanta la mano»: recuadro sutil de 200 px que flota, para el espacio de participación. */
 export const handRaise: Component = (props, ctx) => {
   const text = typeof props.text === 'string' ? props.text : '';
-  return `<div class="hand" data-r style="--i:${ctx.reveal()}">${icon('hand')}<span>${text}</span></div>`;
+  return `<div class="hand" data-r style="--i:${ctx.reveal()}">${icon('hand')}<span>${esc(text)}</span></div>`;
 };

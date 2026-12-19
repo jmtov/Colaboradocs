@@ -8,6 +8,7 @@ export * from './schema/fields.utils';
 export * from './schema/layout.utils';
 export * from './schema/migrate.utils';
 export * from './schema/templates.constants';
+export * from './theme/css.utils';
 export * from './theme/theme.constants';
 export * from './theme/theme.types';
 export * from './theme/theme.utils';

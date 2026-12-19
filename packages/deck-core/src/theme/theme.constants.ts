@@ -120,12 +120,13 @@ export const TOKEN_DEFAULTS = {
   'rule-w': '6rem',
   'rule-h': '3px',
   // Layout
-  'pad-x': 'clamp(1.5rem, 8vw, 9rem)',
-  'pad-top': 'clamp(4.5rem, 12vh, 7rem)',
-  'pad-bottom': 'clamp(3.5rem, 8vh, 5rem)',
-  'eyebrow-top': 'clamp(1.5rem, 4.5vh, 3rem)',
-  'controls-top': 'clamp(1.2rem, 4vh, 2.6rem)',
-  'hud-bottom': 'clamp(.9rem, 2.4vh, 1.8rem)',
+  'pad-x':
+    'max(clamp(1.5rem, 8vw, 9rem), var(--safe-left, 0px), var(--safe-right, 0px))',
+  'pad-top': 'calc(clamp(4.5rem, 12vh, 7rem) + var(--safe-top, 0px))',
+  'pad-bottom': 'calc(clamp(3.5rem, 8vh, 5rem) + var(--safe-bottom, 0px))',
+  'eyebrow-top': 'calc(clamp(1.5rem, 4.5vh, 3rem) + var(--safe-top, 0px))',
+  'controls-top': 'calc(clamp(1.2rem, 4vh, 2.6rem) + var(--safe-top, 0px))',
+  'hud-bottom': 'calc(clamp(.9rem, 2.4vh, 1.8rem) + var(--safe-bottom, 0px))',
   'progress-h': '3px',
   // Movimiento
   ease: 'cubic-bezier(.16, .84, .24, 1)',
