@@ -37,7 +37,9 @@ export const BASE_CSS = `
   position: relative; isolation: isolate; flex: none; width: 100%; height: 100%; display: flex; flex-direction: column;
   scroll-snap-align: start; scroll-snap-stop: always;
   /* Si el contenido no cabe (pantalla chica o baja), la slide se desplaza; la barra no se ve para no estorbar a la entrada animada. */
-  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+  /* Solo el eje vertical se contiene: en el horizontal el gesto pasa al carril (con contain en ambos, una slide con scroll vertical no dejaba avanzar). */
+  overscroll-behavior-y: contain; touch-action: pan-x pan-y;
   padding: var(--slide-pt) var(--pad-x) var(--slide-pb); background: var(--bg); color: var(--ink);
   transition: var(--vary);
 }

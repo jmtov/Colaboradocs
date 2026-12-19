@@ -62,6 +62,14 @@ const OFFSET = {
   bottom: `var(--deck-offset-bottom, ${OWN.bottom})`,
 } as const;
 
+/**
+ * Un toque más de aire arriba: el eyebrow baja `EASE_EYEBROW` y el contenido `EASE_EYEBROW` + `FADE_TOP` (el
+ * último rem es el que cubre el degradado de arriba de la slide, `::before`), para que, sin desplazarse, ni el
+ * eyebrow ni el primer elemento queden atenuados.
+ */
+const EASE_EYEBROW = '.5rem';
+const FADE_TOP = '1rem';
+
 export const TOKEN_DEFAULTS = {
   // Tipografía
   'font-sans': '"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif',
@@ -145,12 +153,12 @@ export const TOKEN_DEFAULTS = {
   // el aire propio de arriba/abajo (eyebrow, controles, contador) cuando hay barras encima. Sin offset, valen los
   // márgenes de siempre; con él, reemplaza solo esa parte propia y la franja eyebrow→contenido se conserva.
   'pad-x': `max(clamp(1.5rem, 8cqw, 9rem), ${INSET.left}, ${INSET.right})`,
-  'pad-top': `calc(${OFFSET.top} + (clamp(4.5rem, 12cqh, 7rem) - ${OWN.top}) + ${INSET.top})`,
+  'pad-top': `calc(${OFFSET.top} + (clamp(4.5rem, 12cqh, 7rem) - ${OWN.top}) + ${EASE_EYEBROW} + ${FADE_TOP} + ${INSET.top})`,
   'pad-bottom': `calc(${OFFSET.bottom} + (clamp(3.5rem, 8cqh, 5rem) - ${OWN.bottom}) + ${INSET.bottom})`,
   // En pantallas angostas (≤ 860px de ancho del deck) la slide usa estos en lugar de los dos de arriba.
-  'pad-top-narrow': `calc(${OFFSET.top} + (4.2rem - ${OWN.top}) + ${INSET.top})`,
+  'pad-top-narrow': `calc(${OFFSET.top} + (4.2rem - ${OWN.top}) + ${EASE_EYEBROW} + ${FADE_TOP} + ${INSET.top})`,
   'pad-bottom-narrow': `calc(${OFFSET.bottom} + (4rem - ${OWN.bottom}) + ${INSET.bottom})`,
-  'eyebrow-top': `calc(${OFFSET.top} + ${INSET.top})`,
+  'eyebrow-top': `calc(${OFFSET.top} + ${EASE_EYEBROW} + ${INSET.top})`,
   'controls-top': `calc(var(--deck-offset-top, clamp(1.2rem, 4cqh, 2.6rem)) + ${INSET.top})`,
   'hud-bottom': `calc(${OFFSET.bottom} + ${INSET.bottom})`,
   'progress-h': '3px',
