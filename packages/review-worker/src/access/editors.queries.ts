@@ -14,6 +14,7 @@ export type Resource = { type: ResourceType; id: string };
 const TABLES: Record<ResourceType, string> = {
   document: 'documents',
   deck: 'decks',
+  event: 'events',
 };
 
 /**

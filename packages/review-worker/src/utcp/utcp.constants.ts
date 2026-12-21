@@ -4,7 +4,7 @@ import type { JsonSchema, UtcpAuth } from './utcp.types';
 export const UTCP_VERSION = '1.0.1';
 
 /** Sube cuando cambia lo que anuncia el manual. */
-export const MANUAL_VERSION = '1.0.0';
+export const MANUAL_VERSION = '1.1.0';
 
 /** Variable que el cliente del agente rellena con el token que devuelve `login`. */
 export const TOKEN_VARIABLE = 'COLABORADOCS_TOKEN';

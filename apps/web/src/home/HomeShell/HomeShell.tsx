@@ -25,6 +25,7 @@ export default function HomeShell(props: HomeShellProps) {
           showDecks={
             props.alwaysShowDecks || props.hasDecks || props.tab === 'decks'
           }
+          showEvents={props.showEvents || props.tab === 'events'}
         />
         <div class={`${styles.inner} ${styles.content}`}>{props.children}</div>
       </main>

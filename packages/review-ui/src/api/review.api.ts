@@ -8,6 +8,7 @@ import type {
 import type {
   ApiError,
   ApiErrorCode,
+  Candidate,
   CatalogLabel,
   DocumentContent,
   DocumentDraft,
@@ -16,6 +17,12 @@ import type {
   DraftInfo,
   DraftListItem,
   DraftPublish,
+  EventDetail,
+  EventGuest,
+  EventInput,
+  EventListItem,
+  EventMaterial,
+  GuestPatch,
   IssuedPin,
   Label,
   LabelAssignment,
@@ -28,9 +35,11 @@ import type {
   ManagedReviewer,
   MyDevices,
   NewComment,
+  NewGuest,
   NewReviewer,
   NewTask,
   Notifications,
+  Person,
   PersonProfile,
   Pin,
   ResourceAccess,
@@ -307,6 +316,118 @@ export function createReviewApi(options: ApiOptions) {
       return cached(`doc:${id}:content`, 'if-downloaded', () =>
         loadContent(id),
       );
+    },
+    /** Eventos que ve quien pregunta: un admin, todos; el resto, los que marca. */
+    async fetchEvents(): Promise<EventListItem[]> {
+      const response = await request('', {}, '/events');
+      return (await response.json()) as EventListItem[];
+    },
+    async fetchEvent(id: string): Promise<EventDetail> {
+      const response = await request(`/${id}`, {}, '/events');
+      return (await response.json()) as EventDetail;
+    },
+    async addGuest(id: string, guest: NewGuest): Promise<EventDetail> {
+      const response = await request(
+        `/${id}/guests`,
+        { method: 'POST', body: JSON.stringify(guest) },
+        '/events',
+      );
+      return (await response.json()) as EventDetail;
+    },
+    async patchGuest(
+      id: string,
+      personId: string,
+      patch: GuestPatch,
+    ): Promise<EventDetail> {
+      const response = await request(
+        `/${id}/guests/${personId}`,
+        { method: 'PATCH', body: JSON.stringify(patch) },
+        '/events',
+      );
+      return (await response.json()) as EventDetail;
+    },
+    async createEvent(input: EventInput): Promise<{ id: string }> {
+      const response = await request(
+        '/events',
+        { method: 'POST', body: JSON.stringify(input) },
+        '/admin',
+      );
+      return (await response.json()) as { id: string };
+    },
+    async updateEvent(id: string, input: EventInput): Promise<void> {
+      await request(
+        `/events/${id}`,
+        { method: 'PATCH', body: JSON.stringify(input) },
+        '/admin',
+      );
+    },
+    async deleteEvent(id: string): Promise<void> {
+      await request(`/events/${id}`, { method: 'DELETE' }, '/admin');
+    },
+    async attachMaterial(eventId: string, material: EventMaterial) {
+      const response = await request(
+        `/events/${encodeURIComponent(eventId)}/materials`,
+        { method: 'POST', body: JSON.stringify(material) },
+        '/admin',
+      );
+      return (await response.json()) as EventDetail;
+    },
+
+    async detachMaterial(eventId: string, { kind, id }: EventMaterial) {
+      const response = await request(
+        `/events/${encodeURIComponent(eventId)}/materials/${kind}/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        '/admin',
+      );
+      return (await response.json()) as EventDetail;
+    },
+
+    async inviteFromEvent(
+      id: string,
+      fromEventId: string,
+    ): Promise<EventDetail> {
+      const response = await request(
+        `/events/${id}/invite`,
+        { method: 'POST', body: JSON.stringify({ fromEventId }) },
+        '/admin',
+      );
+      return (await response.json()) as EventDetail;
+    },
+    async removeGuest(id: string, personId: string): Promise<EventDetail> {
+      const response = await request(
+        `/events/${id}/guests/${personId}`,
+        { method: 'DELETE' },
+        '/admin',
+      );
+      return (await response.json()) as EventDetail;
+    },
+    /** Guarda una persona todavía sin evento (admins). */
+    async createPerson(guest: NewGuest): Promise<Person> {
+      const response = await request(
+        '/people',
+        { method: 'POST', body: JSON.stringify(guest) },
+        '/admin',
+      );
+      return (await response.json()) as Person;
+    },
+    /** A quién invitar: sin evento (admins), o desde uno (quien marca). */
+    async fetchCandidates(eventId?: string): Promise<Candidate[]> {
+      const response = eventId
+        ? await request(`/${eventId}/candidates`, {}, '/events')
+        : await request('/people', {}, '/admin');
+      return (await response.json()) as Candidate[];
+    },
+    /** La lista para descargar; el servidor anota quién la pidió. */
+    async exportGuests(id: string): Promise<EventGuest[]> {
+      const response = await request(
+        `/events/${id}/export`,
+        { method: 'POST' },
+        '/admin',
+      );
+      return (await response.json()) as EventGuest[];
+    },
+    async deletePerson(id: string): Promise<void> {
+      await request(`/people/${id}`, { method: 'DELETE' }, '/admin');
     },
     async fetchDecks(): Promise<DeckListItem[]> {
       const response = await request('', {}, '/decks');

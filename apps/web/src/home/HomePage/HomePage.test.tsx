@@ -252,7 +252,7 @@ describe('HomePage', () => {
     expect(follows(tabs, card)).toBe(true);
   });
 
-  it('los tabs son enlaces a /, /presentaciones, /tareas y /etiquetas, con el actual marcado y su cuenta', async () => {
+  it('los tabs son enlaces a /, /presentaciones, /tareas, /eventos y /etiquetas, con el actual marcado y su cuenta', async () => {
     signIn(true);
     const host = mount([item('a'), item('b')], [], 'documents');
     await wait();
@@ -261,10 +261,12 @@ describe('HomePage', () => {
       '/',
       '/presentaciones',
       '/tareas',
+      '/eventos',
       '/etiquetas',
     ]);
     expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([
       'page',
+      null,
       null,
       null,
       null,
@@ -277,6 +279,13 @@ describe('HomePage', () => {
     expect(
       decks.querySelector('nav a[aria-current="page"]')?.textContent,
     ).toContain('Presentaciones');
+  });
+
+  it('sin ser admin ni marcar ningún evento, no hay tab de eventos', async () => {
+    signIn(false);
+    const host = mount([item('a')]);
+    await wait();
+    expect(host.querySelector('nav a[href="/eventos"]')).toBeNull();
   });
 
   it('cambiar de tab no anima la página (tab) pero sí deja entrada en el historial', async () => {

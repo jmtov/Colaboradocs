@@ -88,7 +88,23 @@ export function useHomeRoute(tab: () => HomeTab) {
   createEffect(
     on(review.labels.revision, () => void refetchDecks(), { defer: true }),
   );
+  const [eventsFailed, setEventsFailed] = createSignal(false);
+  const [events, { refetch: refetchEvents }] = createResource(() =>
+    review.events.list().then(
+      (list) => {
+        setEventsFailed(false);
+        return list;
+      },
+      () => {
+        setEventsFailed(true);
+        return undefined;
+      },
+    ),
+  );
   return {
+    events,
+    eventsFailed,
+    refetchEvents,
     documents: () => review.documents(),
     failed: () => review.status() === 'error' && !review.documents(),
     retry: () => void review.refresh(),
@@ -144,6 +160,8 @@ export function useApp() {
         return 'tasks';
       case 'labels':
         return 'labels';
+      case 'events':
+        return 'events';
       default:
         return undefined;
     }
@@ -164,6 +182,11 @@ export function useApp() {
     return current.kind === 'label' ? current.id : undefined;
   };
 
+  const eventId = () => {
+    const current = route();
+    return current.kind === 'event' ? current.id : undefined;
+  };
+
   const settingsPage = () => {
     const current = route();
     return current.kind === 'settings' ? current.page : undefined;
@@ -181,6 +204,7 @@ export function useApp() {
     deckId,
     deckEditId,
     labelId,
+    eventId,
     settingsPage,
     homeTab,
   };

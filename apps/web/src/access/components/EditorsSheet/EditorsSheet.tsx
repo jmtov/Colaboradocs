@@ -24,6 +24,7 @@ type Props = SheetLayerProps<true> & {
 const KICKERS: Record<ResourceType, string> = {
   document: 'Documentos',
   deck: 'Presentaciones',
+  event: 'Eventos',
 };
 
 /** Elegir quién puede editar un documento o una presentación: personas y etiquetas (quienes tienen `label:content` en ellas). Admins y quien lo creó siempre pueden. */

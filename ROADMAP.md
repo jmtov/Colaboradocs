@@ -202,6 +202,31 @@ Cada persona fija documentos, presentaciones y etiquetas, y los ve juntos en la 
 - [x] Migración `0028` aplicada y desplegada (ver arriba). **Falta:** probar a mano.
 - Fuera de alcance: orden manual (hoy, el más reciente primero), fijar tareas.
 
+## Plan: eventos y asistencia (2026-12-21)
+
+Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas una sola vez. No hay formularios genéricos (*disparador:* un caso que no sea un evento).
+
+### Fase 1
+- Admin crea y edita eventos (nombre, fecha, hora, lugar, enlace, descripción, etiquetas; al crear, invitados) y elige quién del equipo marca (misma regla de editores de documentos y presentaciones).
+- Asistente: nombre, teléfono, barrio o vereda, municipio y autorización de datos. No es una persona con PIN. Se reutiliza entre eventos; si el teléfono ya existe se ofrece esa persona, sin fusionar sola (hay teléfonos compartidos).
+- Invitar (uno a uno o desde un evento anterior), marcar «asistió», agregar en la puerta.
+- Buscador, conteo de invitados y asistentes, CSV. Solo admins exportan y borran.
+- **Persona** (aparte de quien tiene PIN, enlazable): la lista para invitar junta personas guardadas y equipo; quien es del equipo completa sus datos la primera vez. Quien marca y no es admin solo ve al equipo (y encuentra a las demás por teléfono).
+- **Datos:** `people`, `person_contacts` y `person_consents`; nombre y contacto cifrados con `DATA_KEY`; la descarga del CSV queda en el historial. Después: borrar contactos sin actividad tras un plazo (lo decide el grupo).
+- **Materiales:** un admin asocia a un evento documentos publicados y presentaciones; los ven admins y quienes marcan. No irán en la página pública. Fuera por ahora: subir archivos sueltos y ver el evento desde el documento.
+- Sin conexión no se marca.
+
+*Estado (2026-12-21):* fase 1 aprobada y probada (lint, typecheck, pruebas y build); sin desplegar, migraciones `0040` a `0043` solo en local. Falta: editar los datos de una persona fuera del evento (por definir) e importar el CSV de la primera reunión. `0040` y `0041` rehacen `resource_editors`, `audit_events` e `item_labels`: respaldo antes de aplicarlas en remoto, y **`DATA_KEY` en cada instancia** antes del despliegue.
+
+### Fase 2: registro público con aprobación (aprobado 2026-12-21; se construye después de cerrar la fase 1)
+- La página pública muestra el nombre del evento y el formulario, con autorización de datos. Sin fecha, lugar, enlace ni asistentes.
+- El registro queda pendiente; lo aprueba o rechaza un admin o quien marca. Los pendientes caducan.
+- Quien queda aprobado recibe un enlace personal, revocable, con lugar y hora; se manda a mano (sin envío automático). A la gente conocida se le manda directamente, sin registro.
+- Sin sesión: Turnstile, límite de envíos, topes, y nunca revelar si un teléfono ya está registrado.
+- La lista de asistentes la siguen viendo solo admins y quienes marcan.
+- Antes de desplegar: pruebas y revisión de seguridad.
+- No evita que alguien aprobado reenvíe el lugar ni que un infiltrado pase la aprobación.
+
 ## Cuando haya un disparador
 
 - **Permisos por persona en la base de datos** (tabla de permisos y pantalla para asignarlos). *Disparador:* un segundo perfil con permisos distintos (un editor humano que guarda borradores pero no publica, o un segundo agente con otro alcance), o dar un permiso suelto sin hacer admin a alguien. El paso es cambiar de dónde salen los conjuntos del punto 1; las rutas no cambian.

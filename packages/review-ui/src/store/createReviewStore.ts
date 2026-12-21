@@ -3,8 +3,12 @@ import type {
   DocumentContent,
   DocumentListItem,
   DraftPublish,
+  EventInput,
+  EventMaterial,
+  GuestPatch,
   LiveStatus,
   NewComment,
+  NewGuest,
   PersonRef,
   PresenceEvent,
   ResourceType,
@@ -651,6 +655,29 @@ export function createReviewStore(options: ReviewStoreOptions) {
     },
     /** El contenido de un documento (lanza si no existe o no hay sesión). */
     fetchContent: (id: string) => api.fetchContent(id),
+    /** Eventos y asistencia: sin copia sin conexión; los errores llegan como `ApiRequestError`. */
+    events: {
+      list: () => api.fetchEvents(),
+      get: (id: string) => api.fetchEvent(id),
+      create: (input: EventInput) => api.createEvent(input),
+      update: (id: string, input: EventInput) => api.updateEvent(id, input),
+      remove: (id: string) => api.deleteEvent(id),
+      addGuest: (id: string, guest: NewGuest) => api.addGuest(id, guest),
+      patchGuest: (id: string, personId: string, patch: GuestPatch) =>
+        api.patchGuest(id, personId, patch),
+      removeGuest: (id: string, personId: string) =>
+        api.removeGuest(id, personId),
+      attachMaterial: (id: string, material: EventMaterial) =>
+        api.attachMaterial(id, material),
+      detachMaterial: (id: string, material: EventMaterial) =>
+        api.detachMaterial(id, material),
+      inviteFrom: (id: string, fromEventId: string) =>
+        api.inviteFromEvent(id, fromEventId),
+      candidates: (eventId?: string) => api.fetchCandidates(eventId),
+      createPerson: (guest: NewGuest) => api.createPerson(guest),
+      exportGuests: (id: string) => api.exportGuests(id),
+      deletePerson: (id: string) => api.deletePerson(id),
+    },
     /** Presentaciones (decks): lista, un deck con su tema y un archivo suelto. */
     fetchDecks: () => api.fetchDecks(),
     fetchDeck: (id: string) => api.fetchDeck(id),

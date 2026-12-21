@@ -1,0 +1,336 @@
+import {
+  type NewGuest,
+  type PersonMatch,
+  validateEventInput,
+  validateGuestPatch,
+  validateMaterial,
+  validateNewGuest,
+  validatePersonInput,
+} from '@colaboradocs/review-core';
+import { type Context, Hono } from 'hono';
+import { requireReviewer } from '@/access/auth.middleware';
+import { resourceAccess, saveEditorsResponse } from '@/access/editors.handlers';
+import { canEdit } from '@/access/editors.queries';
+import { createDataCipher } from '@/event/data.crypto';
+import {
+  addGuest,
+  addMaterial,
+  deleteEvent,
+  eventExists,
+  findEvent,
+  insertEvent,
+  inviteFromEvent,
+  isGuest,
+  listEvents,
+  materialExists,
+  patchGuest,
+  recordExport,
+  removeGuest,
+  removeMaterial,
+  updateEvent,
+} from '@/event/event.queries';
+import {
+  deletePerson,
+  findPeopleByPhone,
+  findPerson,
+  findPersonIdOfReviewer,
+  insertPerson,
+  linkPerson,
+  listCandidates,
+  updatePerson,
+} from '@/event/person.queries';
+import type { AppEnv } from '@/shared/env.types';
+import { errorResponse, readJsonObject } from '@/shared/http.utils';
+import { missingLabelIds } from '@/shared/label.queries';
+import { invalidAssigneeIds } from '@/shared/label-role.queries';
+
+/**
+ * ¿Ve y marca este evento? Admins y quienes se agregaron como editores; el agente, nunca. Para el resto no existe:
+ * la lista lleva nombres y teléfonos.
+ */
+async function mayMark(c: Context<AppEnv>, id: string): Promise<boolean> {
+  // El agente puede haber creado el evento (y «quien crea, edita»), pero la lista no es para él.
+  return (
+    !c.get('reviewer').isAgent &&
+    (await eventExists(c.env.DB, id)) &&
+    (await canEdit(c.env.DB, c.get('reviewer'), { type: 'event', id }))
+  );
+}
+
+const cipherOf = (c: Context<AppEnv>) => createDataCipher(c.env.DATA_KEY);
+
+async function eventOf(c: Context<AppEnv>, id: string) {
+  return findEvent(c.env.DB, await cipherOf(c), id);
+}
+
+async function detailResponse(c: Context<AppEnv>, id: string) {
+  const event = await eventOf(c, id);
+  return event ? c.json(event) : errorResponse(c, 'not_found');
+}
+
+/** El evento tras crear o cambiar algo por `/admin`: el agente lo recibe sin la lista de personas. */
+async function savedResponse(c: Context<AppEnv>, id: string) {
+  const event = await eventOf(c, id);
+  if (!event) return errorResponse(c, 'not_found');
+  const { guests, ...summary } = event;
+  return c.json(c.get('reviewer').isAgent ? summary : event);
+}
+
+/**
+ * El id de la persona que se agrega: la elegida o una nueva. Si es del equipo, queda enlazada a su
+ * acceso; si ese acceso ya tiene persona, es esa. Devuelve la respuesta de error si no se puede.
+ */
+async function savePerson(
+  c: Context<AppEnv>,
+  guest: NewGuest,
+): Promise<string | Response> {
+  const db = c.env.DB;
+  const { reviewerId } = guest;
+  if (reviewerId) {
+    if ((await invalidAssigneeIds(db, [reviewerId])).length > 0) {
+      return errorResponse(c, 'invalid_request', ['Esa persona no existe.']);
+    }
+    const linked = await findPersonIdOfReviewer(db, reviewerId);
+    if (linked) return linked;
+  }
+  const cipher = await cipherOf(c);
+  if ('personId' in guest) {
+    if (!(await findPerson(db, cipher, guest.personId))) {
+      return errorResponse(c, 'not_found');
+    }
+    if (reviewerId) await linkPerson(db, guest.personId, reviewerId);
+    return guest.personId;
+  }
+  const same = await findPeopleByPhone(db, cipher, guest.person.phone);
+  if (same.length > 0 && !guest.sharedPhone) {
+    const matches: PersonMatch[] = same.map(({ id, name, neighborhood }) => ({
+      id,
+      name,
+      neighborhood,
+    }));
+    return errorResponse(c, 'conflict', undefined, matches);
+  }
+  return insertPerson(
+    db,
+    cipher,
+    guest.person,
+    reviewerId ?? null,
+    c.get('reviewer').id,
+    new Date().toISOString(),
+  );
+}
+
+/**
+ * Eventos y asistencia. `/events/*` es de quien marca; `/admin/events/*` y `/admin/people/*`
+ * (crear, editar, borrar, exportar) lo cierra el guard de `index.ts`.
+ */
+export const eventRoute = new Hono<AppEnv>()
+  .get('/events', requireReviewer, async (c) =>
+    c.json(await listEvents(c.env.DB, c.get('reviewer'))),
+  )
+
+  .get('/events/:id', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    return detailResponse(c, id);
+  })
+
+  .get('/events/:id/access', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    return c.json(
+      await resourceAccess(c.env.DB, c.get('reviewer'), { type: 'event', id }),
+    );
+  })
+
+  // A quién se puede invitar (sin teléfonos).
+  .get('/events/:id/candidates', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    return c.json(
+      await listCandidates(
+        c.env.DB,
+        await cipherOf(c),
+        c.get('reviewer').isAdmin,
+      ),
+    );
+  })
+
+  .post('/events/:id/guests', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    const checked = validateNewGuest(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const guest = checked.value;
+    const saved = await savePerson(c, guest);
+    if (saved instanceof Response) return saved;
+    await addGuest(
+      c.env.DB,
+      id,
+      saved,
+      guest.attended === true,
+      c.get('reviewer').id,
+      new Date().toISOString(),
+    );
+    return detailResponse(c, id);
+  })
+
+  .patch('/events/:id/guests/:personId', requireReviewer, async (c) => {
+    const { id, personId } = c.req.param();
+    if (!(await mayMark(c, id)) || !(await isGuest(c.env.DB, id, personId))) {
+      return errorResponse(c, 'not_found');
+    }
+    const checked = validateGuestPatch(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { attended, ...data } = checked.value;
+    if (Object.keys(data).length > 0) {
+      const cipher = await cipherOf(c);
+      const current = await findPerson(c.env.DB, cipher, personId);
+      const merged = validatePersonInput({ ...current, ...data });
+      if (!merged.ok) {
+        return errorResponse(c, 'invalid_request', merged.errors);
+      }
+      await updatePerson(c.env.DB, cipher, personId, merged.value);
+    }
+    await patchGuest(
+      c.env.DB,
+      id,
+      personId,
+      { attended },
+      c.get('reviewer').id,
+      new Date().toISOString(),
+    );
+    return detailResponse(c, id);
+  })
+
+  .post('/admin/events', async (c) => {
+    const checked = validateEventInput(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    if ((await missingLabelIds(c.env.DB, checked.value.labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    const id = await insertEvent(
+      c.env.DB,
+      checked.value,
+      c.get('reviewer').id,
+      new Date().toISOString(),
+    );
+    return c.json({ id }, 201);
+  })
+
+  // Solo cambia lo que venga: el resto (etiquetas incluidas) se queda como estaba.
+  .patch('/admin/events/:id', async (c) => {
+    const id = c.req.param('id');
+    const current = await eventOf(c, id);
+    if (!current) return errorResponse(c, 'not_found');
+    const body = await readJsonObject(c);
+    if (!body) return errorResponse(c, 'invalid_request');
+    const checked = validateEventInput({
+      ...current,
+      labelIds: current.labels.map((label) => label.id),
+      ...body,
+    });
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    if ((await missingLabelIds(c.env.DB, checked.value.labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', [
+        'Alguna etiqueta no existe.',
+      ]);
+    }
+    await updateEvent(c.env.DB, id, checked.value);
+    return savedResponse(c, id);
+  })
+
+  .delete('/admin/events/:id', async (c) => {
+    await deleteEvent(c.env.DB, c.req.param('id'));
+    return c.body(null, 204);
+  })
+
+  .put('/admin/events/:id/editors', async (c) => {
+    const id = c.req.param('id');
+    if (!(await eventExists(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    return saveEditorsResponse(c, { type: 'event', id });
+  })
+
+  .post('/admin/events/:id/materials', async (c) => {
+    const id = c.req.param('id');
+    const checked = validateMaterial(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const { kind, id: itemId } = checked.value;
+    if (
+      !(await eventExists(c.env.DB, id)) ||
+      !(await materialExists(c.env.DB, { kind, id: itemId }))
+    ) {
+      return errorResponse(c, 'not_found');
+    }
+    await addMaterial(
+      c.env.DB,
+      id,
+      checked.value,
+      c.get('reviewer').id,
+      new Date().toISOString(),
+    );
+    return savedResponse(c, id);
+  })
+
+  .delete('/admin/events/:id/materials/:kind/:itemId', async (c) => {
+    const { id, kind, itemId } = c.req.param();
+    await removeMaterial(c.env.DB, id, { kind, id: itemId });
+    return savedResponse(c, id);
+  })
+
+  .post('/admin/events/:id/invite', async (c) => {
+    const id = c.req.param('id');
+    const body = await readJsonObject(c);
+    const from = typeof body?.fromEventId === 'string' ? body.fromEventId : '';
+    if (
+      !(await eventExists(c.env.DB, id)) ||
+      !(await eventExists(c.env.DB, from))
+    ) {
+      return errorResponse(c, 'not_found');
+    }
+    await inviteFromEvent(c.env.DB, id, from, new Date().toISOString());
+    return savedResponse(c, id);
+  })
+
+  .delete('/admin/events/:id/guests/:personId', async (c) => {
+    const { id, personId } = c.req.param();
+    await removeGuest(c.env.DB, id, personId);
+    return detailResponse(c, id);
+  })
+
+  // La lista para descargar: queda en el historial quién la pidió y cuántas personas llevaba.
+  .post('/admin/events/:id/export', async (c) => {
+    const id = c.req.param('id');
+    const event = await eventOf(c, id);
+    if (!event) return errorResponse(c, 'not_found');
+    await recordExport(
+      c.env.DB,
+      id,
+      event.guests.length,
+      c.get('reviewer').id,
+      new Date().toISOString(),
+    );
+    return c.json(event.guests);
+  })
+
+  // Al armar un evento nuevo: la misma lista, y guardar a alguien todavía sin evento.
+  .get('/admin/people', async (c) =>
+    c.json(await listCandidates(c.env.DB, await cipherOf(c), true)),
+  )
+
+  .post('/admin/people', async (c) => {
+    const checked = validateNewGuest(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const saved = await savePerson(c, checked.value);
+    if (saved instanceof Response) return saved;
+    return c.json(await findPerson(c.env.DB, await cipherOf(c), saved), 201);
+  })
+
+  .delete('/admin/people/:id', async (c) => {
+    await deletePerson(c.env.DB, c.req.param('id'));
+    return c.body(null, 204);
+  });

@@ -135,7 +135,14 @@ describe('manual UTCP: forma', () => {
       const { url, http_method: method } = item.tool_call_template;
       expect(url).not.toMatch(/reviewers|space|\/admin\/themes|files/);
       expect(url).not.toMatch(/decks\/.*publish/);
-      if (url.includes('/admin/')) {
+      // Eventos: crear, editar, invitar desde otro y asociar o quitar materiales; ni borrar el evento ni personas.
+      expect(url).not.toMatch(/attendees|guests|editors/);
+      if (url.includes('/admin/events')) {
+        expect(url).toMatch(
+          /\/admin\/events(\/\{id\}(\/invite|\/materials(\/\{kind\}\/\{itemId\})?)?)?$/,
+        );
+        expect(method === 'DELETE').toBe(url.endsWith('/{itemId}'));
+      } else if (url.includes('/admin/')) {
         expect(url).toMatch(
           /\/draft$|\/publish$|\/images\/upload$|\/import-markdown$/,
         );
@@ -551,5 +558,53 @@ describe('manual UTCP: un agente que lo sigue', () => {
 
   it('sin token, las herramientas con auth responden 401', async () => {
     expect((await call(find(m, 'list_tasks'), {})).status).toBe(401);
+  });
+});
+
+describe('manual: eventos', () => {
+  beforeEach(resetDatabase);
+
+  it('el agente crea, edita, lista e invita desde otro, sin ver a nadie', async () => {
+    const agent = await createReviewer('Claude', { isAgent: true });
+    const token = await tokenFor(agent, DEVICE_A);
+    const tools = await manual();
+    const create = async (name: string) => {
+      const response = await call(
+        find(tools, 'create_event'),
+        { event: { name, date: '2027-01-05', link: 'meet.example.com/x' } },
+        token,
+      );
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { id: string }).id;
+    };
+    const first = await create('Primera');
+    const second = await create('Segunda');
+
+    const updated = await call(
+      find(tools, 'update_event'),
+      { id: second, event: { time: '18:30' } },
+      token,
+    );
+    expect(updated.status).toBe(200);
+    const body = await updated.json();
+    expect(body).toMatchObject({
+      name: 'Segunda',
+      time: '18:30',
+      link: 'https://meet.example.com/x',
+    });
+    expect(body).not.toHaveProperty('guests');
+
+    const invited = await call(
+      find(tools, 'invite_from_event'),
+      { id: second, invite: { fromEventId: first } },
+      token,
+    );
+    expect(invited.status).toBe(200);
+    expect(await invited.json()).not.toHaveProperty('guests');
+
+    const listed = await call(find(tools, 'list_events'), {}, token);
+    expect((await listed.json()) as unknown[]).toHaveLength(2);
+    const detail = await authed(token, `/events/${second}`);
+    expect(detail.status).toBe(404);
   });
 });

@@ -17,6 +17,7 @@ export default defineConfig(async () => {
           },
           bindings: {
             TOKEN_SECRET: 'secreto-de-prueba',
+            DATA_KEY: 'clave-de-datos-de-prueba-0123456789',
             MIGRATIONS: migrations,
           },
         },

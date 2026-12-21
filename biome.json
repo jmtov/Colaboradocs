@@ -72,7 +72,8 @@
                       "@/settings/**",
                       "@/document/**",
                       "@/deck/**",
-                      "@/task/**"
+                      "@/task/**",
+                      "@/event/**"
                     ],
                     "message": "Capas: app → home, settings → document, deck → task → shared. «shared» no importa hacia arriba ni de una feature hermana."
                   }
@@ -98,7 +99,8 @@
                       "@/home/**",
                       "@/settings/**",
                       "@/document/**",
-                      "@/deck/**"
+                      "@/deck/**",
+                      "@/event/**"
                     ],
                     "message": "Capas: app → home, settings → document, deck → task → shared. «task» no importa hacia arriba ni de una feature hermana."
                   }
@@ -123,9 +125,37 @@
                       "@/app/**",
                       "@/home/**",
                       "@/settings/**",
-                      "@/document/**"
+                      "@/document/**",
+                      "@/event/**"
                     ],
                     "message": "Capas: app → home, settings → document, deck → task → shared. «deck» no importa hacia arriba ni de una feature hermana."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/event/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/app/**",
+                      "@/home/**",
+                      "@/settings/**",
+                      "@/document/**",
+                      "@/deck/**",
+                      "@/task/**"
+                    ],
+                    "message": "Capas: app → home, settings → document, deck → task → shared. «event» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -148,7 +178,8 @@
                       "@/app/**",
                       "@/home/**",
                       "@/settings/**",
-                      "@/deck/**"
+                      "@/deck/**",
+                      "@/event/**"
                     ],
                     "message": "Capas: app → home, settings → document, deck → task → shared. «document» no importa hacia arriba ni de una feature hermana."
                   }
@@ -219,7 +250,12 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../access/**", "../document/**", "../task/**"],
+                    "group": [
+                      "../access/**",
+                      "../document/**",
+                      "../task/**",
+                      "../event/**"
+                    ],
                     "message": "review-core: «review» no importa de access, document, task. Lo compartido va en shared/; document, access y task se apoyan en review."
                   }
                 ]
@@ -239,7 +275,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../document/**", "../task/**"],
+                    "group": ["../document/**", "../task/**", "../event/**"],
                     "message": "review-core: «access» no importa de document, task. Lo compartido va en shared/; document, access y task se apoyan en review."
                   }
                 ]
@@ -259,7 +295,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../access/**", "../task/**"],
+                    "group": ["../access/**", "../task/**", "../event/**"],
                     "message": "review-core: «document» no importa de access, task. Lo compartido va en shared/; document, access y task se apoyan en review."
                   }
                 ]
@@ -279,8 +315,28 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../access/**", "../document/**"],
+                    "group": ["../access/**", "../document/**", "../event/**"],
                     "message": "review-core: «task» no importa de access, document. Lo compartido va en shared/; document, access y task se apoyan en review."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/review-core/src/event/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../access/**", "../document/**", "../task/**"],
+                    "message": "review-core: «event» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -303,7 +359,8 @@
                       "../access/**",
                       "../document/**",
                       "../review/**",
-                      "../task/**"
+                      "../task/**",
+                      "../event/**"
                     ],
                     "message": "review-core: «shared» no importa de access, document, review, task. Lo compartido va en shared/; document, access y task se apoyan en review."
                   }
@@ -348,7 +405,9 @@
                       "../task/**",
                       "../deck/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «shared» no importa de access, document, review, task, deck, space, utcp."
                   }
@@ -381,7 +440,9 @@
                       "../task/**",
                       "../deck/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «access» no importa de document, review, task, deck, space, utcp."
                   }
@@ -412,7 +473,9 @@
                       "../task/**",
                       "../deck/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «document» no importa de review, task, deck, space, utcp."
                   }
@@ -441,7 +504,9 @@
                       "../task/**",
                       "../deck/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «review» no importa de task, deck, space, utcp."
                   }
@@ -470,7 +535,9 @@
                       "../review/**",
                       "../deck/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «task» no importa de review, deck, space, utcp."
                   }
@@ -499,9 +566,44 @@
                       "../review/**",
                       "../task/**",
                       "../space/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «deck» no importa de review, task, space, utcp."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/review-worker/src/event/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/review/**",
+                      "@/task/**",
+                      "@/space/**",
+                      "@/utcp/**",
+                      "../review/**",
+                      "../task/**",
+                      "../space/**",
+                      "../utcp/**",
+                      "@/deck/**",
+                      "@/document/**",
+                      "../deck/**",
+                      "../document/**"
+                    ],
+                    "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «event» no importa hacia arriba ni de una feature hermana."
                   }
                 ]
               }
@@ -528,7 +630,9 @@
                       "../review/**",
                       "../task/**",
                       "../deck/**",
-                      "../utcp/**"
+                      "../utcp/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «space» no importa de review, task, deck, utcp."
                   }
@@ -557,7 +661,9 @@
                       "../review/**",
                       "../task/**",
                       "../deck/**",
-                      "../space/**"
+                      "../space/**",
+                      "@/event/**",
+                      "../event/**"
                     ],
                     "message": "review-worker: index → utcp, deck, task, review, space → document → access → shared. «utcp» no importa de review, task, deck, space."
                   }

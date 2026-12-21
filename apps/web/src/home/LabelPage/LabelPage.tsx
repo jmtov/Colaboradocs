@@ -8,7 +8,6 @@ import TagIcon from 'lucide-solid/icons/tag';
 import TrashIcon from 'lucide-solid/icons/trash';
 import UsersIcon from 'lucide-solid/icons/users';
 import { For, Match, Show, Switch } from 'solid-js';
-import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
 import LabelBadge from '@/label/components/LabelBadge/LabelBadge';
 import {
@@ -19,6 +18,7 @@ import {
   navigate,
   search,
 } from '@/shared/router/router';
+import Hero from '@/shared/ui/Hero/Hero';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';

@@ -8,6 +8,8 @@ import type { Reviewer } from '../review/review.types';
  * quién tiene qué rol en ella (`LABEL_PERMISSIONS`, el catálogo que puede llevar un rol de etiqueta).
  * Globalmente solo los tiene el admin; una persona los recibe en una etiqueta por un rol de etiqueta
  * (ver `canOnLabel`).
+ * `events:create` es crear y editar eventos e invitar desde otro (admins y el agente); no da la lista de
+ * asistentes, que solo ven quienes marcan. `events:admin` es el resto: borrar, quién marca y las personas.
  * `documents:create` es crear documentos propios: guardar y descartar sus borradores y publicar uno
  * suyo **nuevo** (las rutas lo acotan por autor; ver `author.permissions.utils.ts`).
  * `documents:read`, `decks:read` y `tasks:own` no las exigen las rutas (basta el PIN);
@@ -25,6 +27,8 @@ export const PERMISSIONS = [
   'decks:publish',
   'decks:admin',
   'themes:admin',
+  'events:create',
+  'events:admin',
   'tasks:own',
   'tasks:assign',
   'labels:admin',
@@ -62,6 +66,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'documents:publish',
     'decks:draft',
     'tasks:assign',
+    'events:create',
   ],
   admin: PERMISSIONS,
 };
@@ -175,6 +180,33 @@ const ADMIN_ROUTES: AdminRoute[] = [
     methods: '*',
     pattern: /\/admin\/decks\/[^/]+(\/draft|\/labels|\/files\/.*)?$/,
     permission: 'decks:admin',
+  },
+  // Eventos: crear, editar e invitar desde otro (también el agente, sin ver asistentes).
+  {
+    methods: ['POST'],
+    pattern: /\/admin\/events(\/[^/]+\/invite)?$/,
+    permission: 'events:create',
+  },
+  {
+    methods: ['PATCH'],
+    pattern: /\/admin\/events\/[^/]+$/,
+    permission: 'events:create',
+  },
+  {
+    methods: ['POST'],
+    pattern: /\/admin\/events\/[^/]+\/materials$/,
+    permission: 'events:create',
+  },
+  {
+    methods: ['DELETE'],
+    pattern: /\/admin\/events\/[^/]+\/materials\/[^/]+\/[^/]+$/,
+    permission: 'events:create',
+  },
+  // Borrar, quién marca y los datos de las personas: solo admins (marcar va por `/events`, para quien edita).
+  {
+    methods: '*',
+    pattern: /\/admin\/(events|people)(\/.*)?$/,
+    permission: 'events:admin',
   },
   {
     methods: '*',

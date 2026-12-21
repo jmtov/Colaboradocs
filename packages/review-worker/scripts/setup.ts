@@ -74,15 +74,21 @@ console.log(
 );
 
 const secret = randomBytes(32).toString('hex');
-writeFileSync(nodePath('.prod.vars'), `TOKEN_SECRET=${secret}\n`, {
-  mode: 0o600,
-});
+const dataKey = randomBytes(32).toString('hex');
+writeFileSync(
+  nodePath('.prod.vars'),
+  `TOKEN_SECRET=${secret}\nDATA_KEY=${dataKey}\n`,
+  {
+    mode: 0o600,
+  },
+);
 console.log('Compilando la página…');
 execFileSync('npm', ['run', 'build'], { cwd: '../..', stdio: 'inherit' });
 // Primero hay que desplegar una vez para que exista el Worker al que va el secreto.
 console.log('Desplegando el Worker para poder guardar el secreto…');
 console.log(wrangler(['deploy', ...config]));
 wrangler(['secret', 'put', 'TOKEN_SECRET', ...config], `${secret}\n`);
+wrangler(['secret', 'put', 'DATA_KEY', ...config], `${dataKey}\n`);
 
 console.log('Cargando el documento de ejemplo…');
 execFileSync(

@@ -5,5 +5,6 @@ export const TAB_ORDER: readonly HomeTab[] = [
   'documents',
   'decks',
   'tasks',
+  'events',
   'labels',
 ];

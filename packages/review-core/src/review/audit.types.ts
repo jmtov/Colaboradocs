@@ -1,5 +1,5 @@
 /** Lo que tiene creador, editores e historial propios. */
-export type ResourceType = 'document' | 'deck';
+export type ResourceType = 'document' | 'deck' | 'event';
 
 /** De qué se guarda historial (una fila de `audit_events` dice a cuál se refiere). */
 export type AuditEntityKind = 'task' | ResourceType;

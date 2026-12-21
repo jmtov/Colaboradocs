@@ -1,6 +1,7 @@
 import { ROLE_PERMISSIONS } from '@colaboradocs/review-core';
 import { deckTools } from './tools/deck.tools';
 import { documentTools } from './tools/document.tools';
+import { eventTools } from './tools/event.tools';
 import { loginTools } from './tools/login.tools';
 import { taskTools } from './tools/task.tools';
 import { MANUAL_VERSION, UTCP_VERSION } from './utcp.constants';
@@ -18,6 +19,7 @@ export function buildToolEntries(origin: string): ToolEntry[] {
     ...taskTools(api),
     ...documentTools(api),
     ...deckTools(api),
+    ...eventTools(api),
   ];
 }
 
@@ -40,7 +42,7 @@ export function buildManual(origin: string): UtcpManual {
       title: 'Colaboradocs',
       version: MANUAL_VERSION,
       description:
-        'Revisión de documentos y presentaciones. Un agente entra con su PIN (login), guarda el token en COLABORADOCS_TOKEN y puede leer, crear y editar tareas, guardar borradores de documentos y presentaciones y publicar documentos; no publica presentaciones, ni archiva ni gestiona accesos.',
+        'Revisión de documentos y presentaciones. Un agente entra con su PIN (login), guarda el token en COLABORADOCS_TOKEN y puede leer, crear y editar tareas y eventos (sin ver asistentes), guardar borradores de documentos y presentaciones y publicar documentos; no publica presentaciones, ni archiva ni gestiona accesos.',
     },
     tools: buildTools(origin),
   };

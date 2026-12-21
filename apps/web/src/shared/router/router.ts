@@ -38,8 +38,15 @@ export const DECKS_PATH = '/presentaciones';
 /** Las etiquetas: el último tab de la home (la gestión está en Configuración). */
 export const LABELS_PATH = '/etiquetas';
 
+/** Los eventos: un tab de la home. */
+export const EVENTS_PATH = '/eventos';
+
+export function eventPath(id: string): string {
+  return `${EVENTS_PATH}/${encodeURIComponent(id)}`;
+}
+
 /** Los tabs de la home. */
-export type HomeTab = 'documents' | 'decks' | 'tasks' | 'labels';
+export type HomeTab = 'documents' | 'decks' | 'tasks' | 'events' | 'labels';
 
 export type Route =
   | { kind: 'home' }
@@ -50,6 +57,8 @@ export type Route =
   | { kind: 'deck-edit'; id: string }
   | { kind: 'tasks' }
   | { kind: 'labels' }
+  | { kind: 'events' }
+  | { kind: 'event'; id: string }
   | { kind: 'label'; id: string }
   | { kind: 'settings'; page: SettingsPageName }
   | { kind: 'missing' };
@@ -61,6 +70,9 @@ export function resolveRoute(pathname: string): Route {
   if (path === TASKS_PATH) return { kind: 'tasks' };
   if (path === DECKS_PATH) return { kind: 'decks' };
   if (path === LABELS_PATH) return { kind: 'labels' };
+  if (path === EVENTS_PATH) return { kind: 'events' };
+  const event = /^\/eventos\/([a-z0-9-]+)$/.exec(path);
+  if (event) return { kind: 'event', id: event[1] ?? '' };
   for (const [page, settingsPath] of Object.entries(SETTINGS_PATHS)) {
     if (path === settingsPath) {
       return { kind: 'settings', page: page as SettingsPageName };

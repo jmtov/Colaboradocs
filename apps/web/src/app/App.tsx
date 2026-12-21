@@ -9,6 +9,8 @@ import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
+import EventPage from '@/event/EventPage/EventPage';
+import EventMaterials from '@/home/EventMaterials/EventMaterials';
 import HomePage from '@/home/HomePage/HomePage';
 import LabelPage from '@/home/LabelPage/LabelPage';
 import { renderPersonPhoto } from '@/person/PersonPhoto';
@@ -96,6 +98,9 @@ function HomeRoute(props: { name: string; tab: HomeTab }) {
       decks={home.decks()}
       failed={home.failed()}
       decksFailed={home.decksFailed()}
+      events={home.events()}
+      eventsFailed={home.eventsFailed()}
+      onEventsChange={() => void home.refetchEvents()}
       onRetry={home.retry}
       onDecksChange={() => void home.refetchDecks()}
     />
@@ -140,6 +145,20 @@ export default function App() {
               </Match>
               <Match when={app.labelId()} keyed>
                 {(id) => <LabelPage id={id} />}
+              </Match>
+              <Match when={app.eventId()} keyed>
+                {(id) => (
+                  <EventPage
+                    id={id}
+                    materials={(event, isAdmin, onChange) => (
+                      <EventMaterials
+                        event={event}
+                        isAdmin={isAdmin}
+                        onChange={onChange}
+                      />
+                    )}
+                  />
+                )}
               </Match>
               <Match when={app.editId()} keyed>
                 {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}

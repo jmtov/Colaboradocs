@@ -85,7 +85,7 @@
         "apps/web/src/document/EditorPage/**/*.module.css",
         "apps/web/src/shared/ui/FieldGroup/**/*.module.css",
         "apps/web/src/shared/ui/FilePicker/**/*.module.css",
-        "apps/web/src/document/DocumentPage/components/Hero/**/*.module.css",
+        "apps/web/src/shared/ui/Hero/**/*.module.css",
         "apps/web/src/shared/ui/HowToReview/**/*.module.css",
         "apps/web/src/shared/ui/Loading/**/*.module.css",
         "apps/web/src/deck/components/NewDeckSheet/**/*.module.css",

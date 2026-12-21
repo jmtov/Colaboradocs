@@ -6,6 +6,8 @@ export type HomeShellProps = {
   name: string;
   tab: HomeTab;
   /** Hay presentaciones: el tab aparece. */
+  /** Si el tab de eventos se muestra. */
+  showEvents?: boolean;
   hasDecks: boolean;
   /** Muestra el tab de presentaciones aunque no haya ninguna (admins, que pueden crear). */
   alwaysShowDecks: boolean;

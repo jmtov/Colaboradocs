@@ -1,5 +1,8 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
-import type { DocumentListItem } from '@colaboradocs/review-core';
+import type {
+  DocumentListItem,
+  EventListItem,
+} from '@colaboradocs/review-core';
 import { TabContent } from '@enrique/ui';
 import { Match, Show, Switch } from 'solid-js';
 import HomeShell from '@/home/HomeShell/HomeShell';
@@ -11,6 +14,7 @@ import {
 import TasksTab from '@/task/components/TasksTab/TasksTab';
 import DecksTab from './components/DecksTab/DecksTab';
 import DocumentsTab from './components/DocumentsTab/DocumentsTab';
+import EventsTab from './components/EventsTab/EventsTab';
 import LabelsTab from './components/LabelsTab/LabelsTab';
 import ListPlaceholder from './components/ListPlaceholder/ListPlaceholder';
 import PinnedSection from './components/PinnedSection/PinnedSection';
@@ -32,6 +36,9 @@ type Props = {
   decksFailed?: boolean;
   /** Tras archivar una presentación: volver a pedir la lista. */
   onDecksChange?: () => void;
+  events?: EventListItem[];
+  eventsFailed?: boolean;
+  onEventsChange?: () => void;
 };
 
 /** La home: el marco con los tabs y, debajo, la lista del tab que toca. */
@@ -45,6 +52,7 @@ export default function HomePage(props: Props) {
       hasDecks={(props.decks?.length ?? 0) > 0}
       alwaysShowDecks={home.isAdmin()}
       offline={home.offline()}
+      showEvents={home.isAdmin() || (props.events?.length ?? 0) > 0}
       pinned={
         <PinnedSection
           documents={props.documents ?? []}
@@ -99,6 +107,22 @@ export default function HomePage(props: Props) {
             <Match when={shown() === 'tasks'}>
               {/* Mías y Equipo van dentro del tab: la barra se queda al cambiar de vista y solo se desliza la lista. */}
               <TasksTab scope={tasksScopeFromSearch(search())} />
+            </Match>
+            <Match when={shown() === 'events'}>
+              <Show
+                when={props.events}
+                fallback={
+                  <ListPlaceholder
+                    failed={props.eventsFailed ?? false}
+                    subject="los eventos"
+                    onRetry={() => props.onEventsChange?.()}
+                  />
+                }
+              >
+                {(events) => (
+                  <EventsTab events={events()} isAdmin={home.isAdmin()} />
+                )}
+              </Show>
             </Match>
             <Match when={shown() === 'labels'}>
               <LabelsTab />

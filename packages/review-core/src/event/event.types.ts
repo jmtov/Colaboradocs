@@ -1,0 +1,77 @@
+import type { Label } from '../review/label.types';
+
+/**
+ * Un evento (una reunión). `date` es AAAA-MM-DD y `time` HH:MM; `time`, `link`, `description` y uno de
+ * `place` o `link` pueden ir vacíos.
+ */
+export type EventFields = {
+  name: string;
+  date: string;
+  time: string;
+  place: string;
+  /** Para reuniones virtuales. */
+  link: string;
+  description: string;
+};
+
+/** Lo que se manda al crear o editar. `guestIds` (personas ya guardadas) solo vale al crear. */
+export type EventInput = EventFields & {
+  labelIds: string[];
+  guestIds?: string[];
+};
+
+export type EventListItem = EventFields & {
+  id: string;
+  labels: Label[];
+  invited: number;
+  attended: number;
+};
+
+/** Los datos de una persona que va a eventos. No tiene acceso a la app (aunque puede estar enlazada a quien sí). */
+export type PersonInput = {
+  name: string;
+  /** Solo dígitos (ver `normalizePhone`). */
+  phone: string;
+  neighborhood: string;
+  municipality: string;
+};
+
+export type Person = PersonInput & { id: string; isTeam: boolean };
+
+/** Alguien que ya tiene ese teléfono (respuesta `conflict`). */
+export type PersonMatch = { id: string; name: string; neighborhood: string };
+
+/**
+ * A quién se puede invitar: una persona guardada (`personId`) o alguien del equipo que todavía no
+ * tiene sus datos (`reviewerId`).
+ */
+export type Candidate = {
+  personId: string | null;
+  reviewerId: string | null;
+  name: string;
+  /** Barrio o vereda y municipio, si ya hay datos. */
+  detail: string | null;
+};
+
+/** Una persona dentro de un evento: invitada y, si llegó, cuándo se marcó. */
+export type EventGuest = Person & { attendedAt: string | null };
+
+export type EventDetail = EventListItem & {
+  materials: EventMaterial[];
+  guests: EventGuest[];
+};
+
+/**
+ * Agregar a alguien a un evento: una persona guardada o una nueva (con autorización de datos).
+ * `reviewerId` la enlaza con su acceso. Si el teléfono de la nueva ya existe, el servidor responde
+ * `conflict` con quienes lo tienen; `sharedPhone` la crea igual (familias que comparten número).
+ */
+export type NewGuest = { attended?: boolean; reviewerId?: string } & (
+  | { personId: string }
+  | { person: PersonInput; consent: true; sharedPhone?: boolean }
+);
+
+export type GuestPatch = Partial<PersonInput> & { attended?: boolean };
+
+/** Un documento o una presentación asociados a un evento. */
+export type EventMaterial = { kind: 'document' | 'deck'; id: string };

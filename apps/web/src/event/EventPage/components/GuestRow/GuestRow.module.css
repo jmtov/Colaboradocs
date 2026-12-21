@@ -1,0 +1,11 @@
+.item {
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+/* La fila de la lib no separa lo que va al final ni le deja aire arriba y abajo. */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}

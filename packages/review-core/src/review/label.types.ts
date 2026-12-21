@@ -24,7 +24,7 @@ export type LabelGroup = {
 };
 
 /** Lo que se puede etiquetar. */
-export type LabelledKind = 'task' | 'document' | 'deck';
+export type LabelledKind = 'task' | 'document' | 'deck' | 'event';
 
 /** Un permiso que un rol de etiqueta da dentro de esa etiqueta (ver `LABEL_PERMISSIONS`). */
 export type LabelPermission =

@@ -8,7 +8,6 @@ import UsersIcon from 'lucide-solid/icons/users';
 import { For, Match, onMount, Show, Switch } from 'solid-js';
 import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import { credits } from '@/document/access.utils';
-import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
 import ReviewNavigation from '@/document/DocumentPage/components/ReviewNavigation/ReviewNavigation';
 import ReviewSummary from '@/document/DocumentPage/components/ReviewSummary/ReviewSummary';
@@ -23,6 +22,7 @@ import {
   documentSectionPath,
   search,
 } from '@/shared/router/router';
+import Hero from '@/shared/ui/Hero/Hero';
 import HowToReview from '@/shared/ui/HowToReview/HowToReview';
 import PresenceDock from '@/shared/ui/PresenceDock/PresenceDock';
 import Tabs from '@/shared/ui/Tabs/Tabs';
