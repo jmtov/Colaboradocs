@@ -216,7 +216,7 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - **Materiales:** un admin asocia a un evento documentos publicados y presentaciones; los ven admins y quienes marcan. No irán en la página pública. Fuera por ahora: subir archivos sueltos y ver el evento desde el documento.
 - Sin conexión no se marca.
 
-*Estado (2026-12-21):* fase 1 aprobada y probada (lint, typecheck, pruebas y build); sin desplegar, migraciones `0040` a `0043` solo en local. Construido y aprobado: datos de contacto fuera del evento (los propios en el perfil; los de otra persona en su ficha, solo admins; desde el perfil nunca se enlaza por teléfono). Falta además importar el CSV de la primera reunión. `0040` y `0041` rehacen `resource_editors`, `audit_events` e `item_labels`: respaldo antes de aplicarlas en remoto, y **`DATA_KEY` en cada instancia** antes del despliegue.
+*Estado (2026-12-21):* fase 1 y datos de contacto fuera del evento **desplegados en un nodo** (commit `7fcbdd0`, migraciones `0040` a `0043`, respaldo previo). Los demás nodos siguen sin ello y necesitan su `DATA_KEY` antes. Falta: importar la asistencia de la primera reunión y la fase 2.
 
 ### Fase 2: registro público con aprobación (aprobado 2026-12-21; se construye después de cerrar la fase 1)
 - La página pública muestra el nombre del evento y el formulario, con autorización de datos. Sin fecha, lugar, enlace ni asistentes.
