@@ -11,7 +11,7 @@ import UnlinkIcon from 'lucide-solid/icons/unlink';
 import UserMinusIcon from 'lucide-solid/icons/user-minus';
 import UserPlusIcon from 'lucide-solid/icons/user-plus';
 import UsersIcon from 'lucide-solid/icons/users';
-import type { JSX } from 'solid-js';
+import type { Component } from 'solid-js';
 import { For, Match, Show, Switch } from 'solid-js';
 import { EVENTS_PATH } from '@/shared/router/router';
 import Hero from '@/shared/ui/Hero/Hero';
@@ -29,11 +29,11 @@ import styles from './EventPage.module.css';
 export default function EventPage(props: {
   id: string;
   /** Los documentos y presentaciones asociados: los arma quien conoce sus tarjetas. */
-  materials: (
-    event: EventDetail,
-    isAdmin: boolean,
-    onChange: (event: EventDetail) => void,
-  ) => JSX.Element;
+  materials: Component<{
+    event: EventDetail;
+    isAdmin: boolean;
+    onChange: (event: EventDetail) => void;
+  }>;
 }) {
   const page = useEventPage(() => props.id);
 
@@ -149,7 +149,11 @@ export default function EventPage(props: {
                   />
                   <EventFacts event={event()} />
                 </header>
-                {props.materials(event(), page.isAdmin(), page.show)}
+                <props.materials
+                  event={event()}
+                  isAdmin={page.isAdmin()}
+                  onChange={page.show}
+                />
                 <ListFilter
                   summary={
                     page.visible().length === event().guests.length

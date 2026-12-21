@@ -153,18 +153,7 @@ export default function App() {
                 {(id) => <LabelPage id={id} />}
               </Match>
               <Match when={app.eventId()} keyed>
-                {(id) => (
-                  <EventPage
-                    id={id}
-                    materials={(event, isAdmin, onChange) => (
-                      <EventMaterials
-                        event={event}
-                        isAdmin={isAdmin}
-                        onChange={onChange}
-                      />
-                    )}
-                  />
-                )}
+                {(id) => <EventPage id={id} materials={EventMaterials} />}
               </Match>
               <Match when={app.editId()} keyed>
                 {/* keyed: al cambiar de documento se vuelve a pedir y armar todo */}

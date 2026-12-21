@@ -341,6 +341,24 @@ describe('página de un evento', () => {
     ]);
   });
 
+  it('un cambio del evento actualiza los materiales sin volver a montarlos', async () => {
+    fakeApi();
+    const host = mount();
+    await wait(400);
+    const section = () => host.querySelector('[data-part="collapsible"]');
+    const before = section();
+    const asked = () =>
+      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/decks')
+        .length;
+    const times = asked();
+    button('Marcar', host).click();
+    await wait(300);
+    expect(host.textContent).toContain('Asistentes (1)');
+    expect(before).not.toBeNull();
+    expect(section()).toBe(before);
+    expect(asked()).toBe(times);
+  });
+
   it('el CSV se pide por la ruta que queda anotada', async () => {
     const calls = fakeApi();
     URL.createObjectURL = () => 'blob:x';

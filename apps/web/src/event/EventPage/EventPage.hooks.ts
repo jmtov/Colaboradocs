@@ -41,7 +41,10 @@ export function useEventPage(id: () => string) {
       if (document.hidden) return;
       // Si falla, se sigue viendo lo que había.
       const fresh = await review.events.get(id()).catch(() => undefined);
-      if (fresh) mutate(() => fresh);
+      // Sin cambios no se toca nada: un objeto nuevo vuelve a armar las filas (y cierra sus menús).
+      if (fresh && JSON.stringify(fresh) !== JSON.stringify(event())) {
+        mutate(() => fresh);
+      }
     }, REFRESH_MS);
     onCleanup(() => clearInterval(timer));
   });
