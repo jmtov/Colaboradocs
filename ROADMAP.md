@@ -230,6 +230,16 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 
 *Estado (2026-12-21):* escrita, aprobada y probada, con dirección legible por evento y eventos en la página de cada etiqueta. Desplegada en un nodo (commit `baa0374`, migraciones `0044` y `0045`, respaldo previo). Si aparece abuso: Turnstile.
 
+**Seguridad: lo que falta** (2026-12-21; la revisión hecha fue propia, sin revisor aparte):
+
+- **Revisión independiente** de los endpoints sin sesión (`/api/public/*`) y del cifrado de datos personales (`/code-review` o alguien ajeno al código).
+- **Turnstile** en el formulario público: hoy un bot que cambie de red llena los 200 pendientes de un evento. Requiere crear el widget en Cloudflare; se hace si aparece abuso o antes de un evento delicado.
+- **Aprobar dos veces a la vez** la misma inscripción puede duplicar a la persona. Falta una guarda en el servidor (que la aprobación borre la inscripción en la misma operación y falle si ya no existe).
+- **Dirección legible adivinable:** `/inscripcion/<nombre>` se puede probar a ciegas. Solo muestra el nombre y el formulario, y todo exige aprobación, pero para un evento delicado conviene una dirección no obvia.
+- **Comprobar el cifrado en producción** guardando una persona real y mirando que la base no tenga sus datos en claro.
+- **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Los otros nodos la necesitan *antes* de recibir las migraciones `0040` a `0045`.
+- **Plazo de conservación:** hoy las inscripciones pendientes se borran pasada la fecha del evento; falta decidir cuánto se guardan las personas y la asistencia, y cómo se piden borrar.
+
 ## Cuando haya un disparador
 
 - **Permisos por persona en la base de datos** (tabla de permisos y pantalla para asignarlos). *Disparador:* un segundo perfil con permisos distintos (un editor humano que guarda borradores pero no publica, o un segundo agente con otro alcance), o dar un permiso suelto sin hacer admin a alguien. El paso es cambiar de dónde salen los conjuntos del punto 1; las rutas no cambian.
