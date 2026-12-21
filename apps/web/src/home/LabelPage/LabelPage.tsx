@@ -207,7 +207,7 @@ export default function LabelPage(props: Props) {
                               )}
                             </For>
                             <Show
-                              when={page.isAdmin()}
+                              when={page.canCreateDeck()}
                               fallback={
                                 <Show when={page.decks().length === 0}>
                                   <GridMessage>

@@ -114,11 +114,10 @@ export function useLabelPage(id: () => string) {
     isAdmin: taskActions.isAdmin,
     /** ¿Cuida esta etiqueta (o es admin)? Puede cambiar el lugar de sus tareas desde el menú de cada una. */
     canPrioritize: () => taskActions.managesLabel(id()),
-    /** Una presentación nueva con esta etiqueta (solo admins etiquetan). */
-    newDeck: () =>
-      void overlay.sheet(DeckFormSheet, {
-        labelId: taskActions.isAdmin() ? id() : undefined,
-      }),
+    /** Una presentación nueva con esta etiqueta: admins y quien tiene `label:content` aquí. */
+    canCreateDeck: () =>
+      taskActions.isAdmin() || loaded()?.canManageContent === true,
+    newDeck: () => void overlay.sheet(DeckFormSheet, { labelId: id() }),
     /** Quien tiene `label:content` aquí crea el documento ya con la etiqueta (la lleva al publicarlo). */
     canCreateDocument: () => loaded()?.canManageContent === true,
     /** Un documento nuevo: es un borrador hasta que se publica. Un admin sube archivos; el resto, desde cero. */

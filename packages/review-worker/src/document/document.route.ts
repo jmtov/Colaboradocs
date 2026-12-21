@@ -1,6 +1,6 @@
-import type { DocumentAccess } from '@colaboradocs/review-core';
 import { Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
+import { resourceAccess } from '@/access/editors.handlers';
 import { CALL_ORIGIN, callRoomName } from '@/document/call.utils';
 import {
   documentExists,
@@ -8,12 +8,6 @@ import {
   listDocuments,
   listDocumentVersions,
 } from '@/document/document.queries';
-import {
-  canEditDocument,
-  findAuthorship,
-  findCreatorId,
-  listEditors,
-} from '@/document/editors.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse } from '@/shared/http.utils';
 
@@ -50,16 +44,12 @@ export const documentRoute = new Hono<AppEnv>()
     if (!(await documentExists(c.env.DB, id))) {
       return errorResponse(c, 'not_found');
     }
-    const viewer = c.get('reviewer');
-    const authorship = await findAuthorship(c.env.DB, id);
-    const access: DocumentAccess = {
-      canEdit: await canEditDocument(c.env.DB, viewer, id),
-      canManage:
-        viewer.isAdmin || (await findCreatorId(c.env.DB, id)) === viewer.id,
-      ...authorship,
-      editors: await listEditors(c.env.DB, id),
-    };
-    return c.json(access);
+    return c.json(
+      await resourceAccess(c.env.DB, c.get('reviewer'), {
+        type: 'document',
+        id,
+      }),
+    );
   })
 
   .get('/documents/:documentId/versions', async (c) => {

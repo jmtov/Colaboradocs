@@ -57,24 +57,35 @@ export function deckTools(api: string): ToolEntry[] {
     tool(
       'save_deck_draft',
       'decks:draft',
-      'Guarda el borrador de una presentación que YA existe (404 si no; crearla es de admins). Reemplaza el borrador que hubiera, sin control de revisión: lee antes con get_deck_draft para no pisar el trabajo de otra persona. No se valida hasta publicar, y publicar es de admins.',
+      'Guarda el borrador de una presentación que YA existe (404 si no; el agente no las crea). Falla con 409 si el deck cambió desde la `revision` que se pasa: la de get_deck_draft o, si no hay borrador, la de read_deck. No se valida hasta publicar, y el agente no publica presentaciones.',
       ['presentaciones', 'borradores'],
       {
         inputs: inputs(
           {
             deckId: string('Id de la presentación (igual al `id` del deck).'),
-            deck: {
+            draft: {
               type: 'object',
-              description:
-                'El deck completo: `id`, `theme`, `title` y `slides[]`. Esquema en packages/deck-core/ESQUEMA.md.',
               properties: {
-                id: string('Igual a deckId.'),
-                slides: { type: 'array', items: OBJECT },
+                content: {
+                  type: 'object',
+                  description:
+                    'El deck completo: `id`, `theme`, `title` y `slides[]`. Esquema en packages/deck-core/ESQUEMA.md.',
+                  properties: {
+                    id: string('Igual a deckId.'),
+                    slides: { type: 'array', items: OBJECT },
+                  },
+                  required: ['id', 'slides'],
+                },
+                expectedRevision: {
+                  type: 'integer',
+                  description:
+                    'La `revision` de get_deck_draft, o la de read_deck si no hay borrador.',
+                },
               },
-              required: ['id', 'slides'],
+              required: ['content', 'expectedRevision'],
             },
           },
-          ['deckId', 'deck'],
+          ['deckId', 'draft'],
         ),
         outputs: OBJECT,
       },
@@ -82,7 +93,7 @@ export function deckTools(api: string): ToolEntry[] {
         url: `${api}/admin/decks/{deckId}/draft`,
         http_method: 'PUT',
         content_type: 'application/json',
-        body_field: 'deck',
+        body_field: 'draft',
       },
     ),
   ];

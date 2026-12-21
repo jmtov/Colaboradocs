@@ -5,10 +5,11 @@ import {
   canTouchDraft,
   isLimitedAuthor,
   validateDocument,
-  validateEditorsInput,
   validateLabelIdsInput,
 } from '@colaboradocs/review-core';
 import { type Context, Hono } from 'hono';
+import { saveEditorsResponse } from '@/access/editors.handlers';
+import { bornLabelEditorStatements, canEdit } from '@/access/editors.queries';
 import {
   archiveDocument,
   documentExists,
@@ -24,12 +25,6 @@ import {
   listDrafts,
   saveDraft,
 } from '@/document/drafts.queries';
-import {
-  bornLabelEditorStatements,
-  canEditDocument,
-  findCreatorId,
-  setEditors,
-} from '@/document/editors.queries';
 import { auditStatements } from '@/shared/audit.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
@@ -39,10 +34,7 @@ import {
   setItemLabels,
   setItemLabelsStatements,
 } from '@/shared/label.queries';
-import {
-  invalidAssigneeIds,
-  managedLabelIdsFor,
-} from '@/shared/label-role.queries';
+import { managedLabelIdsFor } from '@/shared/label-role.queries';
 import { emitLive } from '@/shared/live.utils';
 
 /**
@@ -68,7 +60,10 @@ async function editsExisting(
   reviewer: { id: string; isAdmin: boolean; isAgent: boolean },
   id: string,
 ): Promise<boolean> {
-  return isLimitedAuthor(reviewer) && (await canEditDocument(db, reviewer, id));
+  return (
+    isLimitedAuthor(reviewer) &&
+    (await canEdit(db, reviewer, { type: 'document', id }))
+  );
 }
 
 /** `Guía de 2026` -> `guia-de-2026`: el id cuando no se da. */
@@ -353,7 +348,7 @@ export const documentAdminRoute = new Hono<AppEnv>()
       await c.env.DB.batch([
         ...setItemLabelsStatements(c.env.DB, 'document', id, valid),
         // Las etiquetas con las que nace quedan como editoras: quienes cuidan el eje lo siguen editando.
-        ...bornLabelEditorStatements(c.env.DB, id, valid),
+        ...bornLabelEditorStatements(c.env.DB, { type: 'document', id }, valid),
         ...auditStatements(c.env.DB, 'document', id, caller.id, now, [
           { field: 'labels', from: null, to: valid.join(', ') },
         ]),
@@ -365,36 +360,8 @@ export const documentAdminRoute = new Hono<AppEnv>()
   // Quién puede editar el documento: lo cambia quien lo creó o un admin (el guard solo deja entrar a quien crea).
   .put('/admin/documents/:id/editors', async (c) => {
     const id = c.req.param('id');
-    const reviewer = c.get('reviewer');
     if (!(await documentIsActive(c.env.DB, id))) {
       return errorResponse(c, 'not_found');
     }
-    if (
-      !reviewer.isAdmin &&
-      (await findCreatorId(c.env.DB, id)) !== reviewer.id
-    ) {
-      return errorResponse(c, 'forbidden');
-    }
-    const checked = validateEditorsInput(await readJsonObject(c));
-    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
-    const { personIds, labelIds } = checked.value;
-    if ((await invalidAssigneeIds(c.env.DB, personIds)).length > 0) {
-      return errorResponse(c, 'invalid_request', [
-        'Alguna persona no existe o no puede editar.',
-      ]);
-    }
-    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
-      return errorResponse(c, 'invalid_request', [
-        'Alguna etiqueta no existe.',
-      ]);
-    }
-    await setEditors(
-      c.env.DB,
-      id,
-      personIds,
-      labelIds,
-      reviewer.id,
-      new Date().toISOString(),
-    );
-    return c.body(null, 204);
+    return saveEditorsResponse(c, { type: 'document', id });
   });

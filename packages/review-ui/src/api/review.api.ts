@@ -9,7 +9,6 @@ import type {
   ApiError,
   ApiErrorCode,
   CatalogLabel,
-  DocumentAccess,
   DocumentContent,
   DocumentDraft,
   DocumentListItem,
@@ -34,6 +33,8 @@ import type {
   Notifications,
   PersonProfile,
   Pin,
+  ResourceAccess,
+  ResourceType,
   ReviewComment,
   ReviewerPatch,
   ReviewSnapshot,
@@ -320,9 +321,10 @@ export function createReviewApi(options: ApiOptions) {
       return (await response.json()) as Theme[];
     },
     /** Crea o reemplaza una presentación publicada (admins); se valida en el servidor. */
-    async putDeck(deck: Deck): Promise<{ created: boolean }> {
+    async putDeck(deck: Deck, labelId?: string): Promise<{ created: boolean }> {
+      const label = labelId ? `?labelId=${encodeURIComponent(labelId)}` : '';
       const response = await request(
-        `/decks/${deck.id}`,
+        `/decks/${deck.id}${label}`,
         { method: 'PUT', body: JSON.stringify(deck) },
         '/admin',
       );
@@ -343,18 +345,32 @@ export function createReviewApi(options: ApiOptions) {
         throw error;
       }
     },
-    async saveDeckDraft(deck: Deck): Promise<void> {
-      await request(
+    async saveDeckDraft(
+      deck: Deck,
+      expectedRevision: number,
+    ): Promise<{ revision: number }> {
+      const response = await request(
         `/decks/${deck.id}/draft`,
-        { method: 'PUT', body: JSON.stringify(deck) },
+        {
+          method: 'PUT',
+          body: JSON.stringify({ content: deck, expectedRevision }),
+        },
         '/admin',
       );
+      return (await response.json()) as { revision: number };
     },
     async discardDeckDraft(id: string): Promise<void> {
       await request(`/decks/${id}/draft`, { method: 'DELETE' }, '/admin');
     },
-    async publishDeckDraft(id: string): Promise<void> {
-      await request(`/decks/${id}/publish`, { method: 'POST' }, '/admin');
+    async publishDeckDraft(
+      id: string,
+      expectedRevision: number,
+    ): Promise<void> {
+      await request(
+        `/decks/${id}/publish`,
+        { method: 'POST', body: JSON.stringify({ expectedRevision }) },
+        '/admin',
+      );
     },
     /** Un archivo de un tema (`/themes/<id>/files/<file>`) o de un deck (`/decks/<id>/files/<ruta>`). */
     async fetchFile(path: string): Promise<Blob> {
@@ -380,11 +396,14 @@ export function createReviewApi(options: ApiOptions) {
       );
       return (await response.json()) as { created: boolean };
     },
-    /** Quién edita el documento y qué puede hacer quien pregunta; null si todavía no está publicado. */
-    async fetchDocumentAccess(id: string): Promise<DocumentAccess | null> {
+    /** Quién edita el documento o la presentación y qué puede hacer quien pregunta; null si no está publicado. */
+    async fetchAccess(
+      type: ResourceType,
+      id: string,
+    ): Promise<ResourceAccess | null> {
       try {
-        const response = await request(`/${id}/access`, {}, '/documents');
-        return (await response.json()) as DocumentAccess;
+        const response = await request(`/${id}/access`, {}, `/${type}s`);
+        return (await response.json()) as ResourceAccess;
       } catch (error) {
         if (error instanceof ApiRequestError && error.code === 'not_found') {
           return null;
@@ -392,14 +411,15 @@ export function createReviewApi(options: ApiOptions) {
         throw error;
       }
     },
-    /** Deja a esas personas y etiquetas como editoras del documento (quien lo creó o un admin). */
-    async setDocumentEditors(
+    /** Deja a esas personas y etiquetas como editoras (quien lo creó o un admin). */
+    async setEditors(
+      type: ResourceType,
       id: string,
       personIds: string[],
       labelIds: string[],
     ): Promise<void> {
       await request(
-        `/documents/${id}/editors`,
+        `/${type}s/${id}/editors`,
         { method: 'PUT', body: JSON.stringify({ personIds, labelIds }) },
         '/admin',
       );

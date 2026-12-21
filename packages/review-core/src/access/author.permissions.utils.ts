@@ -14,7 +14,7 @@ export function isLimitedAuthor(viewer: DraftViewer): boolean {
 
 /**
  * Quién puede ver, guardar o descartar un borrador ya existente: su autor (un limitado), quien puede editar
- * ese documento (`canEditDocument`: lo creó o es editor; ver `document-editors.utils.ts`), o cualquiera que no sea limitado.
+ * ese documento (`canEditDocument`: lo creó o es editor; ver `editors.utils.ts`), o cualquiera que no sea limitado.
  */
 export function canTouchDraft(
   viewer: DraftViewer,

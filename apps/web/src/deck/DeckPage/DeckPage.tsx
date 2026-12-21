@@ -3,6 +3,7 @@ import { EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { Match, Switch } from 'solid-js';
+import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
 import {
   DECKS_PATH,
@@ -21,7 +22,10 @@ type Props = { id: string };
 export default function DeckPage(props: Props) {
   const page = useDeckPage(() => props.id);
   const review = useReview();
-  const isAdmin = () => review.session()?.reviewer.isAdmin === true;
+  const editors = useResourceAccess('deck', () => props.id);
+  const canEdit = () =>
+    review.session()?.reviewer.isAdmin === true ||
+    editors.access()?.canEdit === true;
 
   return (
     <Switch>
@@ -53,7 +57,7 @@ export default function DeckPage(props: Props) {
             deck={loaded.deck}
             theme={loaded.theme}
             files={loaded.files}
-            canEdit={isAdmin()}
+            canEdit={canEdit()}
             onEdit={(slide) =>
               navigate(withSlide(deckEditPath(props.id), slide))
             }

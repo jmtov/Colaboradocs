@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEditorsInput } from './document-editors.utils';
+import { validateEditorsInput } from './editors.utils';
 
 describe('validateEditorsInput', () => {
   it('acepta las dos listas, sin repetidos, y vacías', () => {

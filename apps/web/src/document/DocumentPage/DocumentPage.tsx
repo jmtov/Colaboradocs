@@ -6,6 +6,7 @@ import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import UserIcon from 'lucide-solid/icons/user';
 import UsersIcon from 'lucide-solid/icons/users';
 import { For, Match, onMount, Show, Switch } from 'solid-js';
+import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import { credits } from '@/document/access.utils';
 import Hero from '@/document/DocumentPage/components/Hero/Hero';
 import PeopleCards from '@/document/DocumentPage/components/PeopleCards/PeopleCards';
@@ -16,7 +17,6 @@ import SectionView from '@/document/DocumentPage/components/SectionView/SectionV
 import SideNav from '@/document/DocumentPage/components/SideNav/SideNav';
 import SourcesFooter from '@/document/DocumentPage/components/SourcesFooter/SourcesFooter';
 import TopBar from '@/document/DocumentPage/components/TopBar/TopBar';
-import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
 import {
   type DocumentSection,
   documentSectionFromSearch,
@@ -39,7 +39,7 @@ export default function DocumentPage(props: {
   multiple?: boolean;
 }) {
   const page = useDocumentPage(() => props.content);
-  const access = useDocumentAccess(() => props.content.id);
+  const access = useResourceAccess('document', () => props.content.id);
   const review = useReview();
   // Las tareas se piden al entrar: el tab lleva su cuenta aunque se esté leyendo el contenido.
   onMount(() => void review.tasks.loadForDocument(props.content.id));

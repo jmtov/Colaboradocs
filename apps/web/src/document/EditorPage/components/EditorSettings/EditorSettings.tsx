@@ -1,4 +1,4 @@
-import type { DocumentAccess } from '@colaboradocs/review-core';
+import type { ResourceAccess } from '@colaboradocs/review-core';
 import { ChoiceRow, FieldRow, Group } from '@enrique/ui';
 import { Show } from 'solid-js';
 import styles from './EditorSettings.module.css';
@@ -6,7 +6,7 @@ import { editorsSummary } from './EditorSettings.utils';
 
 type Props = {
   /** `undefined` mientras carga; `null` si el documento todavía no está publicado. */
-  access: DocumentAccess | null | undefined;
+  access: ResourceAccess | null | undefined;
   /** Abre la hoja de quién puede editar. */
   onChooseEditors: () => void;
 };

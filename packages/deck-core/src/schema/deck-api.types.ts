@@ -20,6 +20,8 @@ export interface DeckBundle {
   theme: Theme;
   /** Rutas (relativas a `assets/`) de los archivos propios del deck. */
   files: string[];
+  /** Sube al guardar o descartar el borrador y al publicar. Se manda al guardar o publicar: si cambió, hay conflicto. */
+  revision: number;
 }
 
 /** Un tema en la lista de administración. */
@@ -34,4 +36,6 @@ export interface ThemeListItem {
 export interface DeckDraft {
   content: Deck;
   savedAt: string;
+  /** La del deck (ver `DeckBundle.revision`). */
+  revision: number;
 }

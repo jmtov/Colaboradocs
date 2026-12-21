@@ -16,7 +16,7 @@ export function useDeckForm({
   labelId,
 }: {
   onSaved: () => void;
-  /** La etiqueta con que nace (solo admins etiquetan; quien llama no la pasa si no lo es). */
+  /** La etiqueta con que nace (quien no es admin solo puede crear así). */
   labelId?: string;
 }) {
   const review = useReview();
@@ -47,23 +47,21 @@ export function useDeckForm({
       try {
         await review.putDeck(
           blankDeck(values.id, values.title.trim(), themeId()),
+          labelId,
         );
-        // La etiqueta es un extra: si falla, la presentación igual quedó creada.
-        if (labelId) {
-          await review
-            .putDeckLabels(values.id, [labelId])
-            .catch(() => undefined);
-        }
         const source = imported();
         if (source) {
           // Lo importado puede estar a medias: va como borrador y se valida al publicar.
           const { name: _name, ...deck } = source;
-          await review.saveDeckDraft({
-            ...deck,
-            id: values.id,
-            title: values.title.trim(),
-            theme: themeId(),
-          });
+          await review.saveDeckDraft(
+            {
+              ...deck,
+              id: values.id,
+              title: values.title.trim(),
+              theme: themeId(),
+            },
+            0,
+          );
         }
         return { ok: true };
       } catch {

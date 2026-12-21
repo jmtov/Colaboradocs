@@ -1,6 +1,7 @@
 import {
-  type DocumentAccess,
   MAX_DOCUMENT_EDITORS,
+  type ResourceAccess,
+  type ResourceType,
 } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
 import { Group, type SheetLayerProps } from '@enrique/ui';
@@ -14,12 +15,19 @@ import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 
 type Props = SheetLayerProps<true> & {
-  documentId: string;
-  access: DocumentAccess;
+  type: ResourceType;
+  id: string;
+  access: ResourceAccess;
 };
 
-/** Elegir quién puede editar el documento: personas y etiquetas (quienes tienen `label:content` en ellas). Admins y quien lo creó siempre pueden. */
-export default function DocumentEditorsSheet(props: Props) {
+/** El rótulo de cada tipo. */
+const KICKERS: Record<ResourceType, string> = {
+  document: 'Documentos',
+  deck: 'Presentaciones',
+};
+
+/** Elegir quién puede editar un documento o una presentación: personas y etiquetas (quienes tienen `label:content` en ellas). Admins y quien lo creó siempre pueden. */
+export default function EditorsSheet(props: Props) {
   const review = useReview();
   const avatarOf = usePersonAvatar();
   const [people, setPeople] = createSignal(
@@ -33,8 +41,9 @@ export default function DocumentEditorsSheet(props: Props) {
     if (saving()) return;
     setSaving(true);
     setProblem('');
-    const result = await review.setDocumentEditors(
-      props.documentId,
+    const result = await review.setEditors(
+      props.type,
+      props.id,
       people(),
       labels(),
     );
@@ -46,7 +55,7 @@ export default function DocumentEditorsSheet(props: Props) {
   return (
     <FormSheet
       open={props.open}
-      kicker="Documentos"
+      kicker={KICKERS[props.type]}
       title="Quién puede editar"
       onClose={props.onClose}
     >

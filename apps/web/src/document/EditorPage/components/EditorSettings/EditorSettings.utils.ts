@@ -1,11 +1,11 @@
-import type { DocumentEditors } from '@colaboradocs/review-core';
+import type { ResourceEditors } from '@colaboradocs/review-core';
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
 /** Lo que dice la fila «Quién puede editar»: sin nadie más, «Solo admins y quien lo creó». */
-export function editorsSummary(editors: DocumentEditors): string {
+export function editorsSummary(editors: ResourceEditors): string {
   const parts = [
     editors.people.length > 0
       ? count(editors.people.length, 'persona', 'personas')

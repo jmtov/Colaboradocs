@@ -7,6 +7,7 @@ import type {
   NewComment,
   PersonRef,
   PresenceEvent,
+  ResourceType,
   ReviewSnapshot,
   SpaceInfo,
 } from '@colaboradocs/review-core';
@@ -655,7 +656,7 @@ export function createReviewStore(options: ReviewStoreOptions) {
     fetchDeck: (id: string) => api.fetchDeck(id),
     fetchFile: (path: string) => api.fetchFile(path),
     fetchThemes: () => api.fetchThemes(),
-    putDeck: (deck: Deck) => api.putDeck(deck),
+    putDeck: (deck: Deck, labelId?: string) => api.putDeck(deck, labelId),
     /** Las etiquetas de un documento o una presentación (admins): la lista completa. */
     putDocumentLabels: async (id: string, labelIds: string[]) => {
       await api.putDocumentLabels(id, labelIds);
@@ -668,9 +669,11 @@ export function createReviewStore(options: ReviewStoreOptions) {
     deleteMyDevice: (id: string) => api.deleteMyDevice(id),
     archiveDeck: (id: string) => api.archiveDeck(id),
     fetchDeckDraft: (id: string) => api.fetchDeckDraft(id),
-    saveDeckDraft: (deck: Deck) => api.saveDeckDraft(deck),
+    saveDeckDraft: (deck: Deck, expectedRevision: number) =>
+      api.saveDeckDraft(deck, expectedRevision),
     discardDeckDraft: (id: string) => api.discardDeckDraft(id),
-    publishDeckDraft: (id: string) => api.publishDeckDraft(id),
+    publishDeckDraft: (id: string, expectedRevision: number) =>
+      api.publishDeckDraft(id, expectedRevision),
     /** Versiones del documento: la actual y las que se reemplazaron. */
     fetchVersions: (id: string) => api.fetchVersions(id),
     /** La ficha de una persona (para la hoja que se abre al tocarla). */
@@ -691,10 +694,14 @@ export function createReviewStore(options: ReviewStoreOptions) {
       expectedRevision: number,
       labelIds?: string[],
     ) => draftCall(() => api.saveDraft(content, expectedRevision, labelIds)),
-    documentAccess: (id: string) =>
-      draftCall(() => api.fetchDocumentAccess(id)),
-    setDocumentEditors: (id: string, personIds: string[], labelIds: string[]) =>
-      draftCall(() => api.setDocumentEditors(id, personIds, labelIds)),
+    resourceAccess: (type: ResourceType, id: string) =>
+      draftCall(() => api.fetchAccess(type, id)),
+    setEditors: (
+      type: ResourceType,
+      id: string,
+      personIds: string[],
+      labelIds: string[],
+    ) => draftCall(() => api.setEditors(type, id, personIds, labelIds)),
     discardDraft: (id: string) => draftCall(() => api.discardDraft(id)),
     publishDraft,
     saveSpace,

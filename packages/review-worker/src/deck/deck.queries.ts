@@ -5,7 +5,9 @@ import type {
   Theme,
   ThemeListItem,
 } from '@colaboradocs/deck-core';
-import { labelsByItem } from '@/shared/label.queries';
+import { bornLabelEditorStatements } from '@/access/editors.queries';
+import { auditStatements } from '@/shared/audit.queries';
+import { labelsByItem, setItemLabelsStatements } from '@/shared/label.queries';
 
 /** Un archivo guardado (fuente de un tema o archivo de un deck); `data` va en base64. */
 export type StoredFile = { contentType: string; data: string };
@@ -164,29 +166,38 @@ export async function findDeckDraft(
 ): Promise<DeckDraft | null> {
   const row = await db
     .prepare(
-      'SELECT draft, draft_at FROM decks WHERE id = ? AND archived_at IS NULL AND draft IS NOT NULL',
+      'SELECT draft, draft_at, draft_revision FROM decks WHERE id = ? AND archived_at IS NULL AND draft IS NOT NULL',
     )
     .bind(id)
-    .first<{ draft: string; draft_at: string }>();
+    .first<{ draft: string; draft_at: string; draft_revision: number }>();
   return row
-    ? { content: JSON.parse(row.draft) as Deck, savedAt: row.draft_at }
+    ? {
+        content: JSON.parse(row.draft) as Deck,
+        savedAt: row.draft_at,
+        revision: row.draft_revision,
+      }
     : null;
 }
 
-/** Guarda el borrador (sin validar). Devuelve false si el deck no existe o está archivado. */
+/**
+ * Guarda el borrador (sin validar) si el deck sigue en `expectedRevision`. Devuelve la revisión nueva, o null
+ * si cambió entretanto. Comprueba y escribe en una sola sentencia.
+ */
 export async function saveDeckDraft(
   db: D1Database,
   id: string,
   content: unknown,
+  expectedRevision: number,
   now: string,
-): Promise<boolean> {
-  const result = await db
+): Promise<{ revision: number } | null> {
+  return db
     .prepare(
-      'UPDATE decks SET draft = ?, draft_at = ? WHERE id = ? AND archived_at IS NULL',
+      `UPDATE decks SET draft = ?1, draft_at = ?2, draft_revision = draft_revision + 1
+       WHERE id = ?3 AND archived_at IS NULL AND draft_revision = ?4
+       RETURNING draft_revision AS revision`,
     )
-    .bind(JSON.stringify(content), now, id)
-    .run();
-  return (result.meta.changes ?? 0) > 0;
+    .bind(JSON.stringify(content), now, id, expectedRevision)
+    .first<{ revision: number }>();
 }
 
 export async function discardDeckDraft(
@@ -194,31 +205,55 @@ export async function discardDeckDraft(
   id: string,
 ): Promise<void> {
   await db
-    .prepare('UPDATE decks SET draft = NULL, draft_at = NULL WHERE id = ?')
+    .prepare(
+      `UPDATE decks SET draft = NULL, draft_at = NULL, draft_revision = draft_revision + 1
+       WHERE id = ? AND draft IS NOT NULL`,
+    )
     .bind(id)
     .run();
 }
 
-/** Crea el deck o lo reemplaza (y lo reactiva); lo anterior queda en `deck_versions`. */
+/** ¿Hay un deck con ese id, aunque esté archivado? */
+export async function deckExists(db: D1Database, id: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS found FROM decks WHERE id = ?')
+    .bind(id)
+    .first();
+  return row !== null;
+}
+
+/**
+ * Crea el deck o lo reemplaza (y lo reactiva); lo anterior queda en `deck_versions`. Con `labelIds`, un deck
+ * **nuevo** nace con esas etiquetas, que además quedan como editoras suyas.
+ */
 export async function saveDeck(
   db: D1Database,
   deck: Deck,
   reviewerId: string,
   now: string,
+  labelIds: string[] = [],
 ): Promise<{ created: boolean }> {
   const existing = await db
     .prepare('SELECT content FROM decks WHERE id = ?')
     .bind(deck.id)
     .first<{ content: string }>();
   const content = JSON.stringify(deck);
+  const audit = (field: 'created' | 'published') =>
+    auditStatements(db, 'deck', deck.id, reviewerId, now, [
+      { field, from: null, to: null },
+    ]);
   if (!existing) {
-    await db
-      .prepare(
-        `INSERT INTO decks (id, title, theme_id, content, created_by, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
-      )
-      .bind(deck.id, deck.title, deck.theme, content, reviewerId, now)
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO decks (id, title, theme_id, content, created_by, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
+        )
+        .bind(deck.id, deck.title, deck.theme, content, reviewerId, now),
+      ...setItemLabelsStatements(db, 'deck', deck.id, labelIds),
+      ...bornLabelEditorStatements(db, { type: 'deck', id: deck.id }, labelIds),
+      ...audit('created'),
+    ]);
     return { created: true };
   }
   await db.batch([
@@ -230,10 +265,11 @@ export async function saveDeck(
     db
       .prepare(
         `UPDATE decks SET title = ?, theme_id = ?, content = ?, updated_at = ?, archived_at = NULL,
-           draft = NULL, draft_at = NULL
+           draft = NULL, draft_at = NULL, draft_revision = draft_revision + 1
          WHERE id = ?`,
       )
       .bind(deck.title, deck.theme, content, now, deck.id),
+    ...audit('published'),
   ]);
   return { created: false };
 }
@@ -243,14 +279,34 @@ export async function archiveDeck(
   db: D1Database,
   id: string,
   now: string,
+  actorId: string,
 ): Promise<boolean> {
-  const result = await db
-    .prepare(
-      'UPDATE decks SET archived_at = ? WHERE id = ? AND archived_at IS NULL',
-    )
-    .bind(now, id)
-    .run();
-  return (result.meta.changes ?? 0) > 0;
+  const [result] = await db.batch([
+    db
+      .prepare(
+        'UPDATE decks SET archived_at = ? WHERE id = ? AND archived_at IS NULL',
+      )
+      .bind(now, id),
+    // Solo deja rastro si de verdad se archivó (el UPDATE de arriba ya corrió en el mismo lote).
+    db
+      .prepare(
+        `INSERT INTO audit_events (id, entity_kind, entity_id, actor_id, at, field, from_value, to_value)
+         SELECT ?, 'deck', id, ?, ?, 'archived', NULL, NULL FROM decks WHERE id = ? AND archived_at = ?`,
+      )
+      .bind(crypto.randomUUID(), actorId, now, id, now),
+  ]);
+  return (result?.meta.changes ?? 0) > 0;
+}
+
+export async function findDeckRevision(
+  db: D1Database,
+  id: string,
+): Promise<number> {
+  const row = await db
+    .prepare('SELECT draft_revision FROM decks WHERE id = ?')
+    .bind(id)
+    .first<{ draft_revision: number }>();
+  return row?.draft_revision ?? 0;
 }
 
 export async function listDeckFilePaths(

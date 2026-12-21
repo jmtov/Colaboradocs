@@ -8,6 +8,7 @@ import SquarePenIcon from 'lucide-solid/icons/square-pen';
 import TrashIcon from 'lucide-solid/icons/trash';
 import UndoIcon from 'lucide-solid/icons/undo-2';
 import UploadIcon from 'lucide-solid/icons/upload';
+import UsersIcon from 'lucide-solid/icons/users';
 import { Show } from 'solid-js';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import { viewStore } from '@/deck/DeckEditorPage/features/preview/view.store';
@@ -106,6 +107,16 @@ export default function Toolbar(props: Props) {
                         onSelect: () =>
                           void overlay.sheet(DeckSettingsSheet, {}),
                       },
+                      ...(props.actions.canManage()
+                        ? [
+                            {
+                              label: 'Quién puede editar',
+                              description: 'Personas y etiquetas',
+                              icon: UsersIcon,
+                              onSelect: props.actions.chooseEditors,
+                            },
+                          ]
+                        : []),
                     ],
                   },
                   {

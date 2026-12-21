@@ -10,6 +10,7 @@ import {
   onMount,
 } from 'solid-js';
 import { unwrap } from 'solid-js/store';
+import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import { loadDeckFiles } from '@/deck/DeckPage/DeckPage.hooks';
 import {
   deckPath,
@@ -33,6 +34,9 @@ export type EditorActions = {
   publishing: () => boolean;
   /** Sale del editor a la presentación, en la slide que se está editando. */
   view: () => void;
+  /** Quien la creó y los admins cambian quién puede editarla. */
+  canManage: () => boolean;
+  chooseEditors: () => void;
   publish: () => void;
   discard: () => void;
 };
@@ -52,6 +56,9 @@ function useShortcuts() {
 }
 
 const explain = (error: unknown): string => {
+  if (error instanceof ApiRequestError && error.code === 'conflict') {
+    return 'Otra persona cambió el borrador: recarga la página para ver sus cambios.';
+  }
   if (error instanceof ApiRequestError && error.details.length > 0) {
     const [first, ...rest] = error.details;
     return rest.length > 0 ? `${first} (y ${rest.length} más)` : String(first);
@@ -67,13 +74,27 @@ export function useDeckEditorPage(id: () => string) {
   useShortcuts();
   const review = useReview();
   const overlay = useOverlay();
+  const editors = useResourceAccess('deck', id);
+  const [forbidden, setForbidden] = createSignal(false);
   const [saveState, setSaveState] = createSignal<SaveState>('idle');
   const [error, setError] = createSignal<string>();
   const [publishing, setPublishing] = createSignal(false);
   let baseline = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** La revisión del deck sobre la que se está escribiendo. */
+  let revision = 0;
+  let saving = Promise.resolve();
 
   const [opened, { refetch }] = createResource(id, async (deckId) => {
+    setForbidden(false);
+    // Sin esto, quien no edita vería el editor y fallaría al guardar. Un admin siempre puede.
+    if (review.session()?.reviewer.isAdmin !== true) {
+      const access = await review.resourceAccess('deck', deckId);
+      if (access.ok && access.value && !access.value.canEdit) {
+        setForbidden(true);
+        throw new Error('forbidden');
+      }
+    }
     const [bundle, draft, themes] = await Promise.all([
       review.fetchDeck(deckId),
       review.fetchDeckDraft(deckId),
@@ -90,6 +111,7 @@ export function useDeckEditorPage(id: () => string) {
     const start = slideFromSearch(window.location.search);
     if (start !== undefined) deckStore.select(start - 1);
     baseline = serializeDeck(deckStore.deck);
+    revision = draft?.revision ?? bundle.revision;
     setSaveState(draft ? 'saved' : 'idle');
     return deckId;
   });
@@ -98,13 +120,23 @@ export function useDeckEditorPage(id: () => string) {
     return failure instanceof ApiRequestError && failure.code === 'not_found';
   };
 
-  async function save() {
+  /** En fila: dos guardados a la vez mandarían la misma revisión y el segundo chocaría consigo mismo. */
+  function save() {
     clearTimeout(timer);
+    saving = saving.then(write);
+    return saving;
+  }
+
+  async function write() {
     const text = serializeDeck(deckStore.deck);
     if (text === baseline) return;
     setSaveState('saving');
     try {
-      await review.saveDeckDraft(cloneJson(unwrap(deckStore.deck)) as Deck);
+      const saved = await review.saveDeckDraft(
+        cloneJson(unwrap(deckStore.deck)) as Deck,
+        revision,
+      );
+      revision = saved.revision;
       baseline = text;
       setError(undefined);
       setSaveState('saved');
@@ -115,17 +147,21 @@ export function useDeckEditorPage(id: () => string) {
   }
 
   // Cada cambio reinicia la espera; `createMemo` hace que solo corra cuando el deck cambia de verdad.
+  /** El deck abierto, si lo está: leer `opened()` tras un error lanza y la pantalla se quedaba cargando. */
+  const loaded = () => (opened.error ? undefined : opened());
   const text = createMemo(() =>
-    opened() ? serializeDeck(deckStore.deck) : '',
+    loaded() ? serializeDeck(deckStore.deck) : '',
   );
   createEffect(() => {
-    if (!opened() || text() === baseline) return;
+    if (!loaded() || text() === baseline) return;
     clearTimeout(timer);
     timer = setTimeout(() => void save(), SAVE_DELAY_MS);
   });
   onCleanup(() => clearTimeout(timer));
 
   const actions: EditorActions = {
+    canManage: () => editors.access()?.canManage === true,
+    chooseEditors: () => void editors.chooseEditors(),
     saveState,
     error,
     publishing,
@@ -140,7 +176,7 @@ export function useDeckEditorPage(id: () => string) {
         await save();
         if (saveState() === 'error') return;
         try {
-          await review.publishDeckDraft(id());
+          await review.publishDeckDraft(id(), revision);
           navigate(withSlide(deckPath(id()), deckStore.slideIndex() + 1));
         } catch (failure) {
           setError(`No se puede publicar: ${explain(failure)}`);
@@ -167,5 +203,5 @@ export function useDeckEditorPage(id: () => string) {
     },
   };
 
-  return { opened, notFound, refetch, actions };
+  return { opened, notFound, forbidden, refetch, actions };
 }

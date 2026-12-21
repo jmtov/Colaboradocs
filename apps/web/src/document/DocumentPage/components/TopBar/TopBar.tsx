@@ -2,7 +2,7 @@ import { useReview } from '@colaboradocs/review-ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import { Show } from 'solid-js';
-import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
+import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import { editPath } from '@/shared/router/router';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
@@ -31,7 +31,7 @@ type Props = {
 export default function TopBar(props: Props) {
   const review = useReview();
 
-  const documentAccess = useDocumentAccess(() => props.documentId);
+  const documentAccess = useResourceAccess('document', () => props.documentId);
 
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;

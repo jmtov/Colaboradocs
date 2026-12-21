@@ -17,7 +17,7 @@ type Props = {
   deck: DeckData;
   theme: Theme;
   files: DeckFiles;
-  /** Los admins ven «Editar». */
+  /** Admins y quienes la editan ven «Editar». */
   canEdit: boolean;
   /** Abre el editor en esa slide (desde 1). */
   onEdit: (slide: number) => void;

@@ -1,4 +1,4 @@
-import type { DocumentAccess } from '@colaboradocs/review-core';
+import type { ResourceAccess } from '@colaboradocs/review-core';
 
 /** «Quién y cuándo»: «Ana · 11 dic 2026, 10:30». Sin fecha, solo el nombre; sin nada, «—». */
 export function whoWhen(
@@ -26,7 +26,7 @@ function credit(
 }
 
 /** La línea de autoría de la página del documento: si se reemplazó, quién y cuándo lo editó por última vez; si no, quién y cuándo lo creó. */
-export function credits(access: DocumentAccess | null | undefined): string[] {
+export function credits(access: ResourceAccess | null | undefined): string[] {
   if (!access) return [];
   if (access.updatedAt)
     return [credit('Editado', access.updatedBy, access.updatedAt)];

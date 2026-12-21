@@ -509,10 +509,16 @@ describe('manual UTCP: un agente que lo sigue', () => {
     ).toBe(404);
     const saved = await call(
       find(m, 'save_deck_draft'),
-      { deckId: 'charla', deck: { ...deck, title: 'Charla v2' } },
+      {
+        deckId: 'charla',
+        draft: {
+          content: { ...deck, title: 'Charla v2' },
+          expectedRevision: 0,
+        },
+      },
       token,
     );
-    expect(saved.status).toBe(204);
+    expect(saved.status).toBe(200);
     const draft = await call(
       find(m, 'get_deck_draft'),
       { deckId: 'charla' },
@@ -525,7 +531,10 @@ describe('manual UTCP: un agente que lo sigue', () => {
     // Un deck que no existe no se crea por aquí.
     const missing = await call(
       find(m, 'save_deck_draft'),
-      { deckId: 'otro', deck: { ...deck, id: 'otro' } },
+      {
+        deckId: 'otro',
+        draft: { content: { ...deck, id: 'otro' }, expectedRevision: 0 },
+      },
       token,
     );
     expect(missing.status).toBe(404);

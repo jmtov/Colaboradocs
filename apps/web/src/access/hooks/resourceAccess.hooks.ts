@@ -1,21 +1,22 @@
-import type { DocumentAccess } from '@colaboradocs/review-core';
+import type { ResourceAccess, ResourceType } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
 import { createResource } from 'solid-js';
-import DocumentEditorsSheet from '@/document/components/DocumentEditorsSheet/DocumentEditorsSheet';
+import EditorsSheet from '@/access/components/EditorsSheet/EditorsSheet';
 
 /**
- * Quién edita el documento y qué puede hacer quien mira (editar, cambiar la lista). `access()` es `undefined`
- * mientras carga y `null` si el documento todavía no está publicado (o no se pudo leer): ahí nadie más que su autor puede tocarlo.
+ * Quién edita un documento o una presentación y qué puede hacer quien mira (editar, cambiar la lista).
+ * `access()` es `undefined` mientras carga y `null` si todavía no está publicado (o no se pudo leer):
+ * ahí nadie más que su autor puede tocarlo.
  */
-export function useDocumentAccess(id: () => string) {
+export function useResourceAccess(type: ResourceType, id: () => string) {
   const review = useReview();
   const overlay = useOverlay();
-  const [access, { refetch }] = createResource(id, async (documentId) => {
-    const result = await review.documentAccess(documentId);
+  const [access, { refetch }] = createResource(id, async (resourceId) => {
+    const result = await review.resourceAccess(type, resourceId);
     return result.ok ? result.value : null;
   });
-  const current = (): DocumentAccess | null | undefined =>
+  const current = (): ResourceAccess | null | undefined =>
     access.loading ? undefined : access();
 
   /** Abre la hoja de quién puede editar y, si se guardó, vuelve a pedir la lista. */
@@ -25,8 +26,9 @@ export function useDocumentAccess(id: () => string) {
     if (review.tasks.people().length === 0) await review.tasks.loadPeople();
     if (review.labels.labels().length === 0) await review.labels.load();
     if (
-      await overlay.sheet(DocumentEditorsSheet, {
-        documentId: id(),
+      await overlay.sheet(EditorsSheet, {
+        type,
+        id: id(),
         access: now,
       })
     ) {

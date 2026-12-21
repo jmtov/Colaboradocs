@@ -1,7 +1,7 @@
 import { documentDetailsErrors } from '@colaboradocs/review-core';
 import { useReview } from '@colaboradocs/review-ui';
 import { createMemo } from 'solid-js';
-import { useDocumentAccess } from '@/document/hooks/documentAccess.hooks';
+import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
 import { useConfirm } from './hooks/confirm.hooks';
 import { useEditorDraft } from './hooks/draft.hooks';
 import { useGlossaryActions } from './hooks/glossary.hooks';
@@ -36,7 +36,7 @@ export function useEditorPage(id: () => string) {
 
   const isAdmin = () =>
     (review.snapshot()?.me ?? review.session()?.reviewer)?.isAdmin === true;
-  const documentAccess = useDocumentAccess(id);
+  const documentAccess = useResourceAccess('document', id);
   /** Un admin siempre edita; el resto, si el servidor lo dice (un documento sin publicar es de quien lo empezó). */
   const denied = () => !isAdmin() && documentAccess.access()?.canEdit === false;
 

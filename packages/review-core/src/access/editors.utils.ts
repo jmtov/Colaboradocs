@@ -1,4 +1,4 @@
-import { MAX_DOCUMENT_EDITORS } from './document-editors.types';
+import { MAX_DOCUMENT_EDITORS } from './editors.types';
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 

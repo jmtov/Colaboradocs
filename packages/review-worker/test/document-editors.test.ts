@@ -1,10 +1,10 @@
 import { env } from 'cloudflare:test';
 import type {
   CatalogLabel,
-  DocumentAccess,
   DocumentContent,
   DraftListItem,
   LabelRole,
+  ResourceAccess,
 } from '@colaboradocs/review-core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -60,7 +60,7 @@ const setEditors = (
 const access = async (token: string, id: string) =>
   (await (
     await authed(token, `/documents/${id}/access`)
-  ).json()) as DocumentAccess;
+  ).json()) as ResourceAccess;
 const audit = async (id: string, field: string) =>
   (
     await env.DB.prepare(

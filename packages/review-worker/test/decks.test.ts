@@ -21,6 +21,15 @@ let member: string;
 const putJson = (token: string, path: string, body: unknown) =>
   authed(token, path, { method: 'PUT', body: JSON.stringify(body) });
 
+const putDraft = (token: string, content: unknown, expectedRevision = 0) =>
+  putJson(token, '/admin/decks/charla/draft', { content, expectedRevision });
+
+const publish = (token: string, expectedRevision: number) =>
+  authed(token, '/admin/decks/charla/publish', {
+    method: 'POST',
+    body: JSON.stringify({ expectedRevision }),
+  });
+
 const putFile = (
   token: string,
   path: string,
@@ -247,9 +256,7 @@ describe('borradores y temas completos', () => {
       title: 'Borrador',
       slides: [{ kind: 'content', category: 99, body: [] }],
     });
-    expect(
-      (await putJson(admin, '/admin/decks/charla/draft', draft)).status,
-    ).toBe(204);
+    expect((await putDraft(admin, draft)).status).toBe(200);
     const got = (await (
       await authed(admin, '/admin/decks/charla/draft')
     ).json()) as { content: Deck };
@@ -265,39 +272,28 @@ describe('borradores y temas completos', () => {
   });
 
   it('rechaza un borrador con otro id o sin slides, y para un deck que no existe', async () => {
+    expect((await putDraft(admin, deck('otra'))).status).toBe(400);
+    expect((await putDraft(admin, { id: 'charla' })).status).toBe(400);
     expect(
-      (await putJson(admin, '/admin/decks/charla/draft', deck('otra'))).status,
-    ).toBe(400);
-    expect(
-      (await putJson(admin, '/admin/decks/charla/draft', { id: 'charla' }))
-        .status,
-    ).toBe(400);
-    expect(
-      (await putJson(admin, '/admin/decks/nada/draft', deck('nada'))).status,
+      (
+        await putJson(admin, '/admin/decks/nada/draft', {
+          content: deck('nada'),
+          expectedRevision: 0,
+        })
+      ).status,
     ).toBe(404);
   });
 
   it('publicar valida: uno inválido se rechaza y el borrador queda; uno válido reemplaza y se borra', async () => {
-    await putJson(
+    await putDraft(
       admin,
-      '/admin/decks/charla/draft',
       deck('charla', { slides: [{ kind: 'content', category: 99, body: [] }] }),
     );
-    expect(
-      (await authed(admin, '/admin/decks/charla/publish', { method: 'POST' }))
-        .status,
-    ).toBe(400);
+    expect((await publish(admin, 1)).status).toBe(400);
     expect((await authed(admin, '/admin/decks/charla/draft')).status).toBe(200);
 
-    await putJson(
-      admin,
-      '/admin/decks/charla/draft',
-      deck('charla', { title: 'Listo' }),
-    );
-    expect(
-      (await authed(admin, '/admin/decks/charla/publish', { method: 'POST' }))
-        .status,
-    ).toBe(204);
+    await putDraft(admin, deck('charla', { title: 'Listo' }), 1);
+    expect((await publish(admin, 2)).status).toBe(204);
     const bundle = (await (
       await authed(member, '/decks/charla')
     ).json()) as DeckBundle;
@@ -305,11 +301,12 @@ describe('borradores y temas completos', () => {
     expect((await authed(admin, '/admin/decks/charla/draft')).status).toBe(404);
   });
 
-  it('descartar borra el borrador; solo admins tocan borradores', async () => {
-    await putJson(admin, '/admin/decks/charla/draft', deck());
+  it('descartar borra el borrador; quien no edita no toca borradores', async () => {
+    await putDraft(admin, deck());
     expect((await authed(member, '/admin/decks/charla/draft')).status).toBe(
-      403,
+      404,
     );
+    expect((await putDraft(member, deck(), 1)).status).toBe(403);
     expect(
       (await authed(admin, '/admin/decks/charla/draft', { method: 'DELETE' }))
         .status,

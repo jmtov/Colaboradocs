@@ -156,13 +156,19 @@ describe('canUseAdminRoute', () => {
     }
   });
 
-  it('una persona normal solo entra a los borradores y a publicar (las rutas los acotan por autor)', () => {
+  it('una persona normal solo entra a los borradores y a publicar (las rutas los acotan por autor o editor)', () => {
     for (const [method, path] of [
       ['GET', '/api/admin/drafts'],
       ['GET', '/api/admin/documents/x/draft'],
       ['PUT', '/api/admin/documents/x/draft'],
       ['DELETE', '/api/admin/documents/x/draft'],
       ['POST', '/api/admin/documents/x/publish'],
+      ['PUT', '/api/admin/decks/d'],
+      ['PUT', '/api/admin/decks/d/editors'],
+      ['GET', '/api/admin/decks/d/draft'],
+      ['PUT', '/api/admin/decks/d/draft'],
+      ['DELETE', '/api/admin/decks/d/draft'],
+      ['POST', '/api/admin/decks/d/publish'],
     ] as const) {
       expect(canUseAdminRoute(person, method, path), `${method} ${path}`).toBe(
         true,
@@ -172,8 +178,10 @@ describe('canUseAdminRoute', () => {
       ['PUT', '/api/admin/documents/x'],
       ['DELETE', '/api/admin/documents/x'],
       ['PUT', '/api/admin/documents/x/labels'],
-      ['PUT', '/api/admin/decks/d/draft'],
-      ['POST', '/api/admin/decks/d/publish'],
+      ['DELETE', '/api/admin/decks/d'],
+      ['PUT', '/api/admin/decks/d/labels'],
+      ['PUT', '/api/admin/decks/d/files/assets/a.png'],
+      ['PUT', '/api/admin/themes/neutral'],
       ['GET', '/api/admin/reviewers'],
       ['PUT', '/api/admin/space'],
     ] as const) {

@@ -1,6 +1,7 @@
 import { EmptyState } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
+import LockIcon from 'lucide-solid/icons/lock';
 import { Match, Switch } from 'solid-js';
 import DeckStage, { useBarSizes } from '@/deck/DeckStage/DeckStage';
 import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
@@ -13,7 +14,7 @@ import Preview from './features/preview/Preview';
 import Toolbar from './features/toolbar/Toolbar';
 import { useLockPageScroll } from './features/ui/pageScroll.hooks';
 
-/** El editor de una presentación (solo admins): vista previa en vivo a pantalla completa; la lista de slides y los campos van en hojas (barra de abajo, ver Toolbar). */
+/** El editor de una presentación (admins y quienes la editan): vista previa en vivo a pantalla completa; la lista de slides y los campos van en hojas (barra de abajo, ver Toolbar). */
 export default function DeckEditorPage(props: { id: string }) {
   const page = useDeckEditorPage(() => props.id);
   useLockPageScroll();
@@ -26,6 +27,20 @@ export default function DeckEditorPage(props: { id: string }) {
           <EmptyState
             icon={FileXIcon}
             title="No encontramos esa presentación"
+            action={{
+              label: 'Ver las presentaciones',
+              icon: ArrowLeftIcon,
+              href: DECKS_PATH,
+              onClick: () => navigate(DECKS_PATH),
+            }}
+          />
+        </StatePage>
+      </Match>
+      <Match when={page.opened.error && page.forbidden()}>
+        <StatePage>
+          <EmptyState
+            icon={LockIcon}
+            title="No puedes editar esta presentación"
             action={{
               label: 'Ver las presentaciones',
               icon: ArrowLeftIcon,

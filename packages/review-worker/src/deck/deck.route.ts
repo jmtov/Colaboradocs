@@ -6,21 +6,25 @@ import {
   validateTheme,
 } from '@colaboradocs/deck-core';
 import { validateLabelIdsInput } from '@colaboradocs/review-core';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import {
   requireAdmin,
   requireAdminAccess,
   requireReviewer,
 } from '@/access/auth.middleware';
+import { resourceAccess, saveEditorsResponse } from '@/access/editors.handlers';
+import { canEdit } from '@/access/editors.queries';
 import {
   archiveDeck,
   base64ToBytes,
   bytesToBase64,
+  deckExists,
   deckIsActive,
   discardDeckDraft,
   findDeck,
   findDeckDraft,
   findDeckFile,
+  findDeckRevision,
   findTheme,
   findThemeFile,
   listDeckFilePaths,
@@ -41,6 +45,7 @@ import {
   missingLabelIds,
   setItemLabels,
 } from '@/shared/label.queries';
+import { managedLabelIdsFor } from '@/shared/label-role.queries';
 
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** Nombre de archivo de una fuente: sin carpetas. */
@@ -80,7 +85,16 @@ async function readFile(request: Request): Promise<StoredFile | null> {
   return { contentType, data: bytesToBase64(bytes) };
 }
 
-/** Presentaciones y sus temas: lectura para quien tenga PIN; escritura, solo admins. */
+/** Borradores y publicación: admins y el agente por sus reglas; el resto, solo quien puede editar ese deck. */
+async function mayEditDraft(c: Context<AppEnv>, id: string): Promise<boolean> {
+  const reviewer = c.get('reviewer');
+  return (
+    reviewer.isAgent ||
+    (await canEdit(c.env.DB, reviewer, { type: 'deck', id }))
+  );
+}
+
+/** Presentaciones y sus temas: lectura para quien tenga PIN; escritura, admins y quienes editan cada deck. */
 export const decksRoute = new Hono<AppEnv>()
   // `?label=<id>`: solo las que llevan esa etiqueta.
   .get('/decks', requireReviewer, async (c) => {
@@ -102,8 +116,20 @@ export const decksRoute = new Hono<AppEnv>()
       deck,
       theme,
       files: await listDeckFilePaths(c.env.DB, id),
+      revision: await findDeckRevision(c.env.DB, id),
     };
     return c.json(bundle);
+  })
+
+  // Quién puede editar la presentación y qué puede hacer quien pregunta.
+  .get('/decks/:id/access', requireReviewer, async (c) => {
+    const id = c.req.param('id');
+    if (!(await deckIsActive(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    return c.json(
+      await resourceAccess(c.env.DB, c.get('reviewer'), { type: 'deck', id }),
+    );
   })
 
   // Todos los temas completos: el editor cambia de tema sin pedir otra vez.
@@ -191,13 +217,44 @@ export const decksRoute = new Hono<AppEnv>()
     const issues = validateDeck(deck, theme);
     if (issues.length > 0)
       return errorResponse(c, 'invalid_request', issueMessages(issues));
+    // `?labelId=`: la etiqueta con la que nace un deck nuevo (en uno que ya existe no hace nada).
+    const reviewer = c.get('reviewer');
+    const labelId = c.req.query('labelId');
+    const labelIds = labelId ? [labelId] : [];
+    if ((await missingLabelIds(c.env.DB, labelIds)).length > 0) {
+      return errorResponse(c, 'invalid_request', ['La etiqueta no existe.']);
+    }
+    // Quien no es admin solo crea, y en una etiqueta cuyos documentos gestiona.
+    if (!reviewer.isAdmin) {
+      const managed = await managedLabelIdsFor(
+        c.env.DB,
+        reviewer.id,
+        'label:content',
+      );
+      if (
+        !labelId ||
+        !managed.includes(labelId) ||
+        (await deckExists(c.env.DB, id))
+      ) {
+        return errorResponse(c, 'forbidden');
+      }
+    }
     const saved = await saveDeck(
       c.env.DB,
       deck,
-      c.get('reviewer').id,
+      reviewer.id,
       new Date().toISOString(),
+      labelIds,
     );
     return c.json(saved, saved.created ? 201 : 200);
+  })
+
+  .put('/admin/decks/:id/editors', async (c) => {
+    const id = c.req.param('id');
+    if (!(await deckIsActive(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    return saveEditorsResponse(c, { type: 'deck', id });
   })
 
   .delete('/admin/decks/:id', async (c) => {
@@ -205,6 +262,7 @@ export const decksRoute = new Hono<AppEnv>()
       c.env.DB,
       c.req.param('id'),
       new Date().toISOString(),
+      c.get('reviewer').id,
     );
     return archived ? c.body(null, 204) : errorResponse(c, 'not_found');
   })
@@ -228,42 +286,64 @@ export const decksRoute = new Hono<AppEnv>()
   })
 
   .get('/admin/decks/:id/draft', async (c) => {
-    const draft = await findDeckDraft(c.env.DB, c.req.param('id'));
+    const id = c.req.param('id');
+    // Un borrador ajeno responde igual que uno que no existe.
+    if (!(await mayEditDraft(c, id))) return errorResponse(c, 'not_found');
+    const draft = await findDeckDraft(c.env.DB, id);
     return draft ? c.json(draft) : errorResponse(c, 'not_found');
   })
 
   // El borrador no se valida: puede estar a medias. Solo tiene que ser un deck con su id.
   .put('/admin/decks/:id/draft', async (c) => {
     const id = c.req.param('id');
+    if (!(await mayEditDraft(c, id))) return errorResponse(c, 'forbidden');
     const body = await readJsonObject(c);
-    const slides: unknown = body?.slides;
-    if (!body || body.id !== id || !Array.isArray(slides))
+    const content = body?.content as Partial<Deck> | undefined;
+    const expected = body?.expectedRevision;
+    if (!content || content.id !== id || !Array.isArray(content.slides))
       return errorResponse(c, 'invalid_request', [
-        'El borrador debe ser un deck con el id de la ruta y una lista de slides.',
+        '«content» debe ser un deck con el id de la ruta y una lista de slides.',
       ]);
-    if (JSON.stringify(body).length > MAX_DRAFT_CHARS)
+    if (!Number.isInteger(expected) || (expected as number) < 0)
+      return errorResponse(c, 'invalid_request', [
+        '«expectedRevision» tiene que ser un entero desde 0.',
+      ]);
+    if (JSON.stringify(content).length > MAX_DRAFT_CHARS)
       return errorResponse(c, 'invalid_request', [
         'El borrador es demasiado grande.',
       ]);
+    if (!(await deckIsActive(c.env.DB, id)))
+      return errorResponse(c, 'not_found');
     const saved = await saveDeckDraft(
       c.env.DB,
       id,
-      body,
+      content,
+      expected as number,
       new Date().toISOString(),
     );
-    return saved ? c.body(null, 204) : errorResponse(c, 'not_found');
+    return saved ? c.json(saved) : errorResponse(c, 'conflict');
   })
 
   .delete('/admin/decks/:id/draft', async (c) => {
-    await discardDeckDraft(c.env.DB, c.req.param('id'));
+    const id = c.req.param('id');
+    if (!(await mayEditDraft(c, id))) return errorResponse(c, 'not_found');
+    await discardDeckDraft(c.env.DB, id);
     return c.body(null, 204);
   })
 
   // Publicar: se valida el borrador contra su tema y pasa a ser la presentación (guarda la anterior).
   .post('/admin/decks/:id/publish', async (c) => {
     const id = c.req.param('id');
+    if (!(await mayEditDraft(c, id))) return errorResponse(c, 'forbidden');
+    const body = await readJsonObject(c);
+    const expected = body?.expectedRevision;
+    if (!Number.isInteger(expected) || (expected as number) < 0)
+      return errorResponse(c, 'invalid_request', [
+        '«expectedRevision» tiene que ser un entero desde 0.',
+      ]);
     const draft = await findDeckDraft(c.env.DB, id);
     if (!draft) return errorResponse(c, 'not_found');
+    if (draft.revision !== expected) return errorResponse(c, 'conflict');
     const deck = draft.content;
     const theme = await findTheme(c.env.DB, String(deck.theme));
     if (!theme)

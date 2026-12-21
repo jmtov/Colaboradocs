@@ -4,8 +4,8 @@ import type {
   DraftInfo,
   DraftListItem,
 } from '@colaboradocs/review-core';
+import { editableFilter } from '@/access/editors.queries';
 import { readStoredDocument } from './document.queries';
-import { editableDraftFilter } from './editors.queries';
 
 type DraftRow = {
   content: string;
@@ -83,11 +83,16 @@ export async function listDrafts(
        FROM document_drafts g
        LEFT JOIN reviewers r ON r.id = g.created_by
        LEFT JOIN documents d ON d.id = g.document_id
-       ${authorId ? `WHERE g.created_by = ? OR ${editableDraftFilter(authorId).sql}` : ''}
+       ${authorId ? `WHERE g.created_by = ? OR ${editableFilter('document', 'g.document_id', authorId).sql}` : ''}
        ORDER BY g.updated_at DESC`,
     )
     .bind(
-      ...(authorId ? [authorId, ...editableDraftFilter(authorId).binds] : []),
+      ...(authorId
+        ? [
+            authorId,
+            ...editableFilter('document', 'g.document_id', authorId).binds,
+          ]
+        : []),
     )
     .all<{
       id: string;

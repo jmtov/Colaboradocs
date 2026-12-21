@@ -8,7 +8,7 @@ import {
   type ReviewerLabel,
   splitMentions,
 } from '@colaboradocs/review-core';
-import { listOwnEditedIds } from '@/document/editors.queries';
+import { listOwnEditedIds } from '@/access/editors.queries';
 import {
   listTaskNotifications,
   markAllTasksStatements,

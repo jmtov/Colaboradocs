@@ -1,6 +1,8 @@
 export * from './access/access.constants';
 export * from './access/access.utils';
 export * from './access/author.permissions.utils';
+export * from './access/editors.types';
+export * from './access/editors.utils';
 export * from './access/label.permissions.utils';
 export * from './access/permissions.utils';
 export * from './access/pin.utils';
@@ -8,8 +10,6 @@ export * from './access/reviewers.utils';
 export * from './document/document.constants';
 export * from './document/document.types';
 export * from './document/document.utils';
-export * from './document/document-editors.types';
-export * from './document/document-editors.utils';
 export * from './document/document-groups.utils';
 export * from './document/html-blocks.utils';
 export * from './document/image.utils';

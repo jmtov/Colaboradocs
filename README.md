@@ -63,6 +63,8 @@ La campana del encabezado cuenta los comentarios de otras personas sin leer, en 
 
 Un deck es un JSON (una cuadrícula de hasta 4×4 con bloques) que se dibuja con un tema. El editor (`/p/<id>/editar`) guarda un borrador, muestra la vista previa en vivo y publica; lo publicado se ve en `/p/<id>` como un HTML autocontenido. Sus comentarios y OK usan las mismas tablas que los de un documento (`document_id = 'deck:<id>'`). Esquema completo en [`ESQUEMA.md`](packages/deck-core/ESQUEMA.md).
 
+**Quién edita:** admins, quien creó la presentación, y las personas o etiquetas elegidas (`PUT /api/admin/decks/:id/editors`, `GET /api/decks/:id/access`); es la misma regla que en documentos (`review-worker/src/access/editors.queries.ts`, tabla `resource_editors`). Quien tiene `label:content` en una etiqueta crea presentaciones en ella (`PUT /api/admin/decks/:id?labelId=`). El borrador lleva revisión: guardar y publicar mandan `expectedRevision` y dan 409 si cambió. Archivar, etiquetar, subir archivos y los temas son de admins. Migraciones `0038` y `0039`: **aplicarlas antes del deploy**.
+
 ![Editor, borrador, deck publicado, tema y deck-render producen el HTML](diagramas/presentaciones.svg)
 
 ### Tareas

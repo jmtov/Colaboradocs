@@ -121,7 +121,7 @@ describe('notificaciones', () => {
     ['lo creó', 'UPDATE documents SET created_by = ?'],
     [
       'es editora',
-      "INSERT INTO document_editors (document_id, kind, ref_id) VALUES ('principios', 'person', ?)",
+      "INSERT INTO resource_editors (resource_type, resource_id, kind, ref_id) VALUES ('document', 'principios', 'person', ?)",
     ],
   ])('avisa de todos los hilos a quien %s', async (_, sql) => {
     await comment(claude, 'entre otros');

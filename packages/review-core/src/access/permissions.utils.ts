@@ -20,6 +20,7 @@ export const PERMISSIONS = [
   'documents:publish',
   'documents:admin',
   'decks:read',
+  'decks:create',
   'decks:draft',
   'decks:publish',
   'decks:admin',
@@ -40,6 +41,7 @@ const MEMBER: readonly Permission[] = [
   'documents:read',
   'documents:create',
   'decks:read',
+  'decks:create',
   'tasks:own',
 ];
 
@@ -50,9 +52,12 @@ const MEMBER: readonly Permission[] = [
  */
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   member: MEMBER,
-  // El agente no tiene `documents:create`: tiene `documents:draft` y `documents:publish`, con sus propias condiciones.
+  // El agente no tiene `documents:create` ni `decks:create`: tiene `documents:draft` y `documents:publish`, con sus propias condiciones.
   agent: [
-    ...MEMBER.filter((permission) => permission !== 'documents:create'),
+    ...MEMBER.filter(
+      (permission) =>
+        permission !== 'documents:create' && permission !== 'decks:create',
+    ),
     'documents:draft',
     'documents:publish',
     'decks:draft',
@@ -140,15 +145,31 @@ const ADMIN_ROUTES: AdminRoute[] = [
     pattern: /\/admin\/documents\/[^/]+(\/draft|\/labels)?$/,
     permission: 'documents:admin',
   },
+  // Presentaciones: `decks:create` es de cualquier persona; la ruta acota a quien puede editar ese deck
+  // (o, al crearlo, a quien tiene `label:content` en la etiqueta con la que nace).
   {
     methods: READ_WRITE,
     pattern: /\/admin\/decks\/[^/]+\/draft$/,
     permission: 'decks:draft',
+    authorPermission: 'decks:create',
+  },
+  {
+    methods: ['DELETE'],
+    pattern: /\/admin\/decks\/[^/]+\/draft$/,
+    permission: 'decks:admin',
+    authorPermission: 'decks:create',
   },
   {
     methods: ['POST'],
     pattern: /\/admin\/decks\/[^/]+\/publish$/,
     permission: 'decks:publish',
+    authorPermission: 'decks:create',
+  },
+  {
+    methods: ['PUT'],
+    pattern: /\/admin\/decks\/[^/]+(\/editors)?$/,
+    permission: 'decks:admin',
+    authorPermission: 'decks:create',
   },
   {
     methods: '*',

@@ -1,59 +1,71 @@
 import type {
   AuditChange,
-  DocumentEditors,
+  ResourceEditors,
+  ResourceType,
   Reviewer,
 } from '@colaboradocs/review-core';
 import { auditStatements } from '@/shared/audit.queries';
 
 type Viewer = Pick<Reviewer, 'id' | 'isAdmin'>;
 
+export type Resource = { type: ResourceType; id: string };
+
+/** La tabla de cada tipo: todas llevan `id` y `created_by`. */
+const TABLES: Record<ResourceType, string> = {
+  document: 'documents',
+  deck: 'decks',
+};
+
 /**
- * Condición SQL «esta persona edita ese documento»: lo creó, es editora, o tiene `label:content` en una etiqueta
- * editora. `documentExpr` es la columna con el id del documento; usa tres `?` que se llenan con el id de la persona (y nada más: el documento va en la expresión).
+ * Condición SQL «esta persona edita ese recurso»: lo creó, es editora, o tiene `label:content` en una etiqueta
+ * editora. `idExpr` es la columna con el id del recurso; usa tres `?` que se llenan con el id de la persona.
+ * `type` sale del código, nunca de la petición: por eso va dentro del SQL.
  */
-function editsCondition(documentExpr: string): string {
+function editsCondition(type: ResourceType, idExpr: string): string {
+  const editors = `resource_editors e WHERE e.resource_type = '${type}' AND e.resource_id = ${idExpr}`;
   return `(
-    EXISTS (SELECT 1 FROM documents d WHERE d.id = ${documentExpr} AND d.created_by = ?)
-    OR EXISTS (SELECT 1 FROM document_editors e WHERE e.document_id = ${documentExpr} AND e.kind = 'person' AND e.ref_id = ?)
+    EXISTS (SELECT 1 FROM ${TABLES[type]} t WHERE t.id = ${idExpr} AND t.created_by = ?)
+    OR EXISTS (SELECT 1 FROM ${editors} AND e.kind = 'person' AND e.ref_id = ?)
     OR EXISTS (
-      SELECT 1 FROM document_editors e
+      SELECT 1 FROM resource_editors e
       JOIN label_assignments a ON a.label_id = e.ref_id AND a.person_id = ?
       JOIN label_role_permissions p ON p.role_id = a.role_id AND p.permission = 'label:content'
-      WHERE e.document_id = ${documentExpr} AND e.kind = 'label'
+      WHERE e.resource_type = '${type}' AND e.resource_id = ${idExpr} AND e.kind = 'label'
     )
   )`;
 }
 
-/** ¿Puede editar ese documento? Un admin, siempre; el resto, por la regla de `editsCondition`. */
-export async function canEditDocument(
+/** ¿Puede editarlo? Un admin, siempre; el resto, por la regla de `editsCondition`. */
+export async function canEdit(
   db: D1Database,
   viewer: Viewer,
-  documentId: string,
+  resource: Resource,
 ): Promise<boolean> {
   if (viewer.isAdmin) return true;
   const row = await db
     .prepare(
-      `SELECT 1 AS found FROM (SELECT ? AS document_id) g WHERE ${editsCondition('g.document_id')}`,
+      `SELECT 1 AS found FROM (SELECT ? AS id) g WHERE ${editsCondition(resource.type, 'g.id')}`,
     )
-    .bind(documentId, viewer.id, viewer.id, viewer.id)
+    .bind(resource.id, viewer.id, viewer.id, viewer.id)
     .first();
   return row !== null;
 }
 
-/** Condición y valores para filtrar borradores por «los que puede editar esa persona». */
-export function editableDraftFilter(personId: string): {
-  sql: string;
-  binds: string[];
-} {
+/** Condición y valores para filtrar una consulta por «lo que puede editar esa persona». */
+export function editableFilter(
+  type: ResourceType,
+  idExpr: string,
+  personId: string,
+): { sql: string; binds: string[] } {
   return {
-    sql: editsCondition('g.document_id'),
+    sql: editsCondition(type, idExpr),
     binds: [personId, personId, personId],
   };
 }
 
 /**
- * Lo que esa persona edita, sin el «un admin edita todo»: documentos (creados o donde es editora)
- * y presentaciones que creó (`deck:<id>`).
+ * Lo que esa persona edita, sin el «un admin edita todo». Las presentaciones van como `deck:<id>`, que es
+ * como las nombran los comentarios.
  */
 export async function listOwnEditedIds(
   db: D1Database,
@@ -61,20 +73,20 @@ export async function listOwnEditedIds(
 ): Promise<Set<string>> {
   const { results } = await db
     .prepare(
-      `SELECT g.id FROM documents g WHERE ${editsCondition('g.id')}
-       UNION SELECT 'deck:' || k.id FROM decks k WHERE k.created_by = ?`,
+      `SELECT g.id FROM documents g WHERE ${editsCondition('document', 'g.id')}
+       UNION SELECT 'deck:' || g.id FROM decks g WHERE ${editsCondition('deck', 'g.id')}`,
     )
-    .bind(personId, personId, personId, personId)
+    .bind(personId, personId, personId, personId, personId, personId)
     .all<{ id: string }>();
   return new Set(results.map((row) => row.id));
 }
 
 type Who = { id: string; name: string } | null;
 
-/** Quién creó el documento y cuándo, y quién lo publicó por última vez (del historial) y cuándo. */
+/** Quién lo creó y cuándo, y quién lo publicó por última vez (del historial) y cuándo. */
 export async function findAuthorship(
   db: D1Database,
-  documentId: string,
+  resource: Resource,
 ): Promise<{
   createdBy: Who;
   createdAt: string | null;
@@ -84,19 +96,19 @@ export async function findAuthorship(
   const created = await db
     .prepare(
       `SELECT d.created_at AS at, r.id, r.name
-       FROM documents d LEFT JOIN reviewers r ON r.id = d.created_by
+       FROM ${TABLES[resource.type]} d LEFT JOIN reviewers r ON r.id = d.created_by
        WHERE d.id = ?`,
     )
-    .bind(documentId)
+    .bind(resource.id)
     .first<{ at: string | null; id: string | null; name: string | null }>();
   const updated = await db
     .prepare(
       `SELECT a.at, r.id, r.name
        FROM audit_events a LEFT JOIN reviewers r ON r.id = a.actor_id
-       WHERE a.entity_kind = 'document' AND a.entity_id = ? AND a.field = 'published'
+       WHERE a.entity_kind = ? AND a.entity_id = ? AND a.field = 'published'
        ORDER BY a.at DESC, a.rowid DESC LIMIT 1`,
     )
-    .bind(documentId)
+    .bind(resource.type, resource.id)
     .first<{ at: string; id: string | null; name: string | null }>();
   const who = (row: { id: string | null; name: string | null } | null): Who =>
     row?.id && row.name ? { id: row.id, name: row.name } : null;
@@ -108,32 +120,32 @@ export async function findAuthorship(
   };
 }
 
-/** Quién creó el documento (su id); null si no existe o esa persona ya no existe. */
+/** Quién lo creó (su id); null si no existe o esa persona ya no existe. */
 export async function findCreatorId(
   db: D1Database,
-  documentId: string,
+  resource: Resource,
 ): Promise<string | null> {
   const row = await db
-    .prepare('SELECT created_by FROM documents WHERE id = ?')
-    .bind(documentId)
+    .prepare(`SELECT created_by FROM ${TABLES[resource.type]} WHERE id = ?`)
+    .bind(resource.id)
     .first<{ created_by: string | null }>();
   return row?.created_by ?? null;
 }
 
 export async function listEditors(
   db: D1Database,
-  documentId: string,
-): Promise<DocumentEditors> {
+  resource: Resource,
+): Promise<ResourceEditors> {
   const { results } = await db
     .prepare(
       `SELECT e.kind, e.ref_id, r.name, av.updated_at AS avatar_at
-       FROM document_editors e
+       FROM resource_editors e
        LEFT JOIN reviewers r ON e.kind = 'person' AND r.id = e.ref_id
        LEFT JOIN avatars av ON av.reviewer_id = r.id
-       WHERE e.document_id = ?
+       WHERE e.resource_type = ? AND e.resource_id = ?
        ORDER BY r.name`,
     )
-    .bind(documentId)
+    .bind(resource.type, resource.id)
     .all<{
       kind: 'person' | 'label';
       ref_id: string;
@@ -186,54 +198,50 @@ async function describeEditors(
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-/** Deja a ese documento con exactamente esos editores y deja el rastro en el historial (si algo cambió). */
+/** Deja el recurso con exactamente esos editores y deja el rastro en el historial (si algo cambió). */
 export async function setEditors(
   db: D1Database,
-  documentId: string,
+  resource: Resource,
   personIds: string[],
   labelIds: string[],
   actorId: string,
   now: string,
 ): Promise<void> {
-  const before = await listEditors(db, documentId);
+  const before = await listEditors(db, resource);
   const beforePeople = before.people.map((person) => person.id);
   const from = await describeEditors(db, beforePeople, before.labelIds);
   const to = await describeEditors(db, personIds, labelIds);
   const change: AuditChange[] =
     from === to ? [] : [{ field: 'editors', from, to }];
+  const insert = (kind: 'person' | 'label', refId: string) =>
+    db
+      .prepare(
+        'INSERT INTO resource_editors (resource_type, resource_id, kind, ref_id) VALUES (?, ?, ?, ?)',
+      )
+      .bind(resource.type, resource.id, kind, refId);
   await db.batch([
     db
-      .prepare('DELETE FROM document_editors WHERE document_id = ?')
-      .bind(documentId),
-    ...personIds.map((id) =>
-      db
-        .prepare(
-          "INSERT INTO document_editors (document_id, kind, ref_id) VALUES (?, 'person', ?)",
-        )
-        .bind(documentId, id),
-    ),
-    ...labelIds.map((id) =>
-      db
-        .prepare(
-          "INSERT INTO document_editors (document_id, kind, ref_id) VALUES (?, 'label', ?)",
-        )
-        .bind(documentId, id),
-    ),
-    ...auditStatements(db, 'document', documentId, actorId, now, change),
+      .prepare(
+        'DELETE FROM resource_editors WHERE resource_type = ? AND resource_id = ?',
+      )
+      .bind(resource.type, resource.id),
+    ...personIds.map((id) => insert('person', id)),
+    ...labelIds.map((id) => insert('label', id)),
+    ...auditStatements(db, resource.type, resource.id, actorId, now, change),
   ]);
 }
 
-/** Las etiquetas con las que nace un documento quedan como editoras suyas (se llama junto a publicarlo; sin rastro propio: va en `labels`). */
+/** Las etiquetas con las que nace un recurso quedan como editoras suyas (se llama junto a publicarlo; sin rastro propio: va en `labels`). */
 export function bornLabelEditorStatements(
   db: D1Database,
-  documentId: string,
+  resource: Resource,
   labelIds: string[],
 ): D1PreparedStatement[] {
   return labelIds.map((id) =>
     db
       .prepare(
-        "INSERT OR IGNORE INTO document_editors (document_id, kind, ref_id) VALUES (?, 'label', ?)",
+        "INSERT OR IGNORE INTO resource_editors (resource_type, resource_id, kind, ref_id) VALUES (?, ?, 'label', ?)",
       )
-      .bind(documentId, id),
+      .bind(resource.type, resource.id, id),
   );
 }

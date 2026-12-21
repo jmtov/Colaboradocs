@@ -174,6 +174,8 @@ describe('migración 0037 con datos', () => {
   });
 
   it('las notificaciones del Worker cuentan lo mismo que había sin leer', async () => {
+    // El código de hoy pide el esquema de hoy.
+    await applyD1Migrations(MIGRATION_DB, MIGRATIONS);
     const feed = await listNotifications(MIGRATION_DB, reviewer('ana', 'Ana'));
     expect(feed.threads.map((t) => [t.rootId, t.unread])).toEqual([['r1', 1]]);
     // t1 leída hasta k3; en t2 solo k1 quedó bajo la línea base: k2 y k4 siguen nuevos.
