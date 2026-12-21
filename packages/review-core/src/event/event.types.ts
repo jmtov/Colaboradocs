@@ -5,6 +5,8 @@ import type { Label } from '../review/label.types';
  * `place` o `link` pueden ir vacíos.
  */
 export type EventFields = {
+  /** La dirección de inscripción (`/inscripcion/<slug>`); vacía, sale del nombre. */
+  slug?: string;
   name: string;
   date: string;
   time: string;
@@ -57,6 +59,10 @@ export type Candidate = {
 export type EventGuest = Person & { attendedAt: string | null };
 
 export type EventDetail = EventListItem & {
+  /** Si cualquiera con la dirección puede inscribirse. */
+  signupOpen: boolean;
+  /** Inscripciones sin aprobar. */
+  signups: Signup[];
   materials: EventMaterial[];
   guests: EventGuest[];
 };
@@ -85,3 +91,19 @@ export type PersonLink = {
 
 /** Con cuál se queda el acceso; `drop` se junta con ella (su asistencia incluida) y desaparece. */
 export type PersonChoice = { keep: string; drop?: string };
+
+/** Alguien que se inscribió y espera aprobación; `known` son las personas guardadas con su teléfono. */
+export type Signup = PersonInput & {
+  id: string;
+  createdAt: string;
+  known: PersonMatch[];
+};
+
+/** Lo que ve cualquiera antes de inscribirse. */
+export type PublicEvent = { name: string };
+
+/** Lo que ve quien tiene su enlace personal. */
+export type Invite = Pick<
+  EventFields,
+  'name' | 'date' | 'time' | 'place' | 'link' | 'description'
+>;

@@ -130,12 +130,13 @@ export function labelPath(id: string): string {
 }
 
 /** Las partes de la página de una etiqueta (sus tabs); la primera es la de entrada. */
-export type LabelSection = 'documents' | 'decks' | 'tasks';
+export type LabelSection = 'documents' | 'decks' | 'tasks' | 'events';
 
 const LABEL_SECTION_PARAMS: Record<LabelSection, string> = {
   documents: 'documentos',
   decks: 'presentaciones',
   tasks: 'tareas',
+  events: 'eventos',
 };
 
 /** La parte de la etiqueta que pide la URL (`?seccion=tareas`); los documentos si no hay o no es una conocida. */

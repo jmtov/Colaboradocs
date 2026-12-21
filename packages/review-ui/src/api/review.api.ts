@@ -23,6 +23,7 @@ import type {
   EventListItem,
   EventMaterial,
   GuestPatch,
+  Invite,
   IssuedPin,
   Label,
   LabelAssignment,
@@ -45,6 +46,7 @@ import type {
   PersonLink,
   PersonProfile,
   Pin,
+  PublicEvent,
   ResourceAccess,
   ResourceType,
   ReviewComment,
@@ -142,6 +144,43 @@ export async function fetchSpace(): Promise<SpaceInfo> {
   const response = await send('/space', {});
   if (!response.ok) throw await readError(response);
   return (await response.json()) as SpaceInfo;
+}
+
+/** El evento abierto a inscripción, o `null` si no la tiene (sin sesión). */
+export async function fetchPublicEvent(
+  id: string,
+): Promise<PublicEvent | null> {
+  const response = await send(`/public/events/${encodeURIComponent(id)}`, {});
+  if (response.status === 404) return null;
+  if (!response.ok) throw await readError(response);
+  return (await response.json()) as PublicEvent;
+}
+
+export async function sendSignup(
+  eventId: string,
+  person: PersonInput,
+): Promise<void> {
+  const response = await send(
+    `/public/events/${encodeURIComponent(eventId)}/signups`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ person, consent: true }),
+    },
+  );
+  if (!response.ok) throw await readError(response);
+}
+
+/** El evento de un enlace personal, o `null` si ya no sirve. */
+export async function fetchInvite(token: string): Promise<Invite | null> {
+  const response = await send('/public/invite', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw await readError(response);
+  return (await response.json()) as Invite;
 }
 
 export async function loginRequest(
@@ -414,6 +453,50 @@ export function createReviewApi(options: ApiOptions) {
         '/admin',
       );
       return (await response.json()) as PersonLink;
+    },
+
+    async setSignupOpen(eventId: string, open: boolean) {
+      const response = await request(
+        `/events/${encodeURIComponent(eventId)}/signup`,
+        { method: 'PUT', body: JSON.stringify({ open }) },
+        '/admin',
+      );
+      return (await response.json()) as EventDetail;
+    },
+
+    async approveSignup(eventId: string, signupId: string, personId?: string) {
+      const response = await request(
+        `/${eventId}/signups/${signupId}/approve`,
+        { method: 'POST', body: JSON.stringify({ personId }) },
+        '/events',
+      );
+      return (await response.json()) as EventDetail;
+    },
+
+    async rejectSignup(eventId: string, signupId: string) {
+      const response = await request(
+        `/${eventId}/signups/${signupId}`,
+        { method: 'DELETE' },
+        '/events',
+      );
+      return (await response.json()) as EventDetail;
+    },
+
+    async fetchInviteToken(eventId: string, personId: string) {
+      const response = await request(
+        `/${eventId}/guests/${personId}/invite`,
+        {},
+        '/events',
+      );
+      return ((await response.json()) as { token: string }).token;
+    },
+
+    async revokeInvite(eventId: string, personId: string): Promise<void> {
+      await request(
+        `/${eventId}/guests/${personId}/invite`,
+        { method: 'DELETE' },
+        '/events',
+      );
     },
 
     async attachMaterial(eventId: string, material: EventMaterial) {

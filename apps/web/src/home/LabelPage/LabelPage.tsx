@@ -1,5 +1,6 @@
 import { EmptyState, Menu, TabContent } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
+import CalendarIcon from 'lucide-solid/icons/calendar-check';
 import FileTextIcon from 'lucide-solid/icons/file-text';
 import ListChecksIcon from 'lucide-solid/icons/list-checks';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
@@ -28,6 +29,7 @@ import AddCard from '../HomePage/components/AddCard/AddCard';
 import CardGrid from '../HomePage/components/CardGrid/CardGrid';
 import DeckCard from '../HomePage/components/DeckCard/DeckCard';
 import DocumentCard from '../HomePage/components/DocumentCard/DocumentCard';
+import EventCard from '../HomePage/components/EventCard/EventCard';
 import GridMessage from '../HomePage/components/GridMessage/GridMessage';
 import { useLabelPage } from './LabelPage.hooks';
 import styles from './LabelPage.module.css';
@@ -37,9 +39,14 @@ type Props = {
 };
 
 /** Las partes de la etiqueta, de izquierda a derecha: decide hacia dónde se desliza el contenido al cambiar de tab. */
-const SECTION_ORDER: readonly LabelSection[] = ['documents', 'decks', 'tasks'];
+const SECTION_ORDER: readonly LabelSection[] = [
+  'documents',
+  'decks',
+  'tasks',
+  'events',
+];
 
-/** La página de una etiqueta (un eje, un ciclo…): de qué trata, quién la cuida y, en tabs, lo que lleva (documentos, presentaciones y tareas). Un tab vacío se queda y ofrece crear lo primero. */
+/** La página de una etiqueta (un eje, un ciclo…): de qué trata, quién la cuida y, en tabs, lo que lleva (documentos, presentaciones, tareas y eventos). Un tab vacío se queda y ofrece crear lo primero. */
 export default function LabelPage(props: Props) {
   const page = useLabelPage(() => props.id);
 
@@ -164,6 +171,13 @@ export default function LabelPage(props: Props) {
                         icon: ListChecksIcon,
                         count: page.tasks().length,
                       },
+                      {
+                        key: 'events',
+                        label: 'Eventos',
+                        href: labelSectionPath(props.id, 'events'),
+                        icon: CalendarIcon,
+                        count: page.events().length,
+                      },
                     ]}
                   />
                 </div>
@@ -223,6 +237,32 @@ export default function LabelPage(props: Props) {
                                 label="Nueva presentación"
                                 hint="Con esta etiqueta"
                                 onClick={page.newDeck}
+                              />
+                            </Show>
+                          </CardGrid>
+                        </Match>
+                        <Match when={shown() === 'events'}>
+                          <CardGrid>
+                            <For each={page.events()}>
+                              {(event) => <EventCard event={event} />}
+                            </For>
+                            <Show
+                              when={page.isAdmin()}
+                              fallback={
+                                <Show when={page.events().length === 0}>
+                                  <GridMessage>
+                                    <EmptyState
+                                      icon={CalendarIcon}
+                                      title="No tienes eventos con esta etiqueta"
+                                    />
+                                  </GridMessage>
+                                </Show>
+                              }
+                            >
+                              <AddCard
+                                label="Nuevo evento"
+                                hint="Con esta etiqueta"
+                                onClick={() => void page.newEvent()}
                               />
                             </Show>
                           </CardGrid>

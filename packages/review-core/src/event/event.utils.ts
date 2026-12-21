@@ -1,10 +1,12 @@
 import { isIsoDate } from '../shared/date.utils';
+import { slugify } from '../shared/slug.utils';
 import {
   MAX_EVENT_DESCRIPTION_LENGTH,
   MAX_EVENT_GUESTS_AT_ONCE,
   MAX_EVENT_LINK_LENGTH,
   MAX_EVENT_NAME_LENGTH,
   MAX_EVENT_PLACE_LENGTH,
+  MAX_EVENT_SLUG_LENGTH,
   MAX_GUEST_TEXT_LENGTH,
   MAX_PHONE_DIGITS,
   MIN_PHONE_DIGITS,
@@ -84,6 +86,10 @@ function idList(
   return [...new Set(value as string[])];
 }
 
+export function eventSlug(text: string): string {
+  return slugify(text).slice(0, MAX_EVENT_SLUG_LENGTH).replace(/-+$/, '');
+}
+
 export function validateEventInput(
   input: unknown,
 ): EventValidation<EventInput> {
@@ -133,6 +139,7 @@ export function validateEventInput(
           place,
           link: link ?? '',
           description,
+          slug: typeof body.slug === 'string' ? eventSlug(body.slug) : '',
           labelIds,
           guestIds,
         },

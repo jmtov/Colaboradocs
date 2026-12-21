@@ -1,6 +1,6 @@
 import { type EventGuest, matchesQuery } from '@colaboradocs/review-core';
 
-export type GuestView = 'all' | 'attended';
+export type GuestView = 'all' | 'attended' | 'pending';
 
 export function visibleGuests(
   guests: EventGuest[],

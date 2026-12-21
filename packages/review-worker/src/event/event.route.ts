@@ -12,6 +12,7 @@ import { requireReviewer } from '@/access/auth.middleware';
 import { resourceAccess, saveEditorsResponse } from '@/access/editors.handlers';
 import { canEdit } from '@/access/editors.queries';
 import { createDataCipher } from '@/event/data.crypto';
+import { eventToday } from '@/event/event.date.utils';
 import {
   addGuest,
   addMaterial,
@@ -39,6 +40,15 @@ import {
   listCandidates,
   updatePerson,
 } from '@/event/person.queries';
+import {
+  deleteSignup,
+  findSignup,
+  inviteToken,
+  purgeSignups,
+  revokeInvite,
+  setSignupOpen,
+} from '@/event/signup.queries';
+import { ensureSlug, isSlugTaken } from '@/event/slug.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import { missingLabelIds } from '@/shared/label.queries';
@@ -64,6 +74,7 @@ async function eventOf(c: Context<AppEnv>, id: string) {
 }
 
 async function detailResponse(c: Context<AppEnv>, id: string) {
+  await purgeSignups(c.env.DB, eventToday(new Date()));
   const event = await eventOf(c, id);
   return event ? c.json(event) : errorResponse(c, 'not_found');
 }
@@ -72,7 +83,7 @@ async function detailResponse(c: Context<AppEnv>, id: string) {
 async function savedResponse(c: Context<AppEnv>, id: string) {
   const event = await eventOf(c, id);
   if (!event) return errorResponse(c, 'not_found');
-  const { guests, ...summary } = event;
+  const { guests, signups, ...summary } = event;
   return c.json(c.get('reviewer').isAgent ? summary : event);
 }
 
@@ -203,12 +214,88 @@ export const eventRoute = new Hono<AppEnv>()
     return detailResponse(c, id);
   })
 
+  // Aprobar una inscripción: entra a la lista como persona nueva o como la que ya tenía ese teléfono.
+  .post('/events/:id/signups/:signupId/approve', requireReviewer, async (c) => {
+    const { id, signupId } = c.req.param();
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    const cipher = await cipherOf(c);
+    const signup = await findSignup(c.env.DB, cipher, id, signupId);
+    if (!signup) return errorResponse(c, 'not_found');
+    const body = await readJsonObject(c);
+    const chosen =
+      typeof body?.personId === 'string' ? body.personId : undefined;
+    if (chosen && !signup.known.some((match) => match.id === chosen)) {
+      return errorResponse(c, 'invalid_request', [
+        'Esa persona no tiene ese teléfono.',
+      ]);
+    }
+    const now = new Date().toISOString();
+    const { name, phone, neighborhood, municipality } = signup;
+    const personId =
+      chosen ??
+      (await insertPerson(
+        c.env.DB,
+        cipher,
+        { name, phone, neighborhood, municipality },
+        null,
+        c.get('reviewer').id,
+        now,
+        signup.createdAt,
+      ));
+    await addGuest(c.env.DB, id, personId, false, c.get('reviewer').id, now);
+    await deleteSignup(c.env.DB, id, signupId);
+    return detailResponse(c, id);
+  })
+
+  .delete('/events/:id/signups/:signupId', requireReviewer, async (c) => {
+    const { id, signupId } = c.req.param();
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    await deleteSignup(c.env.DB, id, signupId);
+    return detailResponse(c, id);
+  })
+
+  .get('/events/:id/guests/:personId/invite', requireReviewer, async (c) => {
+    const { id, personId } = c.req.param();
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    const token = await inviteToken(c.env.DB, await cipherOf(c), id, personId);
+    return token ? c.json({ token }) : errorResponse(c, 'not_found');
+  })
+
+  .delete('/events/:id/guests/:personId/invite', requireReviewer, async (c) => {
+    const { id, personId } = c.req.param();
+    if (!(await mayMark(c, id))) return errorResponse(c, 'not_found');
+    await revokeInvite(c.env.DB, id, personId);
+    return c.body(null, 204);
+  })
+
+  .put('/admin/events/:id/signup', async (c) => {
+    const id = c.req.param('id');
+    if (!(await eventExists(c.env.DB, id))) {
+      return errorResponse(c, 'not_found');
+    }
+    const body = await readJsonObject(c);
+    if (typeof body?.open !== 'boolean') {
+      return errorResponse(c, 'invalid_request');
+    }
+    if (body.open) await ensureSlug(c.env.DB, id);
+    await setSignupOpen(c.env.DB, id, body.open);
+    return detailResponse(c, id);
+  })
+
   .post('/admin/events', async (c) => {
     const checked = validateEventInput(await readJsonObject(c));
     if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
     if ((await missingLabelIds(c.env.DB, checked.value.labelIds)).length > 0) {
       return errorResponse(c, 'invalid_request', [
         'Alguna etiqueta no existe.',
+      ]);
+    }
+    if (
+      checked.value.slug &&
+      (await isSlugTaken(c.env.DB, checked.value.slug, ''))
+    ) {
+      return errorResponse(c, 'conflict', [
+        'Esa dirección ya la usa otro evento.',
       ]);
     }
     const id = await insertEvent(
@@ -236,6 +323,14 @@ export const eventRoute = new Hono<AppEnv>()
     if ((await missingLabelIds(c.env.DB, checked.value.labelIds)).length > 0) {
       return errorResponse(c, 'invalid_request', [
         'Alguna etiqueta no existe.',
+      ]);
+    }
+    if (
+      checked.value.slug &&
+      (await isSlugTaken(c.env.DB, checked.value.slug, id))
+    ) {
+      return errorResponse(c, 'conflict', [
+        'Esa dirección ya la usa otro evento.',
       ]);
     }
     await updateEvent(c.env.DB, id, checked.value);

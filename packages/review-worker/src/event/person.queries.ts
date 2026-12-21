@@ -128,6 +128,8 @@ export async function insertPerson(
   reviewerId: string | null,
   actorId: string,
   now: string,
+  /** Cuándo autorizó, si no fue ahora (quien se inscribió solo). */
+  grantedAt: string = now,
 ): Promise<string> {
   const id = crypto.randomUUID();
   const sealed = await sealPerson(cipher, id, person);
@@ -146,7 +148,7 @@ export async function insertPerson(
       .prepare(
         'INSERT INTO person_consents (id, person_id, granted_at, recorded_by) VALUES (?, ?, ?, ?)',
       )
-      .bind(crypto.randomUUID(), id, now, actorId),
+      .bind(crypto.randomUUID(), id, grantedAt, actorId),
   ]);
   return id;
 }

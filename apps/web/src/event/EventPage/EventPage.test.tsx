@@ -41,6 +41,19 @@ function fakeApi(options: { conflict?: boolean } = {}) {
     attended: 0,
     guests: [ROSA],
     materials: [{ kind: 'deck', id: 'p1' }],
+    slug: 'reunion-de-enero',
+    signupOpen: true,
+    signups: [
+      {
+        id: 's1',
+        name: 'Pedro Nuevo',
+        phone: '3009999999',
+        neighborhood: 'Centro',
+        municipality: 'Pueblo',
+        createdAt: '2027-01-01T00:00:00Z',
+        known: [{ id: 'g9', name: 'Marta', neighborhood: 'Vereda Dos' }],
+      },
+    ],
   };
   vi.stubGlobal(
     'fetch',
@@ -92,6 +105,13 @@ function fakeApi(options: { conflict?: boolean } = {}) {
           );
         }
         return json(event);
+      }
+      if (url === '/api/events/e1/signups/s1/approve') {
+        event = { ...event, signups: [] };
+        return json(event);
+      }
+      if (url === '/api/events/e1/guests/g1/invite') {
+        return json({ token: 'e1.g1.firma' });
       }
       if (url === '/api/admin/events/e1/export') return json(event.guests);
       if (url.startsWith('/api/admin/events/e1/materials')) return json(event);
@@ -277,6 +297,47 @@ describe('página de un evento', () => {
         url: '/api/admin/events/e1/materials/deck/p1',
         body: undefined,
       },
+    ]);
+  });
+
+  it('una inscripción pendiente se aprueba como la persona que ya tenía ese teléfono', async () => {
+    const calls = fakeApi();
+    const host = mount(false);
+    await wait(400);
+    button('Pendientes (1)', host).click();
+    await wait(200);
+    expect(host.textContent).toContain('Pedro Nuevo');
+    button('Es Marta', host).click();
+    await wait(300);
+    expect(calls).toContainEqual({
+      method: 'POST',
+      url: '/api/events/e1/signups/s1/approve',
+      body: { personId: 'g9' },
+    });
+    expect(host.textContent).toContain('Pendientes (0)');
+  });
+
+  it('copia el enlace de inscripción con la dirección legible, y el personal tras #', async () => {
+    fakeApi();
+    const copied: string[] = [];
+    vi.stubGlobal('ClipboardItem', undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => void copied.push(text) },
+      configurable: true,
+    });
+    const host = mount();
+    await wait(400);
+    const choose = async (menu: string, item: string) => {
+      host.querySelector<HTMLElement>(`[aria-label="${menu}"]`)?.click();
+      await wait(200);
+      menuItem(item)?.click();
+      await wait(300);
+    };
+    await choose('Opciones del evento', 'Copiar enlace de inscripción');
+    await choose('Opciones de Rosa Prueba', 'Copiar su enlace');
+    expect(copied.map((link) => new URL(link))).toMatchObject([
+      { pathname: '/inscripcion/reunion-de-enero' },
+      { pathname: '/invitacion', hash: '#e1.g1.firma' },
     ]);
   });
 

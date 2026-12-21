@@ -90,6 +90,8 @@ export function postComment(
 /** Los nombres son únicos y la base se comparte: vacía todo para empezar de cero. */
 export async function resetDatabase() {
   for (const table of [
+    'event_signups',
+    'signup_attempts',
     'event_materials',
     'event_guests',
     'person_contacts',

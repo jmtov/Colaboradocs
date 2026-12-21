@@ -1,4 +1,4 @@
-import type { Task } from '@colaboradocs/review-core';
+import { sortDocuments, type Task } from '@colaboradocs/review-core';
 import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
 import {
@@ -11,8 +11,9 @@ import {
 import DeckFormSheet from '@/deck/components/DeckFormSheet/DeckFormSheet';
 import DocumentFormSheet from '@/document/components/DocumentFormSheet/DocumentFormSheet';
 import UploadSheet from '@/document/components/UploadSheet/UploadSheet';
+import EventFormSheet from '@/event/components/EventFormSheet/EventFormSheet';
 import { useLabelActions } from '@/label/hooks/useLabelActions.hooks';
-import { LABELS_PATH, navigate } from '@/shared/router/router';
+import { eventPath, LABELS_PATH, navigate } from '@/shared/router/router';
 import { useTaskActions } from '@/task/hooks/TaskActions.hooks';
 
 /**
@@ -32,6 +33,9 @@ export function useLabelPage(id: () => string) {
   const [decks, { refetch: refetchDecks }] = createResource(() =>
     review.fetchDecks().catch(() => []),
   );
+
+  // Los que quien mira puede ver: todos para admins; el resto, los que marca.
+  const [events] = createResource(() => review.events.list().catch(() => []));
 
   onMount(() => {
     void review.labels.load();
@@ -59,8 +63,12 @@ export function useLabelPage(id: () => string) {
   // Un recurso con error lanza al leerlo: todo lo que lo lea pasa por aquí.
   const loaded = () => (detail.error ? undefined : detail());
 
-  const documents = createMemo(() => withLabel(review.documents() ?? []));
+  // En el mismo orden que la home.
+  const documents = createMemo(() =>
+    sortDocuments(withLabel(review.documents() ?? [])),
+  );
   const decksWith = createMemo(() => withLabel(decks() ?? []));
+  const eventsWith = createMemo(() => withLabel(events() ?? []));
   // Las tareas de la etiqueta, en el orden que se le dio a su lista (el servidor las ordena).
   createEffect(() => void review.tasks.loadForLabel(id()));
   const tasks = createMemo<Task[]>(() => review.tasks.labelTasks() ?? []);
@@ -90,6 +98,12 @@ export function useLabelPage(id: () => string) {
     failed: () => detail.error !== undefined && !notFound(),
     documents,
     decks: decksWith,
+    events: eventsWith,
+    /** Un evento nuevo con esta etiqueta (admins). */
+    newEvent: async () => {
+      const created = await overlay.sheet(EventFormSheet, { labelId: id() });
+      if (created) navigate(eventPath(created));
+    },
     retry: () => void refetch(),
     refetchDecks: () => void refetchDecks(),
     tasks,

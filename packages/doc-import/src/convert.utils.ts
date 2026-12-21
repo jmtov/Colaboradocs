@@ -1,4 +1,4 @@
-import { sanitizeSectionHtml } from '@colaboradocs/review-core';
+import { sanitizeSectionHtml, slugify } from '@colaboradocs/review-core';
 
 export type ConvertOptions = { id: string; title?: string; version?: string };
 
@@ -21,14 +21,7 @@ export type ConvertedDocument = {
   warnings: string[];
 };
 
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+export { slugify };
 
 /** Un id de sección válido: slug de hasta 60 caracteres. */
 function sectionSlug(text: string): string {

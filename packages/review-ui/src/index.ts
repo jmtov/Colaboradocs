@@ -9,7 +9,13 @@ export type {
   PersonSheet,
   PersonSheetProps,
 } from './AccessPanel/AccessPanel.types';
-export { ApiRequestError, fetchSpace } from './api/review.api';
+export {
+  ApiRequestError,
+  fetchInvite,
+  fetchPublicEvent,
+  fetchSpace,
+  sendSignup,
+} from './api/review.api';
 export { default as BlockLayer } from './BlockLayer/BlockLayer';
 export { blockTextOf } from './BlockLayer/blockText.utils';
 export { default as CommentComposer } from './comments/CommentComposer/CommentComposer';

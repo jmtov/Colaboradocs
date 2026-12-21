@@ -32,6 +32,7 @@ export * from './review/review.types';
 export * from './review/threads.utils';
 export * from './shared/date.utils';
 export * from './shared/search.utils';
+export * from './shared/slug.utils';
 export * from './task/description.types';
 export * from './task/description.utils';
 export * from './task/task.constants';

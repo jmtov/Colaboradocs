@@ -681,6 +681,15 @@ export function createReviewStore(options: ReviewStoreOptions) {
       ) => api.savePersonOf(reviewerId, person, consent),
       choosePerson: (reviewerId: string, choice: PersonChoice) =>
         api.choosePerson(reviewerId, choice),
+      setSignupOpen: (id: string, open: boolean) => api.setSignupOpen(id, open),
+      approveSignup: (id: string, signupId: string, personId?: string) =>
+        api.approveSignup(id, signupId, personId),
+      rejectSignup: (id: string, signupId: string) =>
+        api.rejectSignup(id, signupId),
+      inviteToken: (id: string, personId: string) =>
+        api.fetchInviteToken(id, personId),
+      revokeInvite: (id: string, personId: string) =>
+        api.revokeInvite(id, personId),
       attachMaterial: (id: string, material: EventMaterial) =>
         api.attachMaterial(id, material),
       detachMaterial: (id: string, material: EventMaterial) =>

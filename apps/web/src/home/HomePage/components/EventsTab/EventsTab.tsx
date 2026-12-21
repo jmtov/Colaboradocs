@@ -6,8 +6,8 @@ import EventFormSheet from '@/event/components/EventFormSheet/EventFormSheet';
 import { eventPath, navigate } from '@/shared/router/router';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import AddCard from '../AddCard/AddCard';
-import Card from '../Card/Card';
 import CardGrid from '../CardGrid/CardGrid';
+import EventCard from '../EventCard/EventCard';
 import GridMessage from '../GridMessage/GridMessage';
 import styles from './EventsTab.module.css';
 
@@ -48,22 +48,7 @@ export default function EventsTab(props: Props) {
         onQuery={setQuery}
       />
       <CardGrid>
-        <For each={visible()}>
-          {(event) => (
-            <Card
-              href={eventPath(event.id)}
-              meta={[event.date, event.time].filter(Boolean).join(' · ')}
-              title={event.name}
-              description={event.place || 'Virtual'}
-              labels={event.labels}
-              footer={
-                <span>
-                  {event.attended} de {event.invited} asistieron
-                </span>
-              }
-            />
-          )}
-        </For>
+        <For each={visible()}>{(event) => <EventCard event={event} />}</For>
         <Show when={props.events.length === 0 && !props.isAdmin}>
           <GridMessage>
             <EmptyState icon={CalendarIcon} title="No tienes eventos" />

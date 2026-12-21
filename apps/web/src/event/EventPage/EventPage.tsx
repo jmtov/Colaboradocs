@@ -3,8 +3,11 @@ import { EmptyState, Menu, type MenuItem, Tabs } from '@enrique/ui';
 import CopyIcon from 'lucide-solid/icons/copy';
 import DownloadIcon from 'lucide-solid/icons/download';
 import EraserIcon from 'lucide-solid/icons/eraser';
+import GlobeIcon from 'lucide-solid/icons/globe';
+import LinkIcon from 'lucide-solid/icons/link';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import TrashIcon from 'lucide-solid/icons/trash';
+import UnlinkIcon from 'lucide-solid/icons/unlink';
 import UserMinusIcon from 'lucide-solid/icons/user-minus';
 import UserPlusIcon from 'lucide-solid/icons/user-plus';
 import UsersIcon from 'lucide-solid/icons/users';
@@ -16,8 +19,9 @@ import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
-import EventFacts from './components/EventFacts/EventFacts';
+import EventFacts from '../components/EventFacts/EventFacts';
 import GuestRow from './components/GuestRow/GuestRow';
+import SignupRow from './components/SignupRow/SignupRow';
 import { useEventPage } from './EventPage.hooks';
 import styles from './EventPage.module.css';
 
@@ -52,6 +56,22 @@ export default function EventPage(props: {
       onSelect: () => void page.download(),
     },
     {
+      icon: GlobeIcon,
+      label: page.event()?.signupOpen
+        ? 'Cerrar la inscripción'
+        : 'Abrir la inscripción',
+      onSelect: page.toggleSignup,
+    },
+    ...(page.event()?.signupOpen
+      ? [
+          {
+            icon: LinkIcon,
+            label: 'Copiar enlace de inscripción',
+            onSelect: page.copySignupLink,
+          },
+        ]
+      : []),
+    {
       icon: TrashIcon,
       label: 'Eliminar el evento',
       tone: 'danger',
@@ -64,6 +84,16 @@ export default function EventPage(props: {
       icon: PencilIcon,
       label: 'Editar datos',
       onSelect: () => void page.editPerson(guest),
+    },
+    {
+      icon: LinkIcon,
+      label: 'Copiar su enlace',
+      onSelect: () => void page.copyInvite(guest),
+    },
+    {
+      icon: UnlinkIcon,
+      label: 'Anular su enlace',
+      onSelect: () => page.revokeInvite(guest),
     },
     ...(page.isAdmin()
       ? ([
@@ -138,35 +168,65 @@ export default function EventPage(props: {
                       key: 'attended',
                       name: `Asistentes (${event().attended})`,
                     },
+                    ...(event().signupOpen || event().signups.length > 0
+                      ? [
+                          {
+                            key: 'pending' as const,
+                            name: `Pendientes (${event().signups.length})`,
+                          },
+                        ]
+                      : []),
                   ]}
                   active={page.view()}
                   onSelect={page.setView}
                 />
                 <Show
-                  when={event().guests.length > 0}
+                  when={page.view() !== 'pending'}
                   fallback={
-                    <EmptyState
-                      icon={UsersIcon}
-                      title="Todavía no hay nadie en la lista"
-                      action={{
-                        label: 'Agregar un invitado',
-                        icon: UserPlusIcon,
-                        onClick: () => void page.addPerson(false),
-                      }}
-                    />
+                    <ul class={styles.list}>
+                      <For
+                        each={event().signups}
+                        fallback={<li>No hay inscripciones por aprobar.</li>}
+                      >
+                        {(signup) => (
+                          <SignupRow
+                            signup={signup}
+                            onApprove={(personId) =>
+                              page.approve(signup, personId)
+                            }
+                            onReject={() => page.reject(signup)}
+                          />
+                        )}
+                      </For>
+                    </ul>
                   }
                 >
-                  <ul class={styles.list}>
-                    <For each={page.visible()}>
-                      {(guest) => (
-                        <GuestRow
-                          guest={guest}
-                          menu={guestMenu(guest)}
-                          onToggle={() => void page.toggle(guest)}
-                        />
-                      )}
-                    </For>
-                  </ul>
+                  <Show
+                    when={event().guests.length > 0}
+                    fallback={
+                      <EmptyState
+                        icon={UsersIcon}
+                        title="Todavía no hay nadie en la lista"
+                        action={{
+                          label: 'Agregar un invitado',
+                          icon: UserPlusIcon,
+                          onClick: () => void page.addPerson(false),
+                        }}
+                      />
+                    }
+                  >
+                    <ul class={styles.list}>
+                      <For each={page.visible()}>
+                        {(guest) => (
+                          <GuestRow
+                            guest={guest}
+                            menu={guestMenu(guest)}
+                            onToggle={() => void page.toggle(guest)}
+                          />
+                        )}
+                      </For>
+                    </ul>
+                  </Show>
                 </Show>
               </>
             )}

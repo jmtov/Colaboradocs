@@ -2,6 +2,7 @@ import type {
   Candidate,
   EventDetail,
   EventGuest,
+  Signup,
 } from '@colaboradocs/review-core';
 import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
@@ -12,6 +13,7 @@ import SelectSheet from '@/shared/ui/SelectSheet/SelectSheet';
 import EventFormSheet from '../components/EventFormSheet/EventFormSheet';
 import GuestFormSheet from '../components/GuestFormSheet/GuestFormSheet';
 import { candidateId, candidateItem } from '../event.utils';
+import { invitePath, signupPath } from '../PublicPage/public.utils';
 import { REFRESH_MS } from './EventPage.constants';
 import { type GuestView, guestsCsv, visibleGuests } from './EventPage.utils';
 
@@ -292,7 +294,95 @@ export function useEventPage(id: () => string) {
       },
     });
 
+  /**
+   * Copia una dirección de la app. El texto puede llegar después (hay que pedirlo): se entrega como
+   * promesa dentro del mismo toque, que si no Safari no deja copiar.
+   */
+  async function copy(path: Promise<string>, done: string) {
+    const link = path.then(
+      (value) => new URL(value, window.location.origin).href,
+    );
+    try {
+      if (typeof ClipboardItem === 'undefined') {
+        await navigator.clipboard.writeText(await link);
+      } else {
+        const blob = link.then(
+          (text) => new Blob([text], { type: 'text/plain' }),
+        );
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': blob }),
+        ]);
+      }
+      notify.success(done);
+    } catch {
+      notify.error('No se pudo copiar.');
+    }
+  }
+
+  const toggleSignup = () =>
+    void attempt(
+      () => review.events.setSignupOpen(id(), !event()?.signupOpen),
+      'No se pudo cambiar la inscripción.',
+    );
+
+  const copySignupLink = () =>
+    void copy(
+      Promise.resolve(signupPath(event()?.slug || id())),
+      'Enlace de inscripción copiado.',
+    );
+
+  const copyInvite = (guest: EventGuest) =>
+    copy(
+      review.events.inviteToken(id(), guest.id).then(invitePath),
+      `Enlace de ${guest.name} copiado.`,
+    );
+
+  const revokeInvite = (guest: EventGuest) =>
+    void overlay.confirm({
+      title: `¿Anular el enlace de ${guest.name}?`,
+      message:
+        'El enlace que ya tiene deja de servir. Puedes copiarle uno nuevo.',
+      confirmLabel: 'Anular',
+      action: async () => {
+        try {
+          await review.events.revokeInvite(id(), guest.id);
+        } catch {
+          notify.error('No se pudo anular.');
+          return false;
+        }
+        return true;
+      },
+    });
+
+  const approve = (signup: Signup, personId?: string) =>
+    void attempt(
+      () => review.events.approveSignup(id(), signup.id, personId),
+      'No se pudo aprobar.',
+    );
+
+  const reject = (signup: Signup) =>
+    void overlay.confirm({
+      title: `¿Rechazar a ${signup.name}?`,
+      message: 'Se borran los datos que envió.',
+      confirmLabel: 'Rechazar',
+      action: async () => {
+        try {
+          show(await review.events.rejectSignup(id(), signup.id));
+        } catch {
+          notify.error('No se pudo rechazar.');
+          return false;
+        }
+        return true;
+      },
+    });
+
   return {
+    toggleSignup,
+    copySignupLink,
+    copyInvite,
+    revokeInvite,
+    approve,
+    reject,
     show,
     event,
     failed,

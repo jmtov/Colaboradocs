@@ -138,6 +138,23 @@ function fakeApi(
           ]),
         );
       }
+      if (url === '/api/events') {
+        const event = {
+          date: '2027-01-05',
+          time: '',
+          place: 'Sede',
+          link: '',
+          description: '',
+          invited: 0,
+          attended: 0,
+        };
+        return json(
+          only([
+            { ...event, id: 'e1', name: 'Jornada de salud', labels: [LABEL] },
+            { ...event, id: 'e2', name: 'Jornada de tierra', labels: [OTHER] },
+          ]),
+        );
+      }
       if (url.startsWith('/api/tasks/people')) return json([]);
       if (url === '/api/tasks/managed-labels')
         return json(options.managed ?? []);
@@ -232,6 +249,10 @@ describe('página de una etiqueta', () => {
     await wait(600);
     expect(host.textContent).toContain('Visitar el puesto');
     expect(host.textContent).not.toContain('Otra cosa');
+    openSection('eventos');
+    await wait(600);
+    expect(host.textContent).toContain('Jornada de salud');
+    expect(host.textContent).not.toContain('Jornada de tierra');
   });
 
   it('«Nueva tarea» abre el formulario ya con la etiqueta y la guarda con ella', async () => {
@@ -335,7 +356,12 @@ describe('página de una etiqueta', () => {
     const tabs = [...host.querySelectorAll('nav a')].map((item) =>
       item.textContent?.trim(),
     );
-    expect(tabs).toEqual(['Documentos0', 'Presentaciones0', 'Tareas0']);
+    expect(tabs).toEqual([
+      'Documentos0',
+      'Presentaciones0',
+      'Tareas0',
+      'Eventos0',
+    ]);
     expect(buttons('Nuevo documento', host)).toHaveLength(1);
     openSection('tareas');
     await wait(600);

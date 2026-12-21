@@ -1,0 +1,14 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  width: min(100%, 34rem);
+  min-height: 100dvh;
+  padding: 0 var(--space-4) var(--space-7);
+  margin: 0 auto;
+}
+
+.text {
+  margin: 0;
+  color: var(--muted);
+}

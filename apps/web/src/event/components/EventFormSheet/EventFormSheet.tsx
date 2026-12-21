@@ -6,10 +6,11 @@ import {
   MAX_EVENT_LINK_LENGTH,
   MAX_EVENT_NAME_LENGTH,
   MAX_EVENT_PLACE_LENGTH,
+  MAX_EVENT_SLUG_LENGTH,
   normalizeLink,
   todayIso,
 } from '@colaboradocs/review-core';
-import { useReview } from '@colaboradocs/review-ui';
+import { ApiRequestError, useReview } from '@colaboradocs/review-ui';
 import {
   Group,
   PickerRow,
@@ -30,7 +31,11 @@ import { candidateId, candidateItem } from '../../event.utils';
 import GuestFormSheet from '../GuestFormSheet/GuestFormSheet';
 
 /** Devuelve el id del evento creado o editado. */
-type Props = SheetLayerProps<string> & { event?: EventDetail };
+type Props = SheetLayerProps<string> & {
+  event?: EventDetail;
+  /** Al crear desde una etiqueta: el evento nace con ella. */
+  labelId?: string;
+};
 
 type Field = 'name' | 'date' | 'place' | 'link';
 
@@ -45,9 +50,11 @@ export default function EventFormSheet(props: Props) {
     place: props.event?.place ?? '',
     link: props.event?.link ?? '',
     description: props.event?.description ?? '',
+    slug: props.event?.slug ?? '',
   });
   const [labelIds, setLabelIds] = createSignal(
-    props.event?.labels.map((label) => label.id) ?? [],
+    props.event?.labels.map((label) => label.id) ??
+      (props.labelId ? [props.labelId] : []),
   );
   const [guestIds, setGuestIds] = createSignal<string[]>([]);
   const [candidates, setCandidates] = createSignal<Candidate[]>([]);
@@ -128,8 +135,13 @@ export default function EventFormSheet(props: Props) {
           props.close(created.id);
         }
         return { ok: true };
-      } catch {
-        return { ok: false, message: 'No se pudo guardar el evento.' };
+      } catch (error) {
+        const reason =
+          error instanceof ApiRequestError ? error.details[0] : undefined;
+        return {
+          ok: false,
+          message: reason ?? 'No se pudo guardar el evento.',
+        };
       }
     },
   });
@@ -199,6 +211,13 @@ export default function EventFormSheet(props: Props) {
           value={fields().description}
           maxLength={MAX_EVENT_DESCRIPTION_LENGTH}
           onInput={(value) => set('description', value)}
+        />
+        <TextRow
+          label="Dirección de inscripción"
+          placeholder="Sale del nombre"
+          value={fields().slug ?? ''}
+          maxLength={MAX_EVENT_SLUG_LENGTH}
+          onInput={(value) => set('slug', value)}
         />
       </Group>
       <Group>

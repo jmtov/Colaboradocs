@@ -9,12 +9,15 @@ import type {
 import { editableFilter } from '@/access/editors.queries';
 import type { DataCipher } from '@/event/data.crypto';
 import { listGuests } from '@/event/person.queries';
+import { isSignupOpen, listSignups } from '@/event/signup.queries';
+import { freeSlug } from '@/event/slug.queries';
 import { auditStatements } from '@/shared/audit.queries';
 import { labelsByItem, setItemLabelsStatements } from '@/shared/label.queries';
 
 type Viewer = { id: string; isAdmin: boolean; isAgent?: boolean };
 
 const EVENT_SELECT = `SELECT g.id, g.name, g.date, g.time, g.place, g.link, g.description,
+  COALESCE(g.slug, '') AS slug,
   (SELECT COUNT(*) FROM event_guests x WHERE x.event_id = g.id) AS invited,
   (SELECT COUNT(*) FROM event_guests x WHERE x.event_id = g.id AND x.attended_at IS NOT NULL) AS attended
   FROM events g`;
@@ -71,6 +74,8 @@ export async function findEvent(
     labels: labels.get(id) ?? [],
     guests: await listGuests(db, cipher, id),
     materials: await listMaterials(db, id),
+    signupOpen: await isSignupOpen(db, id),
+    signups: await listSignups(db, cipher, id),
   };
 }
 
@@ -91,12 +96,13 @@ export async function insertEvent(
   now: string,
 ): Promise<string> {
   const id = crypto.randomUUID();
+  const slug = event.slug || (await freeSlug(db, event.name, event.date, id));
   await db.batch([
     db
       .prepare(
-        'INSERT INTO events (name, date, time, place, link, description, id, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO events (name, date, time, place, link, description, slug, id, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .bind(...fieldValues(event), id, now, actorId),
+      .bind(...fieldValues(event), slug, id, now, actorId),
     ...setItemLabelsStatements(db, 'event', id, event.labelIds),
     ...(event.guestIds ?? []).map((personId) =>
       // Solo quienes existen: un id que ya se borró se ignora.
@@ -115,12 +121,13 @@ export async function updateEvent(
   id: string,
   event: EventInput,
 ): Promise<void> {
+  const slug = event.slug || (await freeSlug(db, event.name, event.date, id));
   await db.batch([
     db
       .prepare(
-        'UPDATE events SET name = ?, date = ?, time = ?, place = ?, link = ?, description = ? WHERE id = ?',
+        'UPDATE events SET name = ?, date = ?, time = ?, place = ?, link = ?, description = ?, slug = ? WHERE id = ?',
       )
-      .bind(...fieldValues(event), id),
+      .bind(...fieldValues(event), slug, id),
     ...setItemLabelsStatements(db, 'event', id, event.labelIds),
   ]);
 }
@@ -129,6 +136,7 @@ export async function updateEvent(
 export async function deleteEvent(db: D1Database, id: string): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM event_guests WHERE event_id = ?').bind(id),
+    db.prepare('DELETE FROM event_signups WHERE event_id = ?').bind(id),
     db
       .prepare(
         "DELETE FROM resource_editors WHERE resource_type = 'event' AND resource_id = ?",

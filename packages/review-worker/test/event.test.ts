@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import type {
   Candidate,
   EventDetail,
@@ -258,5 +258,235 @@ describe('datos de contacto fuera del evento', () => {
     );
     expect(response.status).toBe(400);
     expect(await count('people')).toBe(1);
+  });
+});
+
+describe('inscripción pública', () => {
+  const open = (value = true) =>
+    authed(adminToken, `/admin/events/${eventId}/signup`, {
+      method: 'PUT',
+      body: JSON.stringify({ open: value }),
+    });
+  const anon = (path: string, body?: unknown, ip = '10.0.0.1') =>
+    SELF.fetch(`https://example.com/api/public${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': ip,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const signup = (body: unknown = { person, consent: true }, ip?: string) =>
+    anon(`/events/${eventId}/signups`, body, ip);
+  const detail = async (token = markerToken) =>
+    (await (await authed(token, `/events/${eventId}`)).json()) as EventDetail;
+  const rows = async (table: string) =>
+    (await env.DB.prepare(`SELECT * FROM ${table}`).all()).results;
+  const approve = async (body: unknown = {}) => {
+    const [pending] = (await detail()).signups;
+    return post(
+      markerToken,
+      `/events/${eventId}/signups/${pending?.id}/approve`,
+      body,
+    );
+  };
+  const inviteOf = async (personId: string) => {
+    const response = await authed(
+      markerToken,
+      `/events/${eventId}/guests/${personId}/invite`,
+    );
+    return ((await response.json()) as { token: string }).token;
+  };
+
+  it('cerrada por omisión; abierta solo muestra el nombre', async () => {
+    expect((await anon(`/events/${eventId}`)).status).toBe(404);
+    expect((await signup()).status).toBe(404);
+    await open();
+    expect(await (await anon(`/events/${eventId}`)).json()).toEqual({
+      name: 'Reunión',
+    });
+  });
+
+  it('queda pendiente y cifrada, sin entrar a la lista', async () => {
+    await open();
+    expect((await signup()).status).toBe(202);
+    const event = await detail();
+    expect(event.guests).toEqual([]);
+    expect(event.signups[0]).toMatchObject({ name: person.name, known: [] });
+    expect(JSON.stringify(await rows('event_signups'))).not.toMatch(
+      /Rosa|3001234567|Vereda/,
+    );
+    expect(await rows('people')).toEqual([]);
+  });
+
+  it('un teléfono ya guardado responde igual, y solo quien aprueba lo sabe', async () => {
+    await addGuest(adminToken, { person, consent: true });
+    await open();
+    const response = await signup();
+    expect([response.status, await response.text()]).toEqual([202, '']);
+    const [pending] = (await detail()).signups;
+    expect(pending?.known.map((item) => item.name)).toEqual([person.name]);
+  });
+
+  it('sin autorización no se guarda', async () => {
+    await open();
+    expect((await signup({ person })).status).toBe(400);
+    expect(await rows('event_signups')).toEqual([]);
+  });
+
+  it('limita los envíos por conexión', async () => {
+    await open();
+    for (let i = 0; i < 5; i++) expect((await signup()).status).toBe(202);
+    expect((await signup()).status).toBe(429);
+    expect((await signup(undefined, '10.0.0.2')).status).toBe(202);
+  });
+
+  it('cuenta juntas las direcciones de un mismo bloque IPv6', async () => {
+    await open();
+    for (let i = 0; i < 5; i++) await signup(undefined, `2001:db8:1:2::${i}`);
+    expect((await signup(undefined, '2001:db8:1:2:a:b:c:d')).status).toBe(429);
+    expect((await signup(undefined, '2001:db8:1:3::1')).status).toBe(202);
+  });
+
+  it('con el cupo lleno no recibe más, aunque sea otra conexión', async () => {
+    await open();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+       INSERT INTO event_signups (id, event_id, data_enc, phone_hash, created_at)
+       SELECT 'p' || i, ?1, 'x', 'x', '2027-01-01' FROM n`,
+    )
+      .bind(eventId)
+      .run();
+    expect((await signup()).status).toBe(429);
+    expect(await rows('event_signups')).toHaveLength(200);
+  });
+
+  it('aprobar la pasa a invitada; elegir una guardada no la duplica ni la cambia', async () => {
+    const added = await addGuest(adminToken, { person, consent: true });
+    const [saved] = ((await added.json()) as EventDetail).guests;
+    await open();
+    await signup({ person: { ...person, name: 'Impostor' }, consent: true });
+    expect((await approve({ personId: 'otra' })).status).toBe(400);
+    expect((await approve({ personId: saved?.id })).status).toBe(200);
+    const event = await detail();
+    expect(event.signups).toEqual([]);
+    expect(event.guests.map((guest) => guest.name)).toEqual([person.name]);
+    expect(await rows('people')).toHaveLength(1);
+  });
+
+  it('el enlace personal da el evento y deja de servir al anularlo', async () => {
+    await open();
+    await signup();
+    const approved = (await (await approve()).json()) as EventDetail;
+    const id = approved.guests[0]?.id ?? '';
+    const token = await inviteOf(id);
+    const seen = await anon('/invite', { token });
+    expect(await seen.json()).toEqual({
+      name: 'Reunión',
+      date: '2027-01-05',
+      time: '',
+      place: 'Sede',
+      link: '',
+      description: '',
+    });
+    expect((await anon('/invite', { token: `${token}x` })).status).toBe(404);
+    await authed(markerToken, `/events/${eventId}/guests/${id}/invite`, {
+      method: 'DELETE',
+    });
+    expect((await anon('/invite', { token })).status).toBe(404);
+    expect((await anon('/invite', { token: await inviteOf(id) })).status).toBe(
+      200,
+    );
+  });
+
+  it('pasada la fecha se cierra, se borran los pendientes y el enlace muere', async () => {
+    await open();
+    await signup();
+    await approve();
+    const id = (await detail()).guests[0]?.id ?? '';
+    const token = await inviteOf(id);
+    await signup();
+    await env.DB.prepare("UPDATE events SET date = '2020-01-01'").run();
+    expect((await anon(`/events/${eventId}`)).status).toBe(404);
+    expect((await anon('/invite', { token })).status).toBe(404);
+    expect((await detail()).signups).toEqual([]);
+    expect(await rows('event_signups')).toEqual([]);
+  });
+
+  it('abrirla es de admins, y el agente no ve los pendientes', async () => {
+    const path = `/admin/events/${eventId}/signup`;
+    const body = JSON.stringify({ open: true });
+    expect(
+      (await authed(markerToken, path, { method: 'PUT', body })).status,
+    ).toBe(403);
+    await open();
+    await signup();
+    const agent = await createReviewer('Claude', { isAgent: true });
+    const token = await tokenFor(agent, DEVICE_A);
+    const response = await authed(token, `/admin/events/${eventId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Otra' }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).not.toContain(person.name);
+    expect((await authed(token, `/events/${eventId}`)).status).toBe(404);
+  });
+});
+
+describe('dirección de inscripción', () => {
+  const create = async (body: object) => {
+    const response = await post(adminToken, '/admin/events', {
+      name: 'Planeación 2027',
+      date: '2027-02-01',
+      place: 'Sede',
+      ...body,
+    });
+    return response;
+  };
+  const slugOf = async (response: Response) => {
+    const { id } = (await response.json()) as { id: string };
+    const detail = await authed(adminToken, `/events/${id}`);
+    return { id, slug: ((await detail.json()) as EventDetail).slug };
+  };
+  const open = (id: string) =>
+    authed(adminToken, `/admin/events/${id}/signup`, {
+      method: 'PUT',
+      body: JSON.stringify({ open: true }),
+    });
+  const publicName = async (key: string) =>
+    (await SELF.fetch(`https://example.com/api/public/events/${key}`)).status;
+
+  it('sale del nombre, sin repetirse, y sirve para inscribirse igual que el id', async () => {
+    const first = await slugOf(await create({}));
+    const second = await slugOf(await create({}));
+    expect([first.slug, second.slug]).toEqual([
+      'planeacion-2027',
+      'planeacion-2027-2027-02-01',
+    ]);
+    await open(first.id);
+    expect(await publicName('planeacion-2027')).toBe(200);
+    expect(await publicName(first.id)).toBe(200);
+  });
+
+  it('se puede cambiar, sin pisar la de otro, y la anterior deja de servir', async () => {
+    const first = await slugOf(await create({}));
+    const other = await slugOf(await create({ slug: 'Otra Cosa' }));
+    expect(other.slug).toBe('otra-cosa');
+    await open(first.id);
+    const patch = (slug: string) =>
+      authed(adminToken, `/admin/events/${first.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ slug }),
+      });
+    expect((await patch('otra-cosa')).status).toBe(409);
+    expect((await patch('enero')).status).toBe(200);
+    expect(await publicName('enero')).toBe(200);
+    expect(await publicName('planeacion-2027')).toBe(404);
+  });
+
+  it('un evento de antes la recibe al abrir la inscripción', async () => {
+    await env.DB.prepare('UPDATE events SET slug = NULL').run();
+    await open(eventId);
+    expect(await publicName('reunion')).toBe(200);
   });
 });

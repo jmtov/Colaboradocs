@@ -226,6 +226,9 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - La lista de asistentes la siguen viendo solo admins y quienes marcan.
 - Antes de desplegar: pruebas y revisión de seguridad.
 - No evita que alguien aprobado reenvíe el lugar ni que un infiltrado pase la aprobación.
+- Por ahora **sin Turnstile** (decisión de 2026-12-21): un bot que cambie de conexión puede llenar los pendientes de un evento. Límite: 5 envíos por hora y por conexión, 200 pendientes.
+
+*Estado (2026-12-21):* escrita, aprobada y probada, con dirección legible por evento y eventos en la página de cada etiqueta. Falta: deploy y, si aparece abuso, Turnstile.
 
 ## Cuando haya un disparador
 
