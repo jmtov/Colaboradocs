@@ -3,14 +3,14 @@ import ImageIcon from 'lucide-solid/icons/image';
 import LogOutIcon from 'lucide-solid/icons/log-out';
 import TrashIcon from 'lucide-solid/icons/trash';
 import XIcon from 'lucide-solid/icons/x';
-import { For, Show } from 'solid-js';
+import { For, type JSX, Show } from 'solid-js';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
 import ThemeSwitch from '@/shared/ui/ThemeSwitch/ThemeSwitch';
 import { useProfilePanel } from './ProfilePanel.hooks';
 import styles from './ProfilePanel.module.css';
 
 /** El perfil: quién eres, el tema y los dispositivos con sesión. */
-export default function ProfilePanel() {
+export default function ProfilePanel(props: { extra?: JSX.Element }) {
   const profile = useProfilePanel();
   let fileInput: HTMLInputElement | undefined;
 
@@ -68,6 +68,8 @@ export default function ProfilePanel() {
           </Group>
         )}
       </Show>
+
+      {props.extra}
 
       <div class={styles.block}>
         <SectionTitle>Dispositivos</SectionTitle>

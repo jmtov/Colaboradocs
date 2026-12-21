@@ -222,3 +222,34 @@ export async function listCandidates(
   }
   return candidates.sort(byName);
 }
+
+/** El acceso al que está enlazada la persona; `undefined` si no existe. */
+export async function reviewerOfPerson(
+  db: D1Database,
+  id: string,
+): Promise<string | null | undefined> {
+  const row = await db
+    .prepare('SELECT reviewer_id FROM people WHERE id = ?')
+    .bind(id)
+    .first<{ reviewer_id: string | null }>();
+  return row ? row.reviewer_id : undefined;
+}
+
+/** Junta dos fichas de la misma persona: la asistencia de `drop` pasa a `keep` y `drop` se borra. */
+export async function mergePeople(
+  db: D1Database,
+  keep: string,
+  drop: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO event_guests (event_id, person_id, invited_at, attended_at, attended_by)
+       SELECT event_id, ?1, invited_at, attended_at, attended_by FROM event_guests WHERE person_id = ?2
+       ON CONFLICT (event_id, person_id) DO UPDATE SET
+         attended_at = COALESCE(event_guests.attended_at, excluded.attended_at),
+         attended_by = COALESCE(event_guests.attended_by, excluded.attended_by)`,
+    )
+    .bind(keep, drop)
+    .run();
+  await deletePerson(db, drop);
+}

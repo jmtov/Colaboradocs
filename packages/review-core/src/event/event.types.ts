@@ -75,3 +75,13 @@ export type GuestPatch = Partial<PersonInput> & { attended?: boolean };
 
 /** Un documento o una presentación asociados a un evento. */
 export type EventMaterial = { kind: 'document' | 'deck'; id: string };
+
+/** Los datos de alguien del equipo, como los ve un admin en su ficha. */
+export type PersonLink = {
+  person: Person | null;
+  /** Otras personas guardadas con el mismo teléfono. */
+  duplicates: PersonMatch[];
+};
+
+/** Con cuál se queda el acceso; `drop` se junta con ella (su asistencia incluida) y desaparece. */
+export type PersonChoice = { keep: string; drop?: string };

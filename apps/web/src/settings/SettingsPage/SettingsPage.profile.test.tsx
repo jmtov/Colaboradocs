@@ -63,6 +63,7 @@ function fakeApi(devicesFail = false, hasAvatar = false) {
         return new Response(null, { status: 204 });
       }
       if (method !== 'GET') calls.push({ method, url });
+      if (url === '/api/me/person') return json(null);
       if (url === '/api/space') return json({ name: 'Mi espacio' });
       if (url === '/api/documents') return json([]);
       if (url === '/api/tasks') return json([]);

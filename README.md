@@ -112,7 +112,7 @@ Para actualizar la app (no los documentos): `npm run build && npm run deploy -w 
 
 ### Eventos
 
-Un admin crea el evento (fecha, hora, lugar o enlace, descripción y etiquetas), elige en «Quién marca» quién lleva la asistencia y le asocia materiales. Cada **persona** (nombre, teléfono, barrio o vereda, municipio y autorización) se guarda una sola vez y sirve para otros eventos; puede estar enlazada a alguien del equipo. Si el teléfono ya existe, se ofrece a esa persona en vez de duplicarla. Quien marca sin ser admin solo ve al equipo en la lista para agregar. Marcar pide señal en el lugar. Migraciones `0040` a `0043`: rehacen tablas, así que **respaldo antes, y aplicarlas antes del deploy**.
+Un admin crea el evento (fecha, hora, lugar o enlace, descripción y etiquetas), elige en «Quién marca» quién lleva la asistencia y le asocia materiales. Cada **persona** (nombre, teléfono, barrio o vereda, municipio y autorización) se guarda una sola vez y sirve para otros eventos; puede estar enlazada a alguien del equipo. Si el teléfono ya existe, se ofrece a esa persona en vez de duplicarla. Quien marca sin ser admin solo ve al equipo en la lista para agregar. Marcar pide señal en el lugar. Los datos de contacto se editan también fuera del evento: cada quien los suyos en Configuración → Perfil (`/api/me/person`, que nunca busca ni enlaza por teléfono) y un admin, en la ficha de cada persona en Accesos, donde también enlaza a alguien ya guardado o junta dos fichas repetidas. Migraciones `0040` a `0043`: rehacen tablas, así que **respaldo antes, y aplicarlas antes del deploy**.
 
 ### Datos personales de los eventos
 

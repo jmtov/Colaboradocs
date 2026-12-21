@@ -40,6 +40,9 @@ import type {
   NewTask,
   Notifications,
   Person,
+  PersonChoice,
+  PersonInput,
+  PersonLink,
   PersonProfile,
   Pin,
   ResourceAccess,
@@ -364,6 +367,55 @@ export function createReviewApi(options: ApiOptions) {
     async deleteEvent(id: string): Promise<void> {
       await request(`/events/${id}`, { method: 'DELETE' }, '/admin');
     },
+    async fetchMyPerson(): Promise<Person | null> {
+      const response = await request('/person', {}, '/me');
+      return (await response.json()) as Person | null;
+    },
+
+    async saveMyPerson(person: PersonInput, consent: boolean) {
+      const response = await request(
+        '/person',
+        { method: 'PUT', body: JSON.stringify({ person, consent }) },
+        '/me',
+      );
+      return (await response.json()) as Person;
+    },
+
+    async deleteMyPerson(): Promise<void> {
+      await request('/person', { method: 'DELETE' }, '/me');
+    },
+
+    async fetchPersonOf(reviewerId: string): Promise<PersonLink> {
+      const response = await request(
+        `/people/by-reviewer/${encodeURIComponent(reviewerId)}`,
+        {},
+        '/admin',
+      );
+      return (await response.json()) as PersonLink;
+    },
+
+    async savePersonOf(
+      reviewerId: string,
+      person: PersonInput,
+      consent: boolean,
+    ) {
+      const response = await request(
+        `/people/by-reviewer/${encodeURIComponent(reviewerId)}`,
+        { method: 'PUT', body: JSON.stringify({ person, consent }) },
+        '/admin',
+      );
+      return (await response.json()) as PersonLink;
+    },
+
+    async choosePerson(reviewerId: string, choice: PersonChoice) {
+      const response = await request(
+        `/people/by-reviewer/${encodeURIComponent(reviewerId)}/choose`,
+        { method: 'POST', body: JSON.stringify(choice) },
+        '/admin',
+      );
+      return (await response.json()) as PersonLink;
+    },
+
     async attachMaterial(eventId: string, material: EventMaterial) {
       const response = await request(
         `/events/${encodeURIComponent(eventId)}/materials`,

@@ -1,9 +1,12 @@
 import type { PersonSheetProps } from '@colaboradocs/review-ui';
+import type { JSX } from 'solid-js';
 import FormSheet from '@/shared/ui/FormSheet/FormSheet';
 import PersonForm from '../PersonForm/PersonForm';
 
 /** El formulario de la persona (Personas, para agregar o editar) en una hoja inferior. Resuelve con `true` si se guardó; sin resultado si se cancela. */
-export default function PersonFormSheet(props: PersonSheetProps) {
+export default function PersonFormSheet(
+  props: PersonSheetProps & { extra?: JSX.Element },
+) {
   return (
     <FormSheet
       open={props.open}
@@ -25,6 +28,7 @@ export default function PersonFormSheet(props: PersonSheetProps) {
         onSaved={() => props.close(true)}
         onCancel={() => props.close()}
       />
+      {props.extra}
     </FormSheet>
   );
 }

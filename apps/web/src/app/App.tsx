@@ -9,6 +9,7 @@ import DocumentBar from '@/document/DocumentPage/DocumentBar/DocumentBar';
 import DocumentPage from '@/document/DocumentPage/DocumentPage';
 import DocumentSkeleton from '@/document/DocumentPage/DocumentSkeleton/DocumentSkeleton';
 import EditorSkeleton from '@/document/EditorPage/EditorSkeleton/EditorSkeleton';
+import ContactData from '@/event/components/ContactData/ContactData';
 import EventPage from '@/event/EventPage/EventPage';
 import EventMaterials from '@/home/EventMaterials/EventMaterials';
 import HomePage from '@/home/HomePage/HomePage';
@@ -141,7 +142,12 @@ export default function App() {
               </Match>
               <Match when={app.settingsPage()}>
                 {/* Sin `keyed`: cambiar de sección no vuelve a armar el marco, y así los tabs se animan. */}
-                {(page) => <SettingsPage page={page()} />}
+                {(page) => (
+                  <SettingsPage
+                    page={page()}
+                    contact={(reviewer) => <ContactData reviewer={reviewer} />}
+                  />
+                )}
               </Match>
               <Match when={app.labelId()} keyed>
                 {(id) => <LabelPage id={id} />}

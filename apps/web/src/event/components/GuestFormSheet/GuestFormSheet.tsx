@@ -36,6 +36,13 @@ type Props = SheetLayerProps<GuestResult> & {
   guest?: EventGuest;
   /** Alguien del equipo sin datos: queda enlazado a su acceso, con el nombre ya puesto. */
   team?: { reviewerId: string; name: string };
+  /** Los datos de un acceso, fuera de un evento: se guardan con `save`. */
+  contact?: {
+    /** Lo que ya tiene guardado; sin esto se piden con la autorización. */
+    person: PersonInput | null;
+    name: string;
+    save: (person: PersonInput, consent: boolean) => Promise<void>;
+  };
   /** En la puerta: la persona nueva queda marcada como que asistió. */
   attended?: boolean;
 };
@@ -53,11 +60,19 @@ const FIELDS = [
 /** Agregar o editar un asistente. Si el teléfono ya existe, ofrece a esa persona en vez de duplicarla. */
 export default function GuestFormSheet(props: Props) {
   const review = useReview();
+  const stored = () => props.guest ?? props.contact?.person ?? undefined;
   const [values, setValues] = createSignal<Values>({
-    name: props.guest?.name ?? props.team?.name ?? '',
-    phone: props.guest?.phone ?? '',
-    neighborhood: props.guest?.neighborhood ?? '',
-    municipality: props.guest?.municipality ?? '',
+    name:
+      props.guest?.name ??
+      props.contact?.person?.name ??
+      props.team?.name ??
+      props.contact?.name ??
+      '',
+    phone: props.guest?.phone ?? props.contact?.person?.phone ?? '',
+    neighborhood:
+      props.guest?.neighborhood ?? props.contact?.person?.neighborhood ?? '',
+    municipality:
+      props.guest?.municipality ?? props.contact?.person?.municipality ?? '',
     consent: false,
   });
   /** Quienes ya tienen ese teléfono. */
@@ -110,13 +125,17 @@ export default function GuestFormSheet(props: Props) {
       ...(current.municipality.trim()
         ? {}
         : { municipality: 'Escribe el municipio.' }),
-      ...(props.guest || current.consent
+      ...(stored() || current.consent
         ? {}
         : { consent: 'Sin autorización no se puede guardar.' }),
     }),
     save: async (current) => {
       try {
-        if (props.guest && props.eventId) {
+        if (props.contact) {
+          const { consent, ...person } = current;
+          await props.contact.save(person, consent);
+          props.close({});
+        } else if (props.guest && props.eventId) {
           const { consent: _, ...person } = current;
           props.close({
             event: await review.events.patchGuest(
@@ -139,6 +158,11 @@ export default function GuestFormSheet(props: Props) {
     },
   });
 
+  function title() {
+    if (stored()) return 'Editar datos';
+    return props.contact ? 'Datos de contacto' : 'Agregar persona';
+  }
+
   function set<Key extends keyof Values>(key: Key, value: Values[Key]) {
     setValues((current) => ({ ...current, [key]: value }));
     form.clear(key);
@@ -149,7 +173,7 @@ export default function GuestFormSheet(props: Props) {
     <FormSheet
       open={props.open}
       kicker="Personas"
-      title={props.guest ? 'Editar datos' : 'Agregar persona'}
+      title={title()}
       onClose={props.onClose}
       fullScreen
     >
@@ -167,7 +191,7 @@ export default function GuestFormSheet(props: Props) {
             />
           )}
         </For>
-        <Show when={!props.guest}>
+        <Show when={!stored()}>
           <CheckRow
             label="Autoriza guardar sus datos"
             hint="Para registrar su asistencia y contactarle."

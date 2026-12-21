@@ -9,6 +9,8 @@ import type {
   LiveStatus,
   NewComment,
   NewGuest,
+  PersonChoice,
+  PersonInput,
   PersonRef,
   PresenceEvent,
   ResourceType,
@@ -667,6 +669,18 @@ export function createReviewStore(options: ReviewStoreOptions) {
         api.patchGuest(id, personId, patch),
       removeGuest: (id: string, personId: string) =>
         api.removeGuest(id, personId),
+      myPerson: () => api.fetchMyPerson(),
+      saveMyPerson: (person: PersonInput, consent: boolean) =>
+        api.saveMyPerson(person, consent),
+      deleteMyPerson: () => api.deleteMyPerson(),
+      personOf: (reviewerId: string) => api.fetchPersonOf(reviewerId),
+      savePersonOf: (
+        reviewerId: string,
+        person: PersonInput,
+        consent: boolean,
+      ) => api.savePersonOf(reviewerId, person, consent),
+      choosePerson: (reviewerId: string, choice: PersonChoice) =>
+        api.choosePerson(reviewerId, choice),
       attachMaterial: (id: string, material: EventMaterial) =>
         api.attachMaterial(id, material),
       detachMaterial: (id: string, material: EventMaterial) =>
