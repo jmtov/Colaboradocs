@@ -1,12 +1,14 @@
 import type { DeckListItem } from '@colaboradocs/deck-core';
 import type { EventDetail, EventMaterial } from '@colaboradocs/review-core';
 import { useNotify, useReview } from '@colaboradocs/review-ui';
-import { Button, Collapsible, SelectSheet, useOverlay } from '@enrique/ui';
+import { Collapsible, SelectSheet, useOverlay } from '@enrique/ui';
 import PaperclipIcon from 'lucide-solid/icons/paperclip';
 import { createResource, For, Show } from 'solid-js';
+import AddCard from '../HomePage/components/AddCard/AddCard';
 import CardGrid from '../HomePage/components/CardGrid/CardGrid';
 import DeckCard from '../HomePage/components/DeckCard/DeckCard';
 import DocumentCard from '../HomePage/components/DocumentCard/DocumentCard';
+import styles from './EventMaterials.module.css';
 
 type Props = {
   event: EventDetail;
@@ -93,39 +95,36 @@ export default function EventMaterials(props: Props) {
   return (
     <Show when={props.isAdmin || count() > 0}>
       <Collapsible
+        class={styles.materials}
         title="Materiales"
+        icon={PaperclipIcon}
         note={`(${count()})`}
         noteAlways
-        aside={
-          <Show when={props.isAdmin}>
-            <Button
-              size="sm"
-              icon={PaperclipIcon}
-              onClick={() => void choose()}
-            >
-              Asociar
-            </Button>
-          </Show>
-        }
       >
-        <Show when={count() > 0}>
-          <CardGrid>
-            <For each={documents()}>
-              {(document) => (
-                <DocumentCard document={document} isAdmin={props.isAdmin} />
-              )}
-            </For>
-            <For each={presentations()}>
-              {(deck) => (
-                <DeckCard
-                  deck={deck}
-                  isAdmin={props.isAdmin}
-                  onChange={() => void refetch()}
-                />
-              )}
-            </For>
-          </CardGrid>
-        </Show>
+        {' '}
+        <CardGrid>
+          <For each={documents()}>
+            {(document) => (
+              <DocumentCard document={document} isAdmin={props.isAdmin} />
+            )}
+          </For>
+          <For each={presentations()}>
+            {(deck) => (
+              <DeckCard
+                deck={deck}
+                isAdmin={props.isAdmin}
+                onChange={() => void refetch()}
+              />
+            )}
+          </For>
+          <Show when={props.isAdmin}>
+            <AddCard
+              label="Asociar"
+              hint="Documentos y presentaciones"
+              onClick={() => void choose()}
+            />
+          </Show>
+        </CardGrid>
       </Collapsible>
     </Show>
   );

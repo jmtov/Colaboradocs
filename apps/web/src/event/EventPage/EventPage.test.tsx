@@ -359,6 +359,42 @@ describe('página de un evento', () => {
     expect(asked()).toBe(times);
   });
 
+  it('el buscador filtra también los pendientes y el conteo sale bajo los tabs', async () => {
+    fakeApi();
+    const host = mount(false);
+    await wait(400);
+    button('Pendientes (1)', host).click();
+    await wait(200);
+    const search = host.querySelector<HTMLInputElement>(
+      'input[type="search"], input',
+    );
+    if (!search) throw new Error('falta el buscador');
+    search.value = 'zzz';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(200);
+    expect(host.textContent).not.toContain('Pedro Nuevo');
+    expect(host.textContent).toContain('Nada coincide');
+    expect(host.textContent).toContain('0 de 1');
+    const summary = [...host.querySelectorAll('p')].find((item) =>
+      item.textContent?.includes('0 de 1'),
+    );
+    expect(
+      host
+        .querySelector('nav, [role="tablist"]')
+        ?.compareDocumentPosition(summary as Node),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('un tab vacío explica qué hacer', async () => {
+    fakeApi();
+    const host = mount();
+    await wait(400);
+    button('Asistentes (0)', host).click();
+    await wait(200);
+    expect(host.textContent).toContain('Todavía no ha llegado nadie');
+    expect(host.textContent).toContain('Marca a cada persona en Invitadxs');
+  });
+
   it('el CSV se pide por la ruta que queda anotada', async () => {
     const calls = fakeApi();
     URL.createObjectURL = () => 'blob:x';

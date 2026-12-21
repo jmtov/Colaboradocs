@@ -1,0 +1,16 @@
+/* La cabecera plegable se lee como una línea más de los datos del evento: mismo ícono, tamaño y espacio; el título, en negrilla. */
+.materials h2 {
+  display: flex;
+  line-height: inherit;
+}
+
+.materials [data-part="collapsible-toggle"] {
+  gap: var(--space-3);
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+.materials [data-part="collapsible-toggle"] > span[aria-hidden] > svg {
+  width: var(--font-size-md);
+  height: var(--font-size-md);
+}

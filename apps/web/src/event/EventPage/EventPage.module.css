@@ -18,3 +18,31 @@
   margin: 0;
   list-style: none;
 }
+
+/* La línea llega a los bordes de la ventana; el recorte del contenedor evita que una barra de scroll clásica la desborde. */
+.shell {
+  overflow-x: clip;
+}
+
+.divider {
+  width: 100vw;
+  height: 0;
+  /* Arriba, el mismo aire que hay dentro del encabezado (la página ya deja --space-4). */
+  margin: calc(var(--page-header-gap) - var(--space-4)) calc(50% - 50vw) 0;
+  border: 0;
+  border-top: var(--border-w) solid var(--line);
+}
+
+.summary {
+  margin: 0;
+  font: var(--font-weight-medium) var(--font-size-xs) var(--font-mono);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Los datos y los materiales, con el mismo espacio entre líneas. */
+.facts {
+  display: grid;
+  gap: var(--space-2);
+}

@@ -1,9 +1,10 @@
 import type { EventDetail, EventGuest } from '@colaboradocs/review-core';
-import { EmptyState, Menu, type MenuItem, Tabs } from '@enrique/ui';
+import { Button, EmptyState, Menu, type MenuItem, Tabs } from '@enrique/ui';
 import CopyIcon from 'lucide-solid/icons/copy';
 import DownloadIcon from 'lucide-solid/icons/download';
 import EraserIcon from 'lucide-solid/icons/eraser';
 import GlobeIcon from 'lucide-solid/icons/globe';
+import InboxIcon from 'lucide-solid/icons/inbox';
 import LinkIcon from 'lucide-solid/icons/link';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import TrashIcon from 'lucide-solid/icons/trash';
@@ -18,12 +19,18 @@ import Hero from '@/shared/ui/Hero/Hero';
 import IslandBar from '@/shared/ui/IslandBar/IslandBar';
 import ListFilter from '@/shared/ui/ListFilter/ListFilter';
 import LoadFailure from '@/shared/ui/LoadFailure/LoadFailure';
-import PrimaryAction from '@/shared/ui/PrimaryAction/PrimaryAction';
 import EventFacts from '../components/EventFacts/EventFacts';
 import GuestRow from './components/GuestRow/GuestRow';
 import SignupRow from './components/SignupRow/SignupRow';
 import { useEventPage } from './EventPage.hooks';
 import styles from './EventPage.module.css';
+
+/** Por qué no hay pendientes a la vista. */
+function pendingHint(event: EventDetail) {
+  if (event.signups.length > 0) return 'Prueba con otro nombre o teléfono.';
+  if (!event.signupOpen) return 'La inscripción está cerrada.';
+  return 'Quien se inscriba con el enlace aparece aquí para que lo apruebes.';
+}
 
 /** Un evento: cuántos llegaron, la lista para marcar en la puerta y, para admins, invitar y exportar. */
 export default function EventPage(props: {
@@ -120,123 +127,168 @@ export default function EventPage(props: {
         title={<span>{page.event()?.name}</span>}
         actions={
           <Show when={page.event()}>
-            <PrimaryAction
-              icon={UserPlusIcon}
-              text="Agregar"
-              label="Agregar una persona que llegó"
-              onClick={() => void page.addPerson(true)}
-            />
             <Show when={page.isAdmin()}>
               <Menu label="Opciones del evento" items={adminMenu()} />
             </Show>
           </Show>
         }
       />
-      <main class={styles.page}>
-        <Switch>
-          <Match when={page.failed()}>
-            <LoadFailure subject="el evento" onRetry={page.retry} />
-          </Match>
-          <Match when={page.event()}>
-            {(event) => (
-              <>
-                <header class={styles.header}>
-                  <Hero
-                    title={event().name}
-                    version=""
-                    eyebrow="Evento"
-                    lead={event().description || undefined}
-                  />
-                  <EventFacts event={event()} />
-                </header>
-                <props.materials
-                  event={event()}
-                  isAdmin={page.isAdmin()}
-                  onChange={page.show}
-                />
-                <ListFilter
-                  summary={
-                    page.visible().length === event().guests.length
-                      ? null
-                      : `${page.visible().length} de ${event().guests.length}`
-                  }
-                  placeholder="Buscar por nombre o teléfono"
-                  query={page.query()}
-                  onQuery={page.setQuery}
-                />
-                <Tabs
-                  label="Quiénes mostrar"
-                  tabs={[
-                    { key: 'all', name: `Invitadxs (${event().invited})` },
-                    {
-                      key: 'attended',
-                      name: `Asistentes (${event().attended})`,
-                    },
-                    ...(event().signupOpen || event().signups.length > 0
-                      ? [
-                          {
-                            key: 'pending' as const,
-                            name: `Pendientes (${event().signups.length})`,
-                          },
-                        ]
-                      : []),
-                  ]}
-                  active={page.view()}
-                  onSelect={page.setView}
-                />
-                <Show
-                  when={page.view() !== 'pending'}
-                  fallback={
-                    <ul class={styles.list}>
-                      <For
-                        each={event().signups}
-                        fallback={<li>No hay inscripciones por aprobar.</li>}
-                      >
-                        {(signup) => (
-                          <SignupRow
-                            signup={signup}
-                            onApprove={(personId) =>
-                              page.approve(signup, personId)
-                            }
-                            onReject={() => page.reject(signup)}
-                          />
-                        )}
-                      </For>
-                    </ul>
-                  }
-                >
-                  <Show
-                    when={event().guests.length > 0}
-                    fallback={
-                      <EmptyState
-                        icon={UsersIcon}
-                        title="Todavía no hay nadie en la lista"
-                        action={{
-                          label: 'Agregar un invitado',
-                          icon: UserPlusIcon,
-                          onClick: () => void page.addPerson(false),
-                        }}
+      <div class={styles.shell}>
+        <main class={styles.page}>
+          <Switch>
+            <Match when={page.failed()}>
+              <LoadFailure subject="el evento" onRetry={page.retry} />
+            </Match>
+            <Match when={page.event()}>
+              {(event) => (
+                <>
+                  <header class={styles.header}>
+                    <Hero
+                      title={event().name}
+                      version=""
+                      eyebrow="Evento"
+                      lead={event().description || undefined}
+                    />
+                    <div class={styles.facts}>
+                      <EventFacts event={event()} />
+                      <props.materials
+                        event={event()}
+                        isAdmin={page.isAdmin()}
+                        onChange={page.show}
                       />
+                    </div>
+                  </header>
+                  <hr class={styles.divider} />
+                  <ListFilter
+                    summary={null}
+                    placeholder="Buscar por nombre o teléfono"
+                    query={page.query()}
+                    onQuery={page.setQuery}
+                  >
+                    <Button
+                      icon={UserPlusIcon}
+                      variant="solid"
+                      aria-label="Agregar una persona que llegó"
+                      onClick={() => void page.addPerson(true)}
+                    >
+                      Agregar
+                    </Button>
+                  </ListFilter>
+                  <Tabs
+                    label="Quiénes mostrar"
+                    tabs={[
+                      { key: 'all', name: `Invitadxs (${event().invited})` },
+                      {
+                        key: 'attended',
+                        name: `Asistentes (${event().attended})`,
+                      },
+                      ...(event().signupOpen || event().signups.length > 0
+                        ? [
+                            {
+                              key: 'pending' as const,
+                              name: `Pendientes (${event().signups.length})`,
+                            },
+                          ]
+                        : []),
+                    ]}
+                    active={page.view()}
+                    onSelect={page.setView}
+                  />
+                  <Show when={page.summary()}>
+                    {(text) => (
+                      <p class={styles.summary} aria-live="polite">
+                        {text()}
+                      </p>
+                    )}
+                  </Show>
+                  <Show
+                    when={page.view() !== 'pending'}
+                    fallback={
+                      <ul class={styles.list}>
+                        <For
+                          each={page.visibleSignups()}
+                          fallback={
+                            <li>
+                              <EmptyState
+                                icon={InboxIcon}
+                                title={
+                                  event().signups.length === 0
+                                    ? 'No hay inscripciones por aprobar'
+                                    : 'Nada coincide'
+                                }
+                                description={pendingHint(event())}
+                              />
+                            </li>
+                          }
+                        >
+                          {(signup) => (
+                            <SignupRow
+                              signup={signup}
+                              onApprove={(personId) =>
+                                page.approve(signup, personId)
+                              }
+                              onReject={() => page.reject(signup)}
+                            />
+                          )}
+                        </For>
+                      </ul>
                     }
                   >
-                    <ul class={styles.list}>
-                      <For each={page.visible()}>
-                        {(guest) => (
-                          <GuestRow
-                            guest={guest}
-                            menu={guestMenu(guest)}
-                            onToggle={() => void page.toggle(guest)}
-                          />
-                        )}
-                      </For>
-                    </ul>
+                    <Show
+                      when={event().guests.length > 0}
+                      fallback={
+                        <EmptyState
+                          icon={UsersIcon}
+                          title="Todavía no hay nadie en la lista"
+                          description="Agrega a quienes vayas invitando o vayan llegando."
+                          action={{
+                            label: 'Agregar un invitado',
+                            icon: UserPlusIcon,
+                            onClick: () => void page.addPerson(false),
+                          }}
+                        />
+                      }
+                    >
+                      <ul class={styles.list}>
+                        <For
+                          each={page.visible()}
+                          fallback={
+                            <li>
+                              <EmptyState
+                                icon={UsersIcon}
+                                title={
+                                  page.view() === 'attended' &&
+                                  event().attended === 0
+                                    ? 'Todavía no ha llegado nadie'
+                                    : 'Nada coincide'
+                                }
+                                description={
+                                  page.view() === 'attended' &&
+                                  event().attended === 0
+                                    ? 'Marca a cada persona en Invitadxs cuando llegue, o súmala con «Agregar».'
+                                    : 'Prueba con otro nombre o teléfono.'
+                                }
+                              />
+                            </li>
+                          }
+                        >
+                          {(guest) => (
+                            <GuestRow
+                              guest={guest}
+                              menu={guestMenu(guest)}
+                              onToggle={() => void page.toggle(guest)}
+                            />
+                          )}
+                        </For>
+                      </ul>
+                    </Show>
                   </Show>
-                </Show>
-              </>
-            )}
-          </Match>
-        </Switch>
-      </main>
+                </>
+              )}
+            </Match>
+          </Switch>
+        </main>
+      </div>
     </>
   );
 }

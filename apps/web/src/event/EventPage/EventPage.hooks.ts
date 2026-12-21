@@ -4,6 +4,7 @@ import type {
   EventGuest,
   Signup,
 } from '@colaboradocs/review-core';
+import { matchesQuery } from '@colaboradocs/review-core';
 import { useNotify, useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
 import { createResource, createSignal, onCleanup, onMount } from 'solid-js';
@@ -379,7 +380,33 @@ export function useEventPage(id: () => string) {
       },
     });
 
+  const visible = () => visibleGuests(event()?.guests ?? [], query(), view());
+
+  const visibleSignups = () =>
+    (event()?.signups ?? []).filter((signup) =>
+      matchesQuery(query(), [
+        signup.name,
+        signup.phone,
+        signup.neighborhood,
+        signup.municipality,
+      ]),
+    );
+
+  /** «2 de 5» mientras la búsqueda esconde algo de la pestaña; el total de cada una ya lo dice su tab. */
+  const summary = () => {
+    const current = event();
+    if (!current || !query().trim()) return null;
+    const [shown, total] = {
+      all: [visible().length, current.guests.length],
+      attended: [visible().length, current.attended],
+      pending: [visibleSignups().length, current.signups.length],
+    }[view()] as [number, number];
+    return shown === total ? null : `${shown} de ${total}`;
+  };
+
   return {
+    visibleSignups,
+    summary,
     toggleSignup,
     copySignupLink,
     copyInvite,
@@ -395,7 +422,7 @@ export function useEventPage(id: () => string) {
     setQuery,
     view,
     setView,
-    visible: () => visibleGuests(event()?.guests ?? [], query(), view()),
+    visible,
     toggle,
     addPerson,
     editPerson,
