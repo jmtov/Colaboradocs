@@ -228,7 +228,7 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - No evita que alguien aprobado reenvíe el lugar ni que un infiltrado pase la aprobación.
 - Por ahora **sin Turnstile** (decisión de 2026-12-21): un bot que cambie de conexión puede llenar los pendientes de un evento. Límite: 5 envíos por hora y por conexión, 200 pendientes.
 
-*Estado (2026-12-21):* escrita, aprobada y probada, con dirección legible por evento y eventos en la página de cada etiqueta. Falta: deploy y, si aparece abuso, Turnstile.
+*Estado (2026-12-21):* escrita, aprobada y probada, con dirección legible por evento y eventos en la página de cada etiqueta. Desplegada en un nodo (commit `baa0374`, migraciones `0044` y `0045`, respaldo previo). Si aparece abuso: Turnstile.
 
 ## Cuando haya un disparador
 
