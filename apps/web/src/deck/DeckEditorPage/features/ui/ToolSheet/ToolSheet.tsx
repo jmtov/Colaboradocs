@@ -1,6 +1,7 @@
 import { Sheet, type SheetLayerProps, useMediaQuery } from '@enrique/ui';
 import type { JSX } from 'solid-js';
 import { NARROW_QUERY } from '../../../DeckEditorPage.constants';
+import { useCloseOnLeave } from '../closeOnLeave.hooks';
 
 type Props = SheetLayerProps & {
   /** El lado por el que sale en pantalla ancha (en angosta siempre sale de abajo). */
@@ -18,6 +19,7 @@ type Props = SheetLayerProps & {
  */
 export default function ToolSheet(props: Props) {
   const narrow = useMediaQuery(NARROW_QUERY);
+  useCloseOnLeave(() => props.onClose());
   return (
     <Sheet
       open={props.open}

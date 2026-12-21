@@ -767,7 +767,7 @@ describe('renderSlides y reemplazo en vivo', () => {
       },
     ).html;
     expect(on).toContain('function replaceSlide(');
-    expect(on).toContain('old.replaceWith(fresh)');
+    expect(on).toContain('slide.replaceChildren(...fresh.childNodes)');
     expect(on).toContain('fresh.classList.add("is-active")');
   });
 });

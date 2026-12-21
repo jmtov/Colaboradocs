@@ -220,6 +220,15 @@ describe('createDeckEngine: reemplazar una slide', () => {
     engine.destroy();
   });
 
+  it('conserva el elemento de la slide: es el ancla del scroll-snap', () => {
+    const { root, engine } = mount(THREE);
+    const before = root.querySelectorAll('.slide')[0];
+    engine.replaceSlide(0, slideHtml(1, '<p class="nuevo">nuevo</p>'));
+    expect(root.querySelectorAll('.slide')[0]).toBe(before);
+    expect(before?.querySelector('.nuevo')).not.toBeNull();
+    engine.destroy();
+  });
+
   it('un índice que no existe o un HTML vacío no hacen nada', () => {
     const { root, engine } = mount(THREE);
     engine.replaceSlide(9, slideHtml(9));

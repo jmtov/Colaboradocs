@@ -1,9 +1,11 @@
 import { Group, Sheet, type SheetLayerProps } from '@enrique/ui';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
+import { useCloseOnLeave } from '@/deck/DeckEditorPage/features/ui/closeOnLeave.hooks';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 
 /** La configuración general de la presentación: el tema y la variante. Los cambios se aplican al momento y se ven en la vista previa. */
 export default function DeckSettingsSheet(props: SheetLayerProps) {
+  useCloseOnLeave(() => props.onClose());
   const variants = () => Object.entries(deckStore.theme()?.variants ?? {});
 
   return (

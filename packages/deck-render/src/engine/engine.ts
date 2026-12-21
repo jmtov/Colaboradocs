@@ -359,27 +359,32 @@ export function createDeckEngine(
   });
 
   function replaceSlide(index: number, html: string) {
-    const old = slides[index];
-    if (!old || destroyed) return;
+    const slide = slides[index];
+    if (!slide || destroyed) return;
     const holder = doc.createElement('template');
     holder.innerHTML = html;
     const fresh = holder.content.firstElementChild;
     if (!(fresh instanceof HTMLElement)) return;
-    if (old.classList.contains('is-active')) fresh.classList.add('is-active');
+    // Se cambia lo de adentro y no el elemento: es el punto de anclaje del carril (scroll-snap) y,
+    // si sale del DOM, Safari se engancha en la slide vecina.
+    if (slide.classList.contains('is-active')) fresh.classList.add('is-active');
     fresh.setAttribute(
       'aria-hidden',
-      old.getAttribute('aria-hidden') ?? 'true',
+      slide.getAttribute('aria-hidden') ?? 'true',
     );
-    if (old.hasAttribute('inert')) fresh.setAttribute('inert', '');
-    keepHtml(fresh);
-    old.replaceWith(fresh);
-    slides[index] = fresh;
+    if (slide.hasAttribute('inert')) fresh.setAttribute('inert', '');
+    for (const { name } of [...slide.attributes])
+      if (!fresh.hasAttribute(name)) slide.removeAttribute(name);
+    for (const { name, value } of [...fresh.attributes])
+      slide.setAttribute(name, value);
+    slide.replaceChildren(...fresh.childNodes);
+    keepHtml(slide);
     // Fuera de la ventana queda hueca (con el HTML nuevo guardado); dentro, con contenido.
     if (o.virtualize && !printing && !isInWindow(index, cur, VIRTUAL_WINDOW))
-      dehydrate(fresh);
+      dehydrate(slide);
     marquees.prune();
-    if (!isLazy(fresh)) marquees.setup(fresh);
-    if (fresh.classList.contains('is-active')) marquees.activate(fresh);
+    if (!isLazy(slide)) marquees.setup(slide);
+    if (slide.classList.contains('is-active')) marquees.activate(slide);
     countdowns.refresh();
   }
 
