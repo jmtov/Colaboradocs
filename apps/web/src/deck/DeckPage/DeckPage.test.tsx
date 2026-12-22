@@ -289,6 +289,30 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
       }
     });
 
+    it('el título se cambia en la configuración: se ve en la barra y queda en el deck', async () => {
+      fakeApi();
+      go('/p/charla/editar');
+      const host = mount();
+      await wait(300);
+      buttonsNamed(host, 'Configuración de la presentación')[0]?.click();
+      await wait(120);
+      const field = document.querySelector<HTMLInputElement>('dialog input');
+      if (!field) throw new Error('falta el campo de título');
+      expect(field.value).toBe('Mi charla');
+      field.value = 'Charla de cierre';
+      field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      await wait();
+      expect(deckStore.deck.title).toBe('Charla de cierre');
+      expect(host.querySelector('header')?.textContent).toContain(
+        'Charla de cierre',
+      );
+      // En blanco no se puede publicar: cuenta como problema.
+      field.value = '   ';
+      field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      await wait();
+      expect(deckStore.issues().map((issue) => issue.path)).toContain('title');
+    });
+
     it('«Ver celdas» se marca con un visto al activarlo', async () => {
       fakeApi();
       go('/p/charla/editar');
@@ -320,7 +344,7 @@ describe('DeckPage: ir al editor y volver, en la misma slide', () => {
       const labels = [
         ...document.querySelectorAll('dialog [data-part="field-row-label"]'),
       ].map((item) => item.textContent);
-      expect(labels).toEqual(['Tema', 'Variante']);
+      expect(labels).toEqual(['Título', 'Tema', 'Variante']);
     });
   });
 });

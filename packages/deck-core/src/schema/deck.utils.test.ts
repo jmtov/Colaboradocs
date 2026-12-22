@@ -42,6 +42,15 @@ const deckWith = (...slides: Slide[]): Deck => ({
 });
 
 describe('validateDeck', () => {
+  it('un título vacío o en blanco es un problema', () => {
+    const deck = deckWith({ kind: 'content', body: [] });
+    for (const title of ['', '   ']) {
+      expect(
+        validateDeck({ ...deck, title }, theme).map((i) => i.path),
+      ).toContain('title');
+    }
+  });
+
   it('un deck válido no tiene problemas', () => {
     const deck = deckWith(
       {

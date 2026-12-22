@@ -243,6 +243,11 @@ export function validateDeck(deck: Deck, theme: Theme): Issue[] {
     categoryCount: resolveStyle(theme, deck.variant, deck.style).categories
       .length,
   };
+  if (typeof deck.title !== 'string' || deck.title.trim() === '')
+    ctx.issues.push({
+      path: 'title',
+      message: 'La presentación necesita un título.',
+    });
   if (deck.version !== DECK_VERSION)
     ctx.issues.push({
       path: 'version',

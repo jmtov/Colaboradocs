@@ -1,9 +1,15 @@
-import { Group, Sheet, type SheetLayerProps } from '@enrique/ui';
+import {
+  FieldInput,
+  FieldRow,
+  Group,
+  Sheet,
+  type SheetLayerProps,
+} from '@enrique/ui';
 import { deckStore } from '@/deck/DeckEditorPage/features/deck/deck.store';
 import { useCloseOnLeave } from '@/deck/DeckEditorPage/features/ui/closeOnLeave.hooks';
 import ItemSelectField from '@/shared/ui/ItemSelectField/ItemSelectField';
 
-/** La configuración general de la presentación: el tema y la variante. Los cambios se aplican al momento y se ven en la vista previa. */
+/** La configuración general de la presentación: el título, el tema y la variante. Los cambios se aplican al momento y se ven en la vista previa. */
 export default function DeckSettingsSheet(props: SheetLayerProps) {
   useCloseOnLeave(() => props.onClose());
   const variants = () => Object.entries(deckStore.theme()?.variants ?? {});
@@ -17,6 +23,20 @@ export default function DeckSettingsSheet(props: SheetLayerProps) {
       closeButton
       onClose={props.onClose}
     >
+      <Group
+        title="Título"
+        hint="Es el nombre que se ve en la lista y arriba. Cambia al publicar; la dirección (/p/…) no cambia."
+      >
+        <FieldRow label="Título">
+          <FieldInput
+            value={deckStore.deck.title}
+            maxLength={200}
+            onInput={(event) =>
+              deckStore.set(['title'], event.currentTarget.value, 'title')
+            }
+          />
+        </FieldRow>
+      </Group>
       <Group
         title="Aspecto"
         hint="El tema es la organización; la variante, el evento. Los cambios se ven al momento y se pueden deshacer."
