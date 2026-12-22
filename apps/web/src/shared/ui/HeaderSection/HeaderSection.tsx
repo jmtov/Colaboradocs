@@ -11,6 +11,8 @@ type Props = {
   floating?: boolean;
   /** Con `floating`: sin desvanecido ni blur detrás de los bloques (p. ej. sobre contenido que no es del color de la página). Por omisión se pinta. */
   fade?: boolean;
+  /** Sin las barras de aviso de la app (sin conexión, cambios sin guardar): para una página que se abre sin sesión. */
+  notices?: boolean;
 };
 
 /**
@@ -26,7 +28,7 @@ export default function HeaderSection(props: Props) {
       class={styles.section}
       classList={{ [styles.floating ?? '']: props.floating }}
     >
-      <Show when={noticesSlot()}>
+      <Show when={props.notices !== false && noticesSlot()}>
         {(notices) => <Dynamic component={notices()} />}
       </Show>
       <Show when={props.floating && props.fade !== false}>

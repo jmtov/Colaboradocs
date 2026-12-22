@@ -1,8 +1,11 @@
 import {
   type AccessNode,
+  type AuditChange,
+  type AuditStamp,
   DEFAULT_MAX_DEVICES,
   type ManagedReviewer,
 } from '@colaboradocs/review-core';
+import { auditStatements } from '@/shared/audit.queries';
 
 type Row = {
   id: string;
@@ -120,23 +123,32 @@ export async function insertReviewer(
     promotedBy: string | null;
     now: string;
   },
+  by: AuditStamp,
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO reviewers (id, name, pin_hash, is_admin, max_devices, municipality, promoted_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      person.id,
-      person.name,
-      person.pinHash,
-      person.isAdmin ? 1 : 0,
-      DEFAULT_MAX_DEVICES,
-      person.municipality,
-      person.promotedBy,
-      person.now,
-    )
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO reviewers (id, name, pin_hash, is_admin, max_devices, municipality, promoted_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        person.id,
+        person.name,
+        person.pinHash,
+        person.isAdmin ? 1 : 0,
+        DEFAULT_MAX_DEVICES,
+        person.municipality,
+        person.promotedBy,
+        person.now,
+      ),
+    ...reviewerAudit(db, person.id, by, [
+      {
+        field: 'created',
+        from: null,
+        to: person.isAdmin ? 'admin' : 'persona',
+      },
+    ]),
+  ]);
 }
 
 /** Vuelve a dar acceso a alguien eliminado antes: PIN nuevo, sin dispositivos, con los datos nuevos. */
@@ -149,6 +161,7 @@ export async function reactivateReviewer(
     isAdmin: boolean;
     promotedBy: string | null;
   },
+  by: AuditStamp,
 ): Promise<void> {
   await db.batch([
     db
@@ -164,6 +177,13 @@ export async function reactivateReviewer(
         person.id,
       ),
     db.prepare('DELETE FROM devices WHERE reviewer_id = ?').bind(person.id),
+    ...reviewerAudit(db, person.id, by, [
+      {
+        field: 'reactivated',
+        from: null,
+        to: person.isAdmin ? 'admin' : 'persona',
+      },
+    ]),
   ]);
 }
 
@@ -203,6 +223,7 @@ export async function updateAdmin(
   id: string,
   isAdmin: boolean,
   promotedBy: string | null,
+  by: AuditStamp,
 ): Promise<void> {
   await db.batch([
     // Quienes ella hizo admin pasan a depender de quien la hizo a ella: la cadena no se rompe.
@@ -212,6 +233,9 @@ export async function updateAdmin(
         'UPDATE reviewers SET is_admin = ?, promoted_by = ? WHERE id = ?',
       )
       .bind(isAdmin ? 1 : 0, isAdmin ? promotedBy : null, id),
+    ...reviewerAudit(db, id, by, [
+      { field: 'admin', from: String(!isAdmin), to: String(isAdmin) },
+    ]),
   ]);
 }
 
@@ -220,12 +244,16 @@ export async function replacePin(
   db: D1Database,
   id: string,
   pinHash: string,
+  by: AuditStamp,
 ): Promise<void> {
   await db.batch([
     db
       .prepare('UPDATE reviewers SET pin_hash = ? WHERE id = ?')
       .bind(pinHash, id),
     db.prepare('DELETE FROM devices WHERE reviewer_id = ?').bind(id),
+    ...reviewerAudit(db, id, by, [
+      { field: 'pin_reset', from: null, to: null },
+    ]),
   ]);
 }
 
@@ -233,23 +261,43 @@ export async function updateMaxDevices(
   db: D1Database,
   id: string,
   maxDevices: number,
+  previous: number,
+  by: AuditStamp,
 ): Promise<void> {
-  await db
-    .prepare('UPDATE reviewers SET max_devices = ? WHERE id = ?')
-    .bind(maxDevices, id)
-    .run();
+  await db.batch([
+    db
+      .prepare('UPDATE reviewers SET max_devices = ? WHERE id = ?')
+      .bind(maxDevices, id),
+    ...reviewerAudit(db, id, by, [
+      {
+        field: 'max_devices',
+        from: String(previous),
+        to: String(maxDevices),
+      },
+    ]),
+  ]);
 }
 
-export async function resetDevices(db: D1Database, id: string): Promise<void> {
-  await db.prepare('DELETE FROM devices WHERE reviewer_id = ?').bind(id).run();
+export async function resetDevices(
+  db: D1Database,
+  id: string,
+  by: AuditStamp,
+): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM devices WHERE reviewer_id = ?').bind(id),
+    ...reviewerAudit(db, id, by, [
+      { field: 'devices_reset', from: null, to: null },
+    ]),
+  ]);
 }
 
 /** «Eliminar»: se revoca y se sueltan los dispositivos; sus comentarios se conservan. */
 export async function revokeReviewer(
   db: D1Database,
   id: string,
-  now: string,
+  by: AuditStamp,
 ): Promise<void> {
+  const now = by.at;
   await db.batch([
     reparentChildren(db, id),
     db
@@ -258,5 +306,16 @@ export async function revokeReviewer(
       )
       .bind(now, id),
     db.prepare('DELETE FROM devices WHERE reviewer_id = ?').bind(id),
+    ...reviewerAudit(db, id, by, [{ field: 'revoked', from: null, to: null }]),
   ]);
+}
+
+/** Una fila del historial de una persona, para ir en el lote del cambio. */
+function reviewerAudit(
+  db: D1Database,
+  personId: string,
+  by: AuditStamp,
+  changes: AuditChange[],
+) {
+  return auditStatements(db, 'reviewer', personId, by.actorId, by.at, changes);
 }

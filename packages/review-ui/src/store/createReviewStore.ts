@@ -15,6 +15,7 @@ import type {
   PresenceEvent,
   ResourceType,
   ReviewSnapshot,
+  ShareKind,
   SpaceInfo,
 } from '@colaboradocs/review-core';
 import {
@@ -700,6 +701,14 @@ export function createReviewStore(options: ReviewStoreOptions) {
       createPerson: (guest: NewGuest) => api.createPerson(guest),
       exportGuests: (id: string) => api.exportGuests(id),
       deletePerson: (id: string) => api.deletePerson(id),
+    },
+    /** Enlaces para ver algo sin PIN: quien edita el recurso los crea, lista y anula. */
+    shares: {
+      list: (kind: ShareKind, id: string) => api.fetchShareLinks(kind, id),
+      create: (kind: ShareKind, id: string, days: number) =>
+        api.createShareLink(kind, id, days),
+      revoke: (kind: ShareKind, id: string, linkId: string) =>
+        api.revokeShareLink(kind, id, linkId),
     },
     /** Presentaciones (decks): lista, un deck con su tema y un archivo suelto. */
     fetchDecks: () => api.fetchDecks(),

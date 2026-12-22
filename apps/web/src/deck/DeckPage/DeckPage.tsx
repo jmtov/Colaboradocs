@@ -1,9 +1,10 @@
 import { useReview } from '@colaboradocs/review-ui';
-import { EmptyState } from '@enrique/ui';
+import { EmptyState, useOverlay } from '@enrique/ui';
 import ArrowLeftIcon from 'lucide-solid/icons/arrow-left';
 import FileXIcon from 'lucide-solid/icons/file-x';
 import { Match, Switch } from 'solid-js';
 import { useResourceAccess } from '@/access/hooks/resourceAccess.hooks';
+import ShareSheet from '@/deck/components/ShareSheet/ShareSheet';
 import DeckStageSkeleton from '@/deck/DeckStage/DeckStageSkeleton';
 import {
   DECKS_PATH,
@@ -22,6 +23,7 @@ type Props = { id: string };
 export default function DeckPage(props: Props) {
   const page = useDeckPage(() => props.id);
   const review = useReview();
+  const overlay = useOverlay();
   const editors = useResourceAccess('deck', () => props.id);
   const canEdit = () =>
     review.session()?.reviewer.isAdmin === true ||
@@ -60,6 +62,11 @@ export default function DeckPage(props: Props) {
             canEdit={canEdit()}
             onEdit={(slide) =>
               navigate(withSlide(deckEditPath(props.id), slide))
+            }
+            onShare={
+              canEdit() && !review.session()?.reviewer.isAgent
+                ? () => void overlay.sheet(ShareSheet, { id: props.id })
+                : undefined
             }
           />
         )}

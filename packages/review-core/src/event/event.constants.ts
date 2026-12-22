@@ -3,6 +3,8 @@ export const MAX_EVENT_PLACE_LENGTH = 120;
 export const MAX_EVENT_LINK_LENGTH = 500;
 export const MAX_EVENT_DESCRIPTION_LENGTH = 1000;
 export const MAX_EVENT_GUESTS_AT_ONCE = 500;
+/** Cuántas personas se agregan de una vez a un evento (el agente las manda en lote). */
+export const MAX_GUESTS_PER_BATCH = 50;
 /** La parte de la dirección de inscripción que sale del nombre del evento. */
 export const MAX_EVENT_SLUG_LENGTH = 60;
 /** Nombre, barrio o vereda y municipio de un asistente. */

@@ -613,6 +613,41 @@
       }
     },
     {
+      "includes": ["packages/review-worker/src/share/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/review/**",
+                      "@/task/**",
+                      "@/space/**",
+                      "@/utcp/**",
+                      "@/deck/**",
+                      "@/document/**",
+                      "@/event/**",
+                      "../review/**",
+                      "../task/**",
+                      "../space/**",
+                      "../utcp/**",
+                      "../deck/**",
+                      "../document/**",
+                      "../event/**"
+                    ],
+                    "message": "review-worker: «share» solo conoce enlaces: no importa de ningún tipo de recurso. Cada tipo registra su resolver en index.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/review-worker/src/space/**"],
       "linter": {
         "rules": {

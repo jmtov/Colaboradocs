@@ -1,7 +1,13 @@
 import type { Deck, DeckBundle, DeckListItem } from '@colaboradocs/deck-core';
 import { neutralTheme } from '@colaboradocs/themes';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { authed, createReviewer, resetDatabase, tokenFor } from './helpers';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  authed,
+  createReviewer,
+  expectFullTimestamps,
+  resetDatabase,
+  tokenFor,
+} from './helpers';
 
 const deck = (id = 'charla', extra: Partial<Deck> = {}): Deck => ({
   version: 1,
@@ -41,6 +47,8 @@ const putFile = (
     headers: { 'Content-Type': type },
     body: bytes,
   });
+
+afterEach(expectFullTimestamps);
 
 beforeEach(async () => {
   await resetDatabase();

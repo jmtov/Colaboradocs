@@ -10,6 +10,7 @@ import type {
   ApiErrorCode,
   Candidate,
   CatalogLabel,
+  CreatedShareLink,
   DocumentContent,
   DocumentDraft,
   DocumentListItem,
@@ -52,6 +53,8 @@ import type {
   ReviewComment,
   ReviewerPatch,
   ReviewSnapshot,
+  ShareKind,
+  ShareLink,
   SpaceInfo,
   Task,
   TaskComment,
@@ -181,6 +184,34 @@ export async function fetchInvite(token: string): Promise<Invite | null> {
   if (response.status === 404) return null;
   if (!response.ok) throw await readError(response);
   return (await response.json()) as Invite;
+}
+
+/** La presentación de un enlace (sin sesión), o `null` si ya no sirve (vencido, anulado o inventado). */
+export async function fetchSharedDeck(token: string): Promise<{
+  deck: Deck;
+  theme: Theme;
+  files: string[];
+} | null> {
+  const response = await send(`/public/share/${encodeURIComponent(token)}`, {});
+  if (response.status === 404) return null;
+  if (!response.ok) throw await readError(response);
+  const body = (await response.json()) as {
+    content: { deck: Deck; theme: Theme; files: string[] };
+  };
+  return body.content;
+}
+
+/** Un archivo de la presentación de un enlace: `deck/<ruta>` o `theme/<fuente>`. */
+export async function fetchSharedFile(
+  token: string,
+  path: string,
+): Promise<Blob> {
+  const response = await send(
+    `/public/share/${encodeURIComponent(token)}/files/${path}`,
+    {},
+  );
+  if (!response.ok) throw await readError(response);
+  return await response.blob();
 }
 
 export async function loginRequest(
@@ -567,6 +598,33 @@ export function createReviewApi(options: ApiOptions) {
     async fetchDecks(): Promise<DeckListItem[]> {
       const response = await request('', {}, '/decks');
       return (await response.json()) as DeckListItem[];
+    },
+    async fetchShareLinks(kind: ShareKind, id: string): Promise<ShareLink[]> {
+      const response = await request(`/${kind}/${id}`, {}, '/shares');
+      return (await response.json()) as ShareLink[];
+    },
+    async createShareLink(
+      kind: ShareKind,
+      id: string,
+      days: number,
+    ): Promise<CreatedShareLink> {
+      const response = await request(
+        `/${kind}/${id}`,
+        { method: 'POST', body: JSON.stringify({ days }) },
+        '/shares',
+      );
+      return (await response.json()) as CreatedShareLink;
+    },
+    async revokeShareLink(
+      kind: ShareKind,
+      id: string,
+      linkId: string,
+    ): Promise<void> {
+      await request(
+        `/${kind}/${id}/${linkId}`,
+        { method: 'DELETE' },
+        '/shares',
+      );
     },
     async fetchDeck(id: string): Promise<DeckBundle> {
       const response = await request(`/${id}`, {}, '/decks');

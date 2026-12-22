@@ -5,11 +5,12 @@ import type {
   PersonLink,
   PersonMatch,
 } from '@colaboradocs/review-core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   authed,
   createReviewer,
   DEVICE_A,
+  expectFullTimestamps,
   resetDatabase,
   type TestReviewer,
   tokenFor,
@@ -33,6 +34,8 @@ const post = (token: string, path: string, body: unknown = {}) =>
 
 const addGuest = (token: string, body: unknown) =>
   post(token, `/events/${eventId}/guests`, body);
+
+afterEach(expectFullTimestamps);
 
 beforeEach(async () => {
   await resetDatabase();
@@ -140,10 +143,10 @@ describe('eventos: datos personales', () => {
 describe('eventos: materiales', () => {
   const addDeck = async () => {
     await env.DB.prepare(
-      "INSERT OR IGNORE INTO themes (id, name, content, created_at, updated_at) VALUES ('x', 'Tema', '{}', '2027-01-01', '2027-01-01')",
+      "INSERT OR IGNORE INTO themes (id, name, content, created_at, updated_at) VALUES ('x', 'Tema', '{}', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z')",
     ).run();
     await env.DB.prepare(
-      "INSERT INTO decks (id, title, theme_id, content, created_at, updated_at) VALUES ('d1', 'Charla', 'x', '{}', '2027-01-01', '2027-01-01')",
+      "INSERT INTO decks (id, title, theme_id, content, created_at, updated_at) VALUES ('d1', 'Charla', 'x', '{}', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z')",
     ).run();
   };
   const attach = (token: string, body: unknown) =>
@@ -353,7 +356,7 @@ describe('inscripción pública', () => {
     await env.DB.prepare(
       `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
        INSERT INTO event_signups (id, event_id, data_enc, phone_hash, created_at)
-       SELECT 'p' || i, ?1, 'x', 'x', '2027-01-01' FROM n`,
+       SELECT 'p' || i, ?1, 'x', 'x', '2027-01-01T00:00:00.000Z' FROM n`,
     )
       .bind(eventId)
       .run();

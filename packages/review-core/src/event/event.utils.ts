@@ -8,6 +8,7 @@ import {
   MAX_EVENT_PLACE_LENGTH,
   MAX_EVENT_SLUG_LENGTH,
   MAX_GUEST_TEXT_LENGTH,
+  MAX_GUESTS_PER_BATCH,
   MAX_PHONE_DIGITS,
   MIN_PHONE_DIGITS,
 } from './event.constants';
@@ -171,6 +172,39 @@ export function validatePersonInput(
   return errors.length > 0
     ? { ok: false, errors }
     : { ok: true, value: { name, phone, neighborhood, municipality } };
+}
+
+/** Varias personas nuevas de una vez, con la autorización de datos de todas (todo o nada). */
+export function validateGuestBatch(
+  input: unknown,
+): EventValidation<PersonInput[]> {
+  const body = asObject(input);
+  if (!body)
+    return { ok: false, errors: ['El cuerpo tiene que ser un objeto.'] };
+  const list = body.people;
+  if (!Array.isArray(list) || list.length === 0) {
+    return { ok: false, errors: ['Falta la lista de personas.'] };
+  }
+  if (list.length > MAX_GUESTS_PER_BATCH) {
+    return {
+      ok: false,
+      errors: [`Hasta ${MAX_GUESTS_PER_BATCH} personas por vez.`],
+    };
+  }
+  if (body.consent !== true) {
+    return { ok: false, errors: ['Falta la autorización de datos.'] };
+  }
+  const people: PersonInput[] = [];
+  const errors: string[] = [];
+  list.forEach((item, index) => {
+    const checked = validatePersonInput(item);
+    if (checked.ok) people.push(checked.value);
+    else
+      errors.push(...checked.errors.map((e) => `Persona ${index + 1}: ${e}`));
+  });
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, value: people };
 }
 
 export function validateNewGuest(input: unknown): EventValidation<NewGuest> {

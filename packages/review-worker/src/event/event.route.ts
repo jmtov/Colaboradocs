@@ -2,6 +2,7 @@ import {
   type NewGuest,
   type PersonMatch,
   validateEventInput,
+  validateGuestBatch,
   validateGuestPatch,
   validateMaterial,
   validateNewGuest,
@@ -49,6 +50,7 @@ import {
   setSignupOpen,
 } from '@/event/signup.queries';
 import { ensureSlug, isSlugTaken } from '@/event/slug.queries';
+import { auditStatements } from '@/shared/audit.queries';
 import type { AppEnv } from '@/shared/env.types';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import { missingLabelIds } from '@/shared/label.queries';
@@ -369,6 +371,43 @@ export const eventRoute = new Hono<AppEnv>()
       new Date().toISOString(),
     );
     return savedResponse(c, id);
+  })
+
+  // Invitar personas nuevas en lote (admins y el agente). Es solo de **escritura**: la respuesta no dice nombres
+  // ni cuáles ya estaban guardadas (si no, se podría sondear qué teléfonos hay en el sistema).
+  .post('/admin/events/:id/people', async (c) => {
+    const id = c.req.param('id');
+    const reviewer = c.get('reviewer');
+    if (
+      !(await eventExists(c.env.DB, id)) ||
+      !(await canEdit(c.env.DB, reviewer, { type: 'event', id }))
+    ) {
+      return errorResponse(c, 'not_found');
+    }
+    const checked = validateGuestBatch(await readJsonObject(c));
+    if (!checked.ok) return errorResponse(c, 'invalid_request', checked.errors);
+    const cipher = await cipherOf(c);
+    const now = new Date().toISOString();
+    let added = 0;
+    for (const person of checked.value) {
+      // Con el teléfono ya guardado se usa esa persona; si hay varias con él, no se adivina cuál.
+      const same = await findPeopleByPhone(c.env.DB, cipher, person.phone);
+      if (same.length > 1) continue;
+      const personId =
+        same[0]?.id ??
+        (await insertPerson(c.env.DB, cipher, person, null, reviewer.id, now));
+      if (await isGuest(c.env.DB, id, personId)) continue;
+      await addGuest(c.env.DB, id, personId, false, reviewer.id, now);
+      added++;
+    }
+    if (added > 0) {
+      await c.env.DB.batch(
+        auditStatements(c.env.DB, 'event', id, reviewer.id, now, [
+          { field: 'people_added', from: null, to: String(added) },
+        ]),
+      );
+    }
+    return c.json({ added, skipped: checked.value.length - added });
   })
 
   .delete('/admin/events/:id/materials/:kind/:itemId', async (c) => {

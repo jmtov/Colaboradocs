@@ -6,7 +6,7 @@ import { inputs, string, tool } from '../tool.utils';
 import { DATE, OBJECT } from '../utcp.constants';
 import type { JsonSchema, ToolEntry } from '../utcp.types';
 
-/** Eventos (reuniones). A propósito, ninguna da nombres ni teléfonos de asistentes. */
+/** Eventos (reuniones). A propósito, ninguna da nombres ni teléfonos de asistentes: agregar personas solo escribe. */
 export function eventTools(api: string): ToolEntry[] {
   const fields: Record<string, JsonSchema> = {
     name: string(`Nombre (máx. ${MAX_EVENT_NAME_LENGTH} caracteres).`),
@@ -105,6 +105,49 @@ export function eventTools(api: string): ToolEntry[] {
       {
         url: `${api}/admin/events/{id}/materials/{kind}/{itemId}`,
         http_method: 'DELETE',
+      },
+    ),
+    tool(
+      'add_people_to_event',
+      'events:create',
+      'Invita a un evento a personas nuevas (hasta 50 por vez; todo o nada). Solo escribe: la respuesta dice cuántas se agregaron y cuántas se omitieron (ya estaban invitadas), sin nombres ni teléfonos. Una persona con un teléfono ya guardado se reutiliza, no se duplica. `consent` solo en true si quien te las dio confirmó que cada una autorizó guardar sus datos para esto; se registra a tu nombre.',
+      ['eventos'],
+      {
+        inputs: inputs(
+          {
+            id: string('Id del evento (uno que creaste o puedes editar).'),
+            guests: inputs(
+              {
+                people: {
+                  type: 'array',
+                  items: inputs(
+                    {
+                      name: string('Nombre completo.'),
+                      phone: string('Teléfono celular de 10 dígitos.'),
+                      neighborhood: string('Barrio o vereda.'),
+                      municipality: string('Municipio.'),
+                    },
+                    ['name', 'phone', 'neighborhood', 'municipality'],
+                  ),
+                },
+                consent: {
+                  type: 'boolean',
+                  description:
+                    'true: cada persona autorizó guardar sus datos. Sin esto, no se guarda a nadie.',
+                },
+              },
+              ['people', 'consent'],
+            ),
+          },
+          ['id', 'guests'],
+        ),
+        outputs: OBJECT,
+      },
+      {
+        url: `${api}/admin/events/{id}/people`,
+        http_method: 'POST',
+        content_type: 'application/json',
+        body_field: 'guests',
       },
     ),
     tool(

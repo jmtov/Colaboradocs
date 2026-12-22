@@ -1,4 +1,4 @@
-import { SELF } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import {
   type DocumentContent,
   permissionForAdminRoute,
@@ -8,10 +8,13 @@ import {
 import { neutralTheme } from '@colaboradocs/themes';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UtcpManual, UtcpTool } from '../src/utcp/utcp.types';
+
 import {
   authed,
   createReviewer,
   DEVICE_A,
+  DEVICE_B,
+  DEVICE_C,
   resetDatabase,
   type TestReviewer,
   tokenFor,
@@ -135,11 +138,11 @@ describe('manual UTCP: forma', () => {
       const { url, http_method: method } = item.tool_call_template;
       expect(url).not.toMatch(/reviewers|space|\/admin\/themes|files/);
       expect(url).not.toMatch(/decks\/.*publish/);
-      // Eventos: crear, editar, invitar desde otro y asociar o quitar materiales; ni borrar el evento ni personas.
+      // Eventos: crear, editar, invitar desde otro, agregar personas (solo escribe) y asociar o quitar materiales; ni borrar el evento ni personas.
       expect(url).not.toMatch(/attendees|guests|editors/);
       if (url.includes('/admin/events')) {
         expect(url).toMatch(
-          /\/admin\/events(\/\{id\}(\/invite|\/materials(\/\{kind\}\/\{itemId\})?)?)?$/,
+          /\/admin\/events(\/\{id\}(\/invite|\/people|\/materials(\/\{kind\}\/\{itemId\})?)?)?$/,
         );
         expect(method === 'DELETE').toBe(url.endsWith('/{itemId}'));
       } else if (url.includes('/admin/')) {
@@ -606,5 +609,154 @@ describe('manual: eventos', () => {
     expect((await listed.json()) as unknown[]).toHaveLength(2);
     const detail = await authed(token, `/events/${second}`);
     expect(detail.status).toBe(404);
+  });
+
+  describe('agregar personas', () => {
+    const people = [
+      {
+        name: 'Rosa Prueba',
+        phone: '3001112233',
+        neighborhood: 'Centro',
+        municipality: 'Pueblo',
+      },
+      {
+        name: 'Luis Prueba',
+        phone: '3004445566',
+        neighborhood: 'Vereda Dos',
+        municipality: 'Pueblo',
+      },
+    ];
+
+    async function setup() {
+      const agent = await createReviewer('Claude', { isAgent: true });
+      const admin = await createReviewer('Admin', { isAdmin: true });
+      const token = await tokenFor(agent, DEVICE_A);
+      const adminToken = await tokenFor(admin, DEVICE_B);
+      const tools = await manual();
+      const created = await call(
+        find(tools, 'create_event'),
+        {
+          event: {
+            name: 'Reunión',
+            date: '2027-01-05',
+            link: 'meet.example.com/x',
+          },
+        },
+        token,
+      );
+      const id = ((await created.json()) as { id: string }).id;
+      const add = (
+        list: unknown[],
+        consent: unknown = true,
+        eventId = id,
+        as = token,
+      ) =>
+        call(
+          find(tools, 'add_people_to_event'),
+          { id: eventId, guests: { people: list, consent } },
+          as,
+        );
+      const guests = async () =>
+        (
+          (await (await authed(adminToken, `/events/${id}`)).json()) as {
+            guests: { name: string }[];
+          }
+        ).guests;
+      return { id, token, adminToken, add, guests, tools };
+    }
+
+    it('agrega en lote, responde solo con conteos y un admin ve a las personas', async () => {
+      const { add, guests } = await setup();
+      const response = await add(people);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toEqual({ added: 2, skipped: 0 });
+      expect(JSON.stringify(body)).not.toContain('Rosa');
+      expect((await guests()).map((g) => g.name).sort()).toEqual([
+        'Luis Prueba',
+        'Rosa Prueba',
+      ]);
+    });
+
+    it('repetir no duplica ni cuenta otra vez, y el teléfono ya guardado se reutiliza', async () => {
+      const { add, guests } = await setup();
+      await add(people);
+      expect(await (await add(people)).json()).toEqual({
+        added: 0,
+        skipped: 2,
+      });
+      // Mismo teléfono con otro nombre: es la persona ya guardada, no una nueva.
+      expect(
+        await (await add([{ ...people[0], name: 'Otro nombre' }])).json(),
+      ).toEqual({ added: 0, skipped: 1 });
+      expect(await guests()).toHaveLength(2);
+      const stored = await env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM people',
+      ).first<{ n: number }>();
+      expect(stored?.n).toBe(2);
+    });
+
+    it('sin autorización de datos o con datos mal puestos no guarda a nadie', async () => {
+      const { add, guests } = await setup();
+      expect((await add(people, false)).status).toBe(400);
+      expect((await add(people, 'sí')).status).toBe(400);
+      expect((await add([people[0], { name: 'Sin teléfono' }])).status).toBe(
+        400,
+      );
+      expect((await add([])).status).toBe(400);
+      expect(
+        (await add(Array.from({ length: 51 }, () => people[0]))).status,
+      ).toBe(400);
+      expect(await guests()).toEqual([]);
+      expect(
+        (
+          await env.DB.prepare('SELECT COUNT(*) AS n FROM people').first<{
+            n: number;
+          }>()
+        )?.n,
+      ).toBe(0);
+    });
+
+    it('el agente solo agrega a eventos que puede editar; la autorización queda a su nombre', async () => {
+      const { id, add, adminToken } = await setup();
+      const other = await authed(adminToken, '/admin/events', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: 'Ajeno',
+          date: '2027-02-01',
+          place: 'Sede',
+        }),
+      });
+      const otherId = ((await other.json()) as { id: string }).id;
+      expect((await add(people, true, otherId)).status).toBe(404);
+      expect((await add(people, true, 'no-existe')).status).toBe(404);
+      await add(people);
+      const consent = await env.DB.prepare(
+        'SELECT r.name AS recorder FROM person_consents c JOIN reviewers r ON r.id = c.recorded_by',
+      ).first<{ recorder: string }>();
+      expect(consent?.recorder).toBe('Claude');
+      const audit = await env.DB.prepare(
+        "SELECT to_value FROM audit_events WHERE entity_id = ? AND field = 'people_added'",
+      )
+        .bind(id)
+        .first<{ to_value: string }>();
+      expect(audit?.to_value).toBe('2');
+    });
+
+    it('quien no es admin ni agente no la usa, y no hay sesión, tampoco', async () => {
+      const { id, tools } = await setup();
+      const member = await tokenFor(await createReviewer('Persona'), DEVICE_C);
+      const response = await call(
+        find(tools, 'add_people_to_event'),
+        { id, guests: { people, consent: true } },
+        member,
+      );
+      expect(response.status).toBe(403);
+      const anonymous = await call(find(tools, 'add_people_to_event'), {
+        id,
+        guests: { people, consent: true },
+      });
+      expect(anonymous.status).toBe(401);
+    });
   });
 });

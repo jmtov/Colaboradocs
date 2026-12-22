@@ -61,6 +61,7 @@ export const reviewersRoute = new Hono<AppEnv>()
     }
 
     const caller = c.get('reviewer');
+    const by = { actorId: caller.id, at: new Date().toISOString() };
     const existing = await findStoredReviewerByName(c.env.DB, name);
     if (existing && !existing.revoked) return errorResponse(c, 'name_taken');
 
@@ -70,24 +71,26 @@ export const reviewersRoute = new Hono<AppEnv>()
     let id: string;
     if (existing) {
       id = existing.id;
-      await reactivateReviewer(c.env.DB, {
-        id,
-        pinHash,
-        municipality,
-        isAdmin: body.isAdmin,
-        promotedBy,
-      });
+      await reactivateReviewer(
+        c.env.DB,
+        { id, pinHash, municipality, isAdmin: body.isAdmin, promotedBy },
+        by,
+      );
     } else {
       id = crypto.randomUUID();
-      await insertReviewer(c.env.DB, {
-        id,
-        name,
-        pinHash,
-        municipality,
-        isAdmin: body.isAdmin,
-        promotedBy,
-        now: new Date().toISOString(),
-      });
+      await insertReviewer(
+        c.env.DB,
+        {
+          id,
+          name,
+          pinHash,
+          municipality,
+          isAdmin: body.isAdmin,
+          promotedBy,
+          now: by.at,
+        },
+        by,
+      );
     }
     const created = await findStoredReviewer(c.env.DB, id);
     if (!created) return errorResponse(c, 'not_found');
@@ -148,13 +151,20 @@ export const reviewersRoute = new Hono<AppEnv>()
       return errorResponse(c, 'forbidden');
     }
 
+    const by = { actorId: c.get('reviewer').id, at: new Date().toISOString() };
     if (name && name !== person.name) {
       await updateName(c.env.DB, person.id, name);
     }
     if (municipality)
       await updateMunicipality(c.env.DB, person.id, municipality);
     if (hasMax && typeof maxDevices === 'number') {
-      await updateMaxDevices(c.env.DB, person.id, maxDevices);
+      await updateMaxDevices(
+        c.env.DB,
+        person.id,
+        maxDevices,
+        person.maxDevices,
+        by,
+      );
     }
     if (
       hasAdmin &&
@@ -166,6 +176,7 @@ export const reviewersRoute = new Hono<AppEnv>()
         person.id,
         body.isAdmin,
         c.get('reviewer').id,
+        by,
       );
     }
     return c.body(null, 204);
@@ -175,7 +186,10 @@ export const reviewersRoute = new Hono<AppEnv>()
     const { person, locked } = await target(c);
     if (!person) return errorResponse(c, 'not_found');
     if (locked) return errorResponse(c, 'forbidden');
-    await revokeReviewer(c.env.DB, person.id, new Date().toISOString());
+    await revokeReviewer(c.env.DB, person.id, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.body(null, 204);
   })
 
@@ -188,6 +202,7 @@ export const reviewersRoute = new Hono<AppEnv>()
       c.env.DB,
       person.id,
       await hashPin(pin, c.env.TOKEN_SECRET),
+      { actorId: c.get('reviewer').id, at: new Date().toISOString() },
     );
     const updated = await findStoredReviewer(c.env.DB, person.id);
     if (!updated) return errorResponse(c, 'not_found');
@@ -202,7 +217,10 @@ export const reviewersRoute = new Hono<AppEnv>()
     const { person, locked } = await target(c);
     if (!person) return errorResponse(c, 'not_found');
     if (locked) return errorResponse(c, 'forbidden');
-    await resetDevices(c.env.DB, person.id);
+    await resetDevices(c.env.DB, person.id, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.body(null, 204);
   });
 

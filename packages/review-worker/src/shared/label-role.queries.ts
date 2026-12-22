@@ -1,9 +1,23 @@
 import type {
+  AuditChange,
+  AuditStamp,
   LabelAssignment,
   LabelPermission,
   LabelRole,
   PersonLabel,
 } from '@colaboradocs/review-core';
+import { auditStatements } from '@/shared/audit.queries';
+
+/** «nombre: permiso, permiso»: lo que se guarda del rol cuando nace o se borra. */
+const describeRole = (role: LabelRole) =>
+  `${role.name}: ${[...role.permissions].sort().join(',')}`;
+
+const roleAudit = (
+  db: D1Database,
+  roleId: string,
+  by: AuditStamp,
+  changes: AuditChange[],
+) => auditStatements(db, 'label_role', roleId, by.actorId, by.at, changes);
 
 type RoleRow = { id: string; name: string };
 type PermissionRow = { role_id: string; permission: LabelPermission };
@@ -59,15 +73,18 @@ function permissionStatements(
 export async function insertLabelRole(
   db: D1Database,
   role: LabelRole,
-  nowIso: string,
+  by: AuditStamp,
 ): Promise<void> {
   await db.batch([
     db
       .prepare(
         'INSERT INTO label_roles (id, name, created_at) VALUES (?, ?, ?)',
       )
-      .bind(role.id, role.name, nowIso),
+      .bind(role.id, role.name, by.at),
     ...permissionStatements(db, role),
+    ...roleAudit(db, role.id, by, [
+      { field: 'created', from: null, to: describeRole(role) },
+    ]),
   ]);
 }
 
@@ -75,7 +92,16 @@ export async function insertLabelRole(
 export async function updateLabelRole(
   db: D1Database,
   role: LabelRole,
+  previous: LabelRole,
+  by: AuditStamp,
 ): Promise<void> {
+  const changes: AuditChange[] = [];
+  if (role.name !== previous.name) {
+    changes.push({ field: 'name', from: previous.name, to: role.name });
+  }
+  const from = [...previous.permissions].sort().join(',');
+  const to = [...role.permissions].sort().join(',');
+  if (from !== to) changes.push({ field: 'permissions', from, to });
   await db.batch([
     db
       .prepare('UPDATE label_roles SET name = ? WHERE id = ?')
@@ -84,18 +110,24 @@ export async function updateLabelRole(
       .prepare('DELETE FROM label_role_permissions WHERE role_id = ?')
       .bind(role.id),
     ...permissionStatements(db, role),
+    ...roleAudit(db, role.id, by, changes),
   ]);
 }
 
 /** Borra el rol y lo suelta de todas las etiquetas que lo usaban (las personas y las etiquetas siguen). Una sola transacción. */
 export async function deleteLabelRole(
   db: D1Database,
-  id: string,
+  role: LabelRole,
+  by: AuditStamp,
 ): Promise<void> {
+  const id = role.id;
   await db.batch([
     db.prepare('DELETE FROM label_assignments WHERE role_id = ?').bind(id),
     db.prepare('DELETE FROM label_role_permissions WHERE role_id = ?').bind(id),
     db.prepare('DELETE FROM label_roles WHERE id = ?').bind(id),
+    ...roleAudit(db, id, by, [
+      { field: 'deleted', from: describeRole(role), to: null },
+    ]),
   ]);
 }
 
@@ -141,7 +173,24 @@ export async function setLabelAssignments(
   db: D1Database,
   labelId: string,
   assignments: { roleId: string; personId: string }[],
+  by: AuditStamp,
 ): Promise<void> {
+  // Todas las asignaciones guardadas, también las de personas revocadas: es lo que cambia de verdad.
+  const { results: stored } = await db
+    .prepare(
+      'SELECT role_id, person_id FROM label_assignments WHERE label_id = ?',
+    )
+    .bind(labelId)
+    .all<{ role_id: string; person_id: string }>();
+  const key = (roleId: string, personId: string) => `${roleId}:${personId}`;
+  const from = stored
+    .map((row) => key(row.role_id, row.person_id))
+    .sort()
+    .join(',');
+  const to = assignments
+    .map((item) => key(item.roleId, item.personId))
+    .sort()
+    .join(',');
   await db.batch([
     db
       .prepare('DELETE FROM label_assignments WHERE label_id = ?')
@@ -152,6 +201,16 @@ export async function setLabelAssignments(
           'INSERT INTO label_assignments (label_id, role_id, person_id) VALUES (?, ?, ?)',
         )
         .bind(labelId, assignment.roleId, assignment.personId),
+    ),
+    ...auditStatements(
+      db,
+      'label',
+      labelId,
+      by.actorId,
+      by.at,
+      from === to
+        ? []
+        : [{ field: 'assignments', from: from || null, to: to || null }],
     ),
   ]);
 }

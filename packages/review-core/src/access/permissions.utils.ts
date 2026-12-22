@@ -8,7 +8,8 @@ import type { Reviewer } from '../review/review.types';
  * quién tiene qué rol en ella (`LABEL_PERMISSIONS`, el catálogo que puede llevar un rol de etiqueta).
  * Globalmente solo los tiene el admin; una persona los recibe en una etiqueta por un rol de etiqueta
  * (ver `canOnLabel`).
- * `events:create` es crear y editar eventos e invitar desde otro (admins y el agente); no da la lista de
+ * `events:create` es crear y editar eventos, invitar desde otro y agregar personas nuevas (admins y el agente,
+ * que solo escribe: no recibe la lista); no da la lista de
  * asistentes, que solo ven quienes marcan. `events:admin` es el resto: borrar, quién marca y las personas.
  * `documents:create` es crear documentos propios: guardar y descartar sus borradores y publicar uno
  * suyo **nuevo** (las rutas lo acotan por autor; ver `author.permissions.utils.ts`).
@@ -181,7 +182,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
     pattern: /\/admin\/decks\/[^/]+(\/draft|\/labels|\/files\/.*)?$/,
     permission: 'decks:admin',
   },
-  // Eventos: crear, editar e invitar desde otro (también el agente, sin ver asistentes).
+  // Eventos: crear, editar, invitar desde otro y agregar personas nuevas (también el agente, sin ver asistentes).
   {
     methods: ['POST'],
     pattern: /\/admin\/events(\/[^/]+\/invite)?$/,
@@ -194,7 +195,7 @@ const ADMIN_ROUTES: AdminRoute[] = [
   },
   {
     methods: ['POST'],
-    pattern: /\/admin\/events\/[^/]+\/materials$/,
+    pattern: /\/admin\/events\/[^/]+\/(materials|people)$/,
     permission: 'events:create',
   },
   {

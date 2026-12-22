@@ -42,7 +42,7 @@ export function buildManual(origin: string): UtcpManual {
       title: 'Colaboradocs',
       version: MANUAL_VERSION,
       description:
-        'Revisión de documentos y presentaciones. Un agente entra con su PIN (login), guarda el token en COLABORADOCS_TOKEN y puede leer, crear y editar tareas y eventos (sin ver asistentes), guardar borradores de documentos y presentaciones y publicar documentos; no publica presentaciones, ni archiva ni gestiona accesos.',
+        'Revisión de documentos y presentaciones. Un agente entra con su PIN (login), guarda el token en COLABORADOCS_TOKEN y puede leer, crear y editar tareas y eventos (puede agregar personas a un evento, pero sin ver asistentes), guardar borradores de documentos y presentaciones y publicar documentos; no publica presentaciones, ni archiva ni gestiona accesos.',
     },
     tools: buildTools(origin),
   };

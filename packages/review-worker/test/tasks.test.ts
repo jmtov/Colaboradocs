@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:test';
 import type { Task } from '@colaboradocs/review-core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findTask, updateTask } from '@/task/task.queries';
 import {
   api,
   authed,
   createReviewer,
+  expectFullTimestamps,
   resetDatabase,
   type TestReviewer,
   tokenFor,
@@ -35,6 +36,8 @@ async function list(token: string, query = '') {
   const response = await authed(token, `/tasks${query}`);
   return { status: response.status, tasks: (await response.json()) as Task[] };
 }
+
+afterEach(expectFullTimestamps);
 
 beforeEach(async () => {
   await resetDatabase();

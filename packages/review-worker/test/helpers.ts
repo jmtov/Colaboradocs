@@ -105,6 +105,7 @@ export async function resetDatabase() {
     'theme_files',
     'themes',
     'audit_events',
+    'share_links',
     'idempotency_keys',
     'pins',
     'tasks',
@@ -132,4 +133,29 @@ export async function resetDatabase() {
   }
   await env.DB.prepare('UPDATE reviewers SET promoted_by = NULL').run();
   await env.DB.prepare('DELETE FROM reviewers').run();
+}
+
+/**
+ * Que toda columna de registro (`*_at` y `at`) tenga fecha **y hora** (ISO con zona, como `toISOString()`).
+ * Una fecha sin hora no dice en qué orden pasaron las cosas. Las fechas de negocio (`date`, `due_date`) no cuentan.
+ */
+export async function expectFullTimestamps() {
+  const { results: tables } = await env.DB.prepare(
+    "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf%' AND name NOT LIKE 'd1_%'",
+  ).all<{ name: string; sql: string | null }>();
+  const bad: string[] = [];
+  for (const table of tables) {
+    for (const match of (table.sql ?? '').matchAll(/^\s*([a-z_]+)\s+TEXT/gm)) {
+      const column = match[1];
+      if (!column || !(column === 'at' || column.endsWith('_at'))) continue;
+      const row = await env.DB.prepare(
+        `SELECT COUNT(*) AS total FROM ${table.name}
+         WHERE ${column} IS NOT NULL AND NOT (length(${column}) = 24 AND ${column} LIKE '%T%Z')`,
+      ).first<{ total: number }>();
+      if (row?.total) bad.push(`${table.name}.${column}: ${row.total}`);
+    }
+  }
+  if (bad.length > 0) {
+    throw new Error(`Registros sin fecha y hora completas: ${bad.join(', ')}`);
+  }
 }

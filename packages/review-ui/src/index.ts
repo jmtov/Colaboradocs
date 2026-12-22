@@ -13,6 +13,8 @@ export {
   ApiRequestError,
   fetchInvite,
   fetchPublicEvent,
+  fetchSharedDeck,
+  fetchSharedFile,
   fetchSpace,
   sendSignup,
 } from './api/review.api';

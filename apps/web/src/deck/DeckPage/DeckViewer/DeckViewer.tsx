@@ -2,6 +2,7 @@ import type { Deck as DeckData, Theme } from '@colaboradocs/deck-core';
 import { Button, Menu, SafeArea } from '@enrique/ui';
 import ChevronDownIcon from 'lucide-solid/icons/chevron-down';
 import ChevronUpIcon from 'lucide-solid/icons/chevron-up';
+import LinkIcon from 'lucide-solid/icons/link';
 import PencilIcon from 'lucide-solid/icons/pencil-line';
 import { createSignal, Show } from 'solid-js';
 import Deck from '@/deck/Deck/Deck';
@@ -21,6 +22,10 @@ type Props = {
   canEdit: boolean;
   /** Abre el editor en esa slide (desde 1). */
   onEdit: (slide: number) => void;
+  /** Abierta con un enlace, sin sesión: sin «volver a las presentaciones». */
+  shared?: boolean;
+  /** Abre «Compartir con enlace» (quien edita). */
+  onShare?: () => void;
 };
 
 /**
@@ -68,10 +73,15 @@ export default function DeckViewer(props: Props) {
           <div class={styles.top} ref={sizes.top.ref}>
             <IslandBar
               fade={false}
-              back={{
-                label: 'Volver a las presentaciones',
-                href: DECKS_PATH,
-              }}
+              notices={!props.shared}
+              back={
+                props.shared
+                  ? undefined
+                  : {
+                      label: 'Volver a las presentaciones',
+                      href: DECKS_PATH,
+                    }
+              }
               title={<span class={styles.barTitle}>{props.deck.title}</span>}
               actions={
                 <>
@@ -86,6 +96,15 @@ export default function DeckViewer(props: Props) {
                   <Menu
                     label="Más opciones de la presentación"
                     items={[
+                      ...(props.onShare
+                        ? [
+                            {
+                              icon: LinkIcon,
+                              label: 'Compartir con enlace',
+                              onSelect: props.onShare,
+                            },
+                          ]
+                        : []),
                       {
                         icon: ChevronUpIcon,
                         label: 'Ocultar la barra',

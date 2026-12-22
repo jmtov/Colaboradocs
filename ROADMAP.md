@@ -240,6 +240,13 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Los otros nodos la necesitan *antes* de recibir las migraciones `0040` a `0045`.
 - **Plazo de conservación:** hoy las inscripciones pendientes se borran pasada la fecha del evento; falta decidir cuánto se guardan las personas y la asistencia, y cómo se piden borrar.
 
+## Plan: enlace compartido de presentaciones (aprobado 2026-12-21)
+
+Ver una presentación sin PIN con un enlace aleatorio, que vence (7, 30 o 90 días; 30 por omisión) y se anula. Mecanismo aislado en `share/` para reutilizarlo con otros recursos. Solo presentaciones por ahora; las notas del orador se ocultan siempre.
+
+- *Estado (2026-12-21):* escrito en local (migraciones `0046` y `0047`, pruebas del servidor y mutaciones de las guardas). Falta: aprobar cómo luce, pruebas de la web, y deploy.
+- **Pendiente de seguridad:** el enlace completo solo se ve al crearlo (en la base queda el hash), así que perderlo obliga a crear otro. Quien lo reciba puede reenviarlo: el vencimiento es la única limitación. No hay límite de intentos con tokens inválidos (256 bits no se adivinan; sí cuesta una consulta por petición).
+
 ## Cuando haya un disparador
 
 - **Permisos por persona en la base de datos** (tabla de permisos y pantalla para asignarlos). *Disparador:* un segundo perfil con permisos distintos (un editor humano que guarda borradores pero no publica, o un segundo agente con otro alcance), o dar un permiso suelto sin hacer admin a alguien. El paso es cambiar de dónde salen los conjuntos del punto 1; las rutas no cambian.

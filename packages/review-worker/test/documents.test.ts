@@ -5,11 +5,12 @@ import type {
   DocumentVersionItem,
   SpaceInfo,
 } from '@colaboradocs/review-core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   api,
   authed,
   createReviewer,
+  expectFullTimestamps,
   resetDatabase,
   type TestReviewer,
   tokenFor,
@@ -52,6 +53,8 @@ let admin: TestReviewer;
 let member: TestReviewer;
 let adminToken: string;
 let memberToken: string;
+
+afterEach(expectFullTimestamps);
 
 beforeEach(async () => {
   await resetDatabase();
@@ -199,7 +202,7 @@ describe('tipo de documento', () => {
       responsable: 'Ana',
       participantes: 'Ana, Luis',
     });
-    const now = '2026-11-25T00:00:00Z';
+    const now = '2026-11-25T00:00:00.000Z';
     await env.DB.prepare(
       'INSERT INTO documents (id, title, version, updated, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     )

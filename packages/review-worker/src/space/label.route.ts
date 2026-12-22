@@ -168,7 +168,10 @@ export const labelsRoute = new Hono<AppEnv>()
         'Alguna persona no existe, está revocada o es un agente.',
       ]);
     }
-    await setLabelAssignments(c.env.DB, id, assignments);
+    await setLabelAssignments(c.env.DB, id, assignments, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.json(await listLabelAssignments(c.env.DB, id));
   })
 
@@ -280,7 +283,10 @@ export const labelsRoute = new Hono<AppEnv>()
       return errorResponse(c, 'name_taken');
     }
     const role: LabelRole = { id: crypto.randomUUID(), name, permissions };
-    await insertLabelRole(c.env.DB, role, new Date().toISOString());
+    await insertLabelRole(c.env.DB, role, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.json(role, 201);
   })
 
@@ -296,16 +302,21 @@ export const labelsRoute = new Hono<AppEnv>()
       return errorResponse(c, 'name_taken');
     }
     const role: LabelRole = { id, name, permissions };
-    await updateLabelRole(c.env.DB, role);
+    await updateLabelRole(c.env.DB, role, current, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.json(role);
   })
 
   // Borrar un rol en uso lo suelta de todas las etiquetas: las personas y las etiquetas siguen.
   .delete('/admin/label-roles/:id', async (c) => {
     const id = c.req.param('id');
-    if (!(await findLabelRole(c.env.DB, id))) {
-      return errorResponse(c, 'not_found');
-    }
-    await deleteLabelRole(c.env.DB, id);
+    const role = await findLabelRole(c.env.DB, id);
+    if (!role) return errorResponse(c, 'not_found');
+    await deleteLabelRole(c.env.DB, role, {
+      actorId: c.get('reviewer').id,
+      at: new Date().toISOString(),
+    });
     return c.body(null, 204);
   });
