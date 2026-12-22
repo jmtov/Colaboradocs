@@ -15,6 +15,7 @@ import {
   revokeShareLink,
 } from '@/share/share.queries';
 import type { AppEnv } from '@/shared/env.types';
+import { UPLOADED_FILE_HEADERS } from '@/shared/file.constants';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 
 /** Un archivo ya listo para servir. */
@@ -145,7 +146,11 @@ export function createShareRoute(resolvers: Record<ShareKind, ShareResolver>) {
         );
         if (!file) return deny(c);
         return new Response(file.bytes, {
-          headers: { 'Content-Type': file.contentType, ...PRIVATE_HEADERS },
+          headers: {
+            'Content-Type': file.contentType,
+            ...PRIVATE_HEADERS,
+            ...UPLOADED_FILE_HEADERS,
+          },
         });
       })
   );

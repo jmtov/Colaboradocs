@@ -2,6 +2,7 @@ import type { Deck, DeckBundle, DeckListItem } from '@colaboradocs/deck-core';
 import { neutralTheme } from '@colaboradocs/themes';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  api,
   authed,
   createReviewer,
   expectFullTimestamps,
@@ -243,6 +244,30 @@ describe('decks', () => {
     expect((await authed(member, '/decks/charla/files/falta.png')).status).toBe(
       404,
     );
+  });
+
+  it('un archivo servido no puede ejecutar nada, con sesión ni por enlace compartido', async () => {
+    await putJson(admin, '/admin/decks/charla', deck());
+    await putFile(
+      admin,
+      '/admin/decks/charla/files/qr.svg',
+      'image/svg+xml',
+      WOFF2,
+    );
+    const share = await authed(admin, '/shares/deck/charla', {
+      method: 'POST',
+      body: JSON.stringify({ days: 7 }),
+    });
+    const { token } = (await share.json()) as { token: string };
+    const responses = [
+      await authed(member, '/decks/charla/files/qr.svg'),
+      await api(`/public/share/${token}/files/deck/qr.svg`),
+    ];
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(res.headers.get('Content-Security-Policy')).toContain('sandbox');
+    }
   });
 });
 

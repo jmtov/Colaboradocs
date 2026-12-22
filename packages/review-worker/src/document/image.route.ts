@@ -7,6 +7,7 @@ import {
 import { type Context, Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
 import type { AppEnv } from '@/shared/env.types';
+import { UPLOADED_FILE_HEADERS } from '@/shared/file.constants';
 import { errorResponse } from '@/shared/http.utils';
 import { createD1ImageStorage, type ImageStorage } from './image.storage';
 
@@ -82,10 +83,7 @@ export const createImageRoute = (storageFor: ImageStorageFor = d1Storage) => {
         return c.body(image.data, 200, {
           'Content-Type': image.contentType,
           'Cache-Control': 'private, max-age=31536000, immutable',
-          'X-Content-Type-Options': 'nosniff',
-          // Un SVG abierto directo en el navegador no puede ejecutar nada ni cargar recursos (dentro de un `<img>` ya no corre código).
-          'Content-Security-Policy':
-            "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+          ...UPLOADED_FILE_HEADERS,
         });
       })
   );

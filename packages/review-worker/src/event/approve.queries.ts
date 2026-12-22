@@ -1,5 +1,6 @@
 import type { PersonInput } from '@colaboradocs/review-core';
 import type { DataCipher } from '@/event/data.crypto';
+import { NEW_LINK_VERSION } from '@/event/link-version.constants';
 import { newPersonStatements } from '@/event/person.queries';
 
 type Approval = {
@@ -37,8 +38,8 @@ export async function approveSignup(
     ...(created?.statements ?? []),
     db
       .prepare(
-        `INSERT INTO event_guests (event_id, person_id, invited_at)
-         SELECT ?1, ?2, ?3
+        `INSERT INTO event_guests (event_id, person_id, invited_at, link_version)
+         SELECT ?1, ?2, ?3, ${NEW_LINK_VERSION}
          WHERE EXISTS (SELECT 1 FROM event_signups WHERE id = ?4 AND event_id = ?1)
          ON CONFLICT (event_id, person_id) DO NOTHING`,
       )

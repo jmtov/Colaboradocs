@@ -39,6 +39,7 @@ import {
   saveThemeFile,
 } from '@/deck/deck.queries';
 import type { AppEnv } from '@/shared/env.types';
+import { UPLOADED_FILE_HEADERS } from '@/shared/file.constants';
 import { errorResponse, readJsonObject } from '@/shared/http.utils';
 import {
   labelsByItem,
@@ -69,6 +70,7 @@ function fileResponse(stored: StoredFile) {
   return new Response(base64ToBytes(stored.data), {
     headers: {
       'Content-Type': stored.contentType,
+      ...UPLOADED_FILE_HEADERS,
       'Cache-Control': 'private, max-age=300',
     },
   });

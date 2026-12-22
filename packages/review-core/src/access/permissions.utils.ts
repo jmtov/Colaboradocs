@@ -104,125 +104,129 @@ const ADMIN_ROUTES: AdminRoute[] = [
   // Subir una imagen para un borrador: quien edita borradores (o crea documentos).
   {
     methods: ['POST'],
-    pattern: /\/admin\/images(\/upload)?$/,
+    pattern: /^(?:\/api)?\/admin\/images(\/upload)?$/,
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
   {
     methods: ['GET'],
-    pattern: /\/admin\/drafts$/,
+    pattern: /^(?:\/api)?\/admin\/drafts$/,
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
   // Importar un .md como borrador: mismas reglas que guardarlo.
   {
     methods: ['POST'],
-    pattern: /\/admin\/documents\/import-markdown$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/import-markdown$/,
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
   {
     methods: READ_WRITE,
-    pattern: /\/admin\/documents\/[^/]+\/draft$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/[^/]+\/draft$/,
     permission: 'documents:draft',
     authorPermission: 'documents:create',
   },
   {
     methods: ['DELETE'],
-    pattern: /\/admin\/documents\/[^/]+\/draft$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/[^/]+\/draft$/,
     permission: 'documents:admin',
     authorPermission: 'documents:create',
   },
   {
     methods: ['POST'],
-    pattern: /\/admin\/documents\/[^/]+\/publish$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/[^/]+\/publish$/,
     permission: 'documents:publish',
     authorPermission: 'documents:create',
   },
   // Quién puede editar un documento: lo cambia quien lo creó (la ruta lo comprueba) o un admin.
   {
     methods: ['PUT'],
-    pattern: /\/admin\/documents\/[^/]+\/editors$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/[^/]+\/editors$/,
     permission: 'documents:admin',
     authorPermission: 'documents:create',
   },
   {
     methods: '*',
-    pattern: /\/admin\/documents\/[^/]+(\/draft|\/labels)?$/,
+    pattern: /^(?:\/api)?\/admin\/documents\/[^/]+(\/draft|\/labels)?$/,
     permission: 'documents:admin',
   },
   // Presentaciones: `decks:create` es de cualquier persona; la ruta acota a quien puede editar ese deck
   // (o, al crearlo, a quien tiene `label:content` en la etiqueta con la que nace).
   {
     methods: READ_WRITE,
-    pattern: /\/admin\/decks\/[^/]+\/draft$/,
+    pattern: /^(?:\/api)?\/admin\/decks\/[^/]+\/draft$/,
     permission: 'decks:draft',
     authorPermission: 'decks:create',
   },
   {
     methods: ['DELETE'],
-    pattern: /\/admin\/decks\/[^/]+\/draft$/,
+    pattern: /^(?:\/api)?\/admin\/decks\/[^/]+\/draft$/,
     permission: 'decks:admin',
     authorPermission: 'decks:create',
   },
   {
     methods: ['POST'],
-    pattern: /\/admin\/decks\/[^/]+\/publish$/,
+    pattern: /^(?:\/api)?\/admin\/decks\/[^/]+\/publish$/,
     permission: 'decks:publish',
     authorPermission: 'decks:create',
   },
   {
     methods: ['PUT'],
-    pattern: /\/admin\/decks\/[^/]+(\/editors)?$/,
+    pattern: /^(?:\/api)?\/admin\/decks\/[^/]+(\/editors)?$/,
     permission: 'decks:admin',
     authorPermission: 'decks:create',
   },
   {
     methods: '*',
-    pattern: /\/admin\/decks\/[^/]+(\/draft|\/labels|\/files\/.*)?$/,
+    pattern: /^(?:\/api)?\/admin\/decks\/[^/]+(\/draft|\/labels|\/files\/.*)?$/,
     permission: 'decks:admin',
   },
   // Eventos: crear, editar, invitar desde otro y agregar personas nuevas (también el agente, sin ver asistentes).
   {
     methods: ['POST'],
-    pattern: /\/admin\/events(\/[^/]+\/invite)?$/,
+    pattern: /^(?:\/api)?\/admin\/events(\/[^/]+\/invite)?$/,
     permission: 'events:create',
   },
   {
     methods: ['PATCH'],
-    pattern: /\/admin\/events\/[^/]+$/,
+    pattern: /^(?:\/api)?\/admin\/events\/[^/]+$/,
     permission: 'events:create',
   },
   {
     methods: ['POST'],
-    pattern: /\/admin\/events\/[^/]+\/(materials|people)$/,
+    pattern: /^(?:\/api)?\/admin\/events\/[^/]+\/(materials|people)$/,
     permission: 'events:create',
   },
   {
     methods: ['DELETE'],
-    pattern: /\/admin\/events\/[^/]+\/materials\/[^/]+\/[^/]+$/,
+    pattern: /^(?:\/api)?\/admin\/events\/[^/]+\/materials\/[^/]+\/[^/]+$/,
     permission: 'events:create',
   },
   // Borrar, quién marca y los datos de las personas: solo admins (marcar va por `/events`, para quien edita).
   {
     methods: '*',
-    pattern: /\/admin\/(events|people)(\/.*)?$/,
+    pattern: /^(?:\/api)?\/admin\/(events|people)(\/.*)?$/,
     permission: 'events:admin',
   },
   {
     methods: '*',
-    pattern: /\/admin\/themes(\/.*)?$/,
+    pattern: /^(?:\/api)?\/admin\/themes(\/.*)?$/,
     permission: 'themes:admin',
   },
   {
     methods: '*',
-    pattern: /\/admin\/reviewers(\/.*)?$/,
+    pattern: /^(?:\/api)?\/admin\/reviewers(\/.*)?$/,
     permission: 'access:admin',
   },
-  { methods: '*', pattern: /\/admin\/space$/, permission: 'space:admin' },
   {
     methods: '*',
-    pattern: /\/admin\/(labels|label-groups|label-roles)(\/[^/]+)?$/,
+    pattern: /^(?:\/api)?\/admin\/space$/,
+    permission: 'space:admin',
+  },
+  {
+    methods: '*',
+    pattern: /^(?:\/api)?\/admin\/(labels|label-groups|label-roles)(\/[^/]+)?$/,
     permission: 'labels:admin',
   },
 ];

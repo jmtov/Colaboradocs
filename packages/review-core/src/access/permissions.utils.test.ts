@@ -191,3 +191,15 @@ describe('canUseAdminRoute', () => {
     }
   });
 });
+
+describe('la regla se ancla al inicio de la ruta', () => {
+  it('una ruta que termina como otra no hereda su permiso', () => {
+    const member = { isAdmin: false, isAgent: false };
+    for (const tail of ['documents/z/draft', 'images', 'drafts']) {
+      const path = `/api/admin/decks/charla/files/admin/${tail}`;
+      for (const method of ['GET', 'PUT', 'POST']) {
+        expect(canUseAdminRoute(member, method, path)).toBe(false);
+      }
+    }
+  });
+});

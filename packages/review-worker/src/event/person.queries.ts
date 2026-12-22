@@ -5,6 +5,7 @@ import type {
   PersonInput,
 } from '@colaboradocs/review-core';
 import type { DataCipher } from '@/event/data.crypto';
+import { NEW_LINK_VERSION } from '@/event/link-version.constants';
 
 type PersonRow = {
   id: string;
@@ -237,7 +238,9 @@ export async function listCandidates(
        WHERE r.revoked_at IS NULL AND r.is_agent = 0`,
     )
     .all<{ id: string; name: string; person_id: string | null }>();
-  const candidates: Candidate[] = team.map((row) => ({
+  // Enlazar a alguien del equipo con sus datos es de admins: a los demás no se les ofrece sin ficha.
+  const offered = withSaved ? team : team.filter((row) => row.person_id);
+  const candidates: Candidate[] = offered.map((row) => ({
     personId: row.person_id,
     reviewerId: row.id,
     name: row.name,
@@ -263,6 +266,14 @@ export async function listCandidates(
   return candidates.sort(byName);
 }
 
+/** Las fichas enlazadas con alguien del equipo. */
+export async function teamPersonIds(db: D1Database): Promise<Set<string>> {
+  const { results } = await db
+    .prepare('SELECT id FROM people WHERE reviewer_id IS NOT NULL')
+    .all<{ id: string }>();
+  return new Set(results.map((row) => row.id));
+}
+
 /** El acceso al que está enlazada la persona; `undefined` si no existe. */
 export async function reviewerOfPerson(
   db: D1Database,
@@ -283,8 +294,8 @@ export async function mergePeople(
 ): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO event_guests (event_id, person_id, invited_at, attended_at, attended_by)
-       SELECT event_id, ?1, invited_at, attended_at, attended_by FROM event_guests WHERE person_id = ?2
+      `INSERT INTO event_guests (event_id, person_id, invited_at, attended_at, attended_by, link_version)
+       SELECT event_id, ?1, invited_at, attended_at, attended_by, ${NEW_LINK_VERSION} FROM event_guests WHERE person_id = ?2
        ON CONFLICT (event_id, person_id) DO UPDATE SET
          attended_at = COALESCE(event_guests.attended_at, excluded.attended_at),
          attended_by = COALESCE(event_guests.attended_by, excluded.attended_by)`,

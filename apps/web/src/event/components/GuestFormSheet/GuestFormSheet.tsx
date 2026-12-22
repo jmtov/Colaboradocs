@@ -210,7 +210,8 @@ export default function GuestFormSheet(props: Props) {
                 icon={UserCheckIcon}
                 onClick={() => void useExisting(match)}
               >
-                Es {match.name} ({match.neighborhood})
+                Es {match.name}
+                {match.neighborhood && ` (${match.neighborhood})`}
               </Button>
             )}
           </For>

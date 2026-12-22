@@ -87,11 +87,16 @@ export default function EventPage(props: {
   ];
 
   const guestMenu = (guest: EventGuest): MenuItem[] => [
-    {
-      icon: PencilIcon,
-      label: 'Editar datos',
-      onSelect: () => void page.editPerson(guest),
-    },
+    // Los datos del equipo solo los ve y cambia un admin.
+    ...(page.isAdmin() || !guest.isTeam
+      ? ([
+          {
+            icon: PencilIcon,
+            label: 'Editar datos',
+            onSelect: () => void page.editPerson(guest),
+          },
+        ] satisfies MenuItem[])
+      : []),
     {
       icon: LinkIcon,
       label: 'Copiar su enlace',

@@ -31,7 +31,8 @@ export default function SignupRow(props: Props) {
               icon={CheckIcon}
               onClick={() => props.onApprove(match.id)}
             >
-              Es {match.name} ({match.neighborhood})
+              Es {match.name}
+              {match.neighborhood && ` (${match.neighborhood})`}
             </Button>
           )}
         </For>

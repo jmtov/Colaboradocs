@@ -1,4 +1,5 @@
 import {
+  type EventDetail,
   type NewGuest,
   type PersonMatch,
   validateEventInput,
@@ -40,6 +41,7 @@ import {
   insertPerson,
   linkPerson,
   listCandidates,
+  teamPersonIds,
   updatePerson,
 } from '@/event/person.queries';
 import {
@@ -79,7 +81,32 @@ async function eventOf(c: Context<AppEnv>, id: string) {
 async function detailResponse(c: Context<AppEnv>, id: string) {
   await purgeSignups(c.env.DB, eventToday(new Date()));
   const event = await eventOf(c, id);
-  return event ? c.json(event) : errorResponse(c, 'not_found');
+  if (!event) return errorResponse(c, 'not_found');
+  return c.json(
+    c.get('reviewer').isAdmin ? event : await hideTeamContact(c, event),
+  );
+}
+
+/** Los datos de contacto del equipo solo los ven admins. */
+async function hideTeamContact(
+  c: Context<AppEnv>,
+  event: EventDetail,
+): Promise<EventDetail> {
+  const team = await teamPersonIds(c.env.DB);
+  const hide = (match: PersonMatch) =>
+    team.has(match.id) ? { ...match, neighborhood: '' } : match;
+  return {
+    ...event,
+    guests: event.guests.map((guest) =>
+      guest.isTeam
+        ? { ...guest, phone: '', neighborhood: '', municipality: '' }
+        : guest,
+    ),
+    signups: event.signups.map((signup) => ({
+      ...signup,
+      known: signup.known.map(hide),
+    })),
+  };
 }
 
 /** El evento tras crear o cambiar algo por `/admin`: el agente lo recibe sin la lista de personas. */
@@ -100,6 +127,10 @@ async function savePerson(
 ): Promise<string | Response> {
   const db = c.env.DB;
   const { reviewerId } = guest;
+  // Enlazar una ficha con un acceso le da a esa persona sus datos y el poder de borrarlos.
+  if (reviewerId && !c.get('reviewer').isAdmin) {
+    return errorResponse(c, 'forbidden');
+  }
   if (reviewerId) {
     if ((await invalidAssigneeIds(db, [reviewerId])).length > 0) {
       return errorResponse(c, 'invalid_request', ['Esa persona no existe.']);
@@ -117,11 +148,13 @@ async function savePerson(
   }
   const same = await findPeopleByPhone(db, cipher, guest.person.phone);
   if (same.length > 0 && !guest.sharedPhone) {
-    const matches: PersonMatch[] = same.map(({ id, name, neighborhood }) => ({
-      id,
-      name,
-      neighborhood,
-    }));
+    const matches: PersonMatch[] = same.map(
+      ({ id, name, neighborhood, isTeam }) => ({
+        id,
+        name,
+        neighborhood: isTeam && !c.get('reviewer').isAdmin ? '' : neighborhood,
+      }),
+    );
     return errorResponse(c, 'conflict', undefined, matches);
   }
   return insertPerson(
@@ -200,6 +233,9 @@ export const eventRoute = new Hono<AppEnv>()
     if (Object.keys(data).length > 0) {
       const cipher = await cipherOf(c);
       const current = await findPerson(c.env.DB, cipher, personId);
+      if (current?.isTeam && !c.get('reviewer').isAdmin) {
+        return errorResponse(c, 'forbidden');
+      }
       const merged = validatePersonInput({ ...current, ...data });
       if (!merged.ok) {
         return errorResponse(c, 'invalid_request', merged.errors);
@@ -417,10 +453,14 @@ export const eventRoute = new Hono<AppEnv>()
     const id = c.req.param('id');
     const body = await readJsonObject(c);
     const from = typeof body?.fromEventId === 'string' ? body.fromEventId : '';
-    if (
-      !(await eventExists(c.env.DB, id)) ||
-      !(await eventExists(c.env.DB, from))
-    ) {
+    // Hay que poder editar los dos: si no, invitar serviría para averiguar quién está en un evento ajeno.
+    const editable = async (eventId: string) =>
+      (await eventExists(c.env.DB, eventId)) &&
+      (await canEdit(c.env.DB, c.get('reviewer'), {
+        type: 'event',
+        id: eventId,
+      }));
+    if (!(await editable(id)) || !(await editable(from))) {
       return errorResponse(c, 'not_found');
     }
     await inviteFromEvent(c.env.DB, id, from, new Date().toISOString());

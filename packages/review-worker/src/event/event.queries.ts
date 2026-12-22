@@ -8,6 +8,7 @@ import type {
 } from '@colaboradocs/review-core';
 import { editableFilter } from '@/access/editors.queries';
 import type { DataCipher } from '@/event/data.crypto';
+import { NEW_LINK_VERSION } from '@/event/link-version.constants';
 import { listGuests } from '@/event/person.queries';
 import { isSignupOpen, listSignups } from '@/event/signup.queries';
 import { freeSlug } from '@/event/slug.queries';
@@ -108,7 +109,8 @@ export async function insertEvent(
       // Solo quienes existen: un id que ya se borró se ignora.
       db
         .prepare(
-          'INSERT OR IGNORE INTO event_guests (event_id, person_id, invited_at) SELECT ?, id, ? FROM people WHERE id = ?',
+          `INSERT OR IGNORE INTO event_guests (event_id, person_id, invited_at, link_version)
+           SELECT ?, id, ?, ${NEW_LINK_VERSION} FROM people WHERE id = ?`,
         )
         .bind(id, now, personId),
     ),
@@ -160,8 +162,8 @@ export async function addGuest(
 ): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO event_guests (event_id, person_id, invited_at, attended_at, attended_by)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO event_guests (event_id, person_id, invited_at, attended_at, attended_by, link_version)
+       VALUES (?, ?, ?, ?, ?, ${NEW_LINK_VERSION})
        ON CONFLICT (event_id, person_id) DO UPDATE SET
          attended_at = COALESCE(attended_at, excluded.attended_at),
          attended_by = COALESCE(attended_by, excluded.attended_by)`,
@@ -232,8 +234,8 @@ export async function inviteFromEvent(
 ): Promise<void> {
   await db
     .prepare(
-      `INSERT OR IGNORE INTO event_guests (event_id, person_id, invited_at)
-       SELECT ?, person_id, ? FROM event_guests WHERE event_id = ?`,
+      `INSERT OR IGNORE INTO event_guests (event_id, person_id, invited_at, link_version)
+       SELECT ?, person_id, ?, ${NEW_LINK_VERSION} FROM event_guests WHERE event_id = ?`,
     )
     .bind(eventId, now, fromEventId)
     .run();

@@ -120,8 +120,15 @@ describe('eventos: datos personales', () => {
       const response = await authed(token, `/events/${eventId}/candidates`);
       return ((await response.json()) as Candidate[]).map((item) => item.name);
     };
-    expect(await names(markerToken)).toEqual(['Ana', 'Luis']);
+    // Sin ficha no se le ofrece: enlazarla es de admins.
+    expect(await names(markerToken)).toEqual([]);
     expect(await names(adminToken)).toEqual(['Ana', 'Luis', person.name]);
+    await addGuest(adminToken, {
+      person: { ...person, phone: '3005550000' },
+      consent: true,
+      reviewerId: admin.id,
+    });
+    expect(await names(markerToken)).toEqual(['Ana']);
   });
 
   it('alguien del equipo queda enlazado y la segunda vez no se duplica', async () => {
@@ -288,6 +295,96 @@ describe('datos de contacto fuera del evento', () => {
     );
     expect(response.status).toBe(400);
     expect(await count('people')).toBe(1);
+  });
+});
+
+describe('eventos: lo que no puede quien marca ni el agente', () => {
+  const teamGuest = async () => {
+    const added = await addGuest(adminToken, {
+      person,
+      consent: true,
+      reviewerId: admin.id,
+    });
+    const [guest] = ((await added.json()) as EventDetail).guests;
+    return guest?.id ?? '';
+  };
+
+  it('no ve los datos de contacto del equipo, ni al agregarlo ni al buscar su teléfono', async () => {
+    const id = await teamGuest();
+    const hidden = { phone: '', neighborhood: '', municipality: '' };
+    const added = await addGuest(markerToken, { personId: id });
+    expect(((await added.json()) as EventDetail).guests[0]).toMatchObject(
+      hidden,
+    );
+    const seen = await authed(markerToken, `/events/${eventId}`);
+    expect(((await seen.json()) as EventDetail).guests[0]).toMatchObject(
+      hidden,
+    );
+    const again = await addGuest(markerToken, { person, consent: true });
+    const { current } = (await again.json()) as { current: PersonMatch[] };
+    expect(current[0]).toMatchObject({ id, neighborhood: '' });
+    const all = await authed(adminToken, `/events/${eventId}`);
+    expect(((await all.json()) as EventDetail).guests[0]?.phone).toBe(
+      '3001234567',
+    );
+  });
+
+  it('no cambia los datos del equipo', async () => {
+    const id = await teamGuest();
+    const response = await authed(
+      markerToken,
+      `/events/${eventId}/guests/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ phone: '3000000000' }) },
+    );
+    expect(response.status).toBe(403);
+  });
+
+  it('no enlaza una ficha con un acceso', async () => {
+    const added = await addGuest(adminToken, { person, consent: true });
+    const [guest] = ((await added.json()) as EventDetail).guests;
+    const response = await addGuest(markerToken, {
+      personId: guest?.id,
+      reviewerId: marker.id,
+    });
+    expect(response.status).toBe(403);
+    const mine = await authed(markerToken, '/me/person');
+    expect(await mine.json()).toBeNull();
+  });
+
+  it('el agente no invita desde un evento que no puede editar', async () => {
+    const agent = await createReviewer('Bot', { isAgent: true });
+    const agentToken = await tokenFor(agent, DEVICE_A);
+    await addGuest(adminToken, { person, consent: true });
+    const own = await post(agentToken, '/admin/events', {
+      name: 'Sonda',
+      date: '2027-01-05',
+      place: 'Sede',
+    });
+    const { id } = (await own.json()) as { id: string };
+    const response = await post(agentToken, `/admin/events/${id}/invite`, {
+      fromEventId: eventId,
+    });
+    expect(response.status).toBe(404);
+    const rows = await env.DB.prepare('SELECT * FROM event_guests').all();
+    expect(rows.results).toHaveLength(1);
+  });
+
+  it('quitar y volver a invitar no revive un enlace anterior', async () => {
+    const added = await addGuest(adminToken, { person, consent: true });
+    const id = ((await added.json()) as EventDetail).guests[0]?.id ?? '';
+    const invite = `/events/${eventId}/guests/${id}/invite`;
+    const old = (await (await authed(adminToken, invite)).json()) as {
+      token: string;
+    };
+    await authed(adminToken, `/admin/events/${eventId}/guests/${id}`, {
+      method: 'DELETE',
+    });
+    await addGuest(adminToken, { personId: id });
+    const response = await SELF.fetch('https://example.com/api/public/invite', {
+      method: 'POST',
+      body: JSON.stringify(old),
+    });
+    expect(response.status).toBe(404);
   });
 });
 

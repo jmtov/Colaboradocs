@@ -18,7 +18,10 @@ export default function GuestRow(props: Props) {
         description={[
           props.guest.isTeam ? 'Equipo' : null,
           props.guest.phone,
-          `${props.guest.neighborhood}, ${props.guest.municipality}`,
+          // Vacíos cuando quien mira no puede ver el contacto (equipo).
+          [props.guest.neighborhood, props.guest.municipality]
+            .filter(Boolean)
+            .join(', '),
         ]
           .filter(Boolean)
           .join(' · ')}

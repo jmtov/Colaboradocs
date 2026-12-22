@@ -240,6 +240,15 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Cada nodo tiene la suya (no se comparte). **Los dos nodos ya la tienen** (secreto del Worker y `colaboradocs/.prod.vars` de su carpeta de nodo, fuera de git). Copias guardadas en el gestor de contraseñas (2026-12-22).
 - **Plazo de conservación:** hoy las inscripciones pendientes se borran pasada la fecha del evento; falta decidir cuánto se guardan las personas y la asistencia, y cómo se piden borrar.
 
+**Revisión independiente de 2026-12-22** (endpoints sin sesión, datos personales y permisos de eventos):
+
+- [x] Corregido, sin desplegar: reglas de `/admin/*` ancladas al inicio de la ruta; los archivos subidos se sirven sin poder ejecutar nada; enlazar fichas con el equipo es de admins y quien no es admin no ve ni cambia sus datos de contacto; invitar desde otro evento pide poder editar los dos; volver a invitar no revive un enlace anulado.
+- [ ] Ver en la web la lista de un evento sin ser admin (equipo sin contacto y sin «Editar datos») y, con el visto bueno, sus pruebas.
+- [ ] Saneamiento del HTML de las presentaciones (no se revisó).
+- [ ] CSV: fórmulas si Excel separa por `;` (solo leído).
+- [ ] Purga diaria de inscripciones vencidas e IP; registrar el consentimiento al aprobar como persona ya guardada y conservarlo al fusionar fichas (solo leído).
+- [ ] El agente puede editar eventos que no creó (`PATCH /admin/events/:id`); decidir si debe.
+
 ## Plan: enlace compartido de presentaciones (aprobado 2026-12-21)
 
 Ver una presentación sin PIN con un enlace aleatorio, que vence (7, 30 o 90 días; 30 por omisión) y se anula. Mecanismo aislado en `share/` para reutilizarlo con otros recursos. Solo presentaciones por ahora; las notas del orador se ocultan siempre.
