@@ -244,7 +244,7 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 
 Ver una presentación sin PIN con un enlace aleatorio, que vence (7, 30 o 90 días; 30 por omisión) y se anula. Mecanismo aislado en `share/` para reutilizarlo con otros recursos. Solo presentaciones por ahora; las notas del orador se ocultan siempre.
 
-- *Estado (2026-12-21):* escrito en local (migraciones `0046` y `0047`, pruebas del servidor y mutaciones de las guardas). Falta: aprobar cómo luce, pruebas de la web, y deploy.
+- *Estado (2026-12-21):* escrito, aprobado y probado. Desplegado en un nodo (commit `ec8a7da`, migraciones `0046` y `0047`, con respaldo previo).
 - **Pendiente de seguridad:** el enlace completo solo se ve al crearlo (en la base queda el hash), así que perderlo obliga a crear otro. Quien lo reciba puede reenviarlo: el vencimiento es la única limitación. No hay límite de intentos con tokens inválidos (256 bits no se adivinan; sí cuesta una consulta por petición).
 
 ## Cuando haya un disparador
