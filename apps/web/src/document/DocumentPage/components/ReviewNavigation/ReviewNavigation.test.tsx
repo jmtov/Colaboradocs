@@ -4,7 +4,15 @@ import type { DocumentSection } from '@colaboradocs/review-core';
 import { ReviewProvider } from '@colaboradocs/review-ui';
 import { OverlayProvider, useOverlay } from '@enrique/ui';
 import { render } from 'solid-js/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import ReviewNavigation from './ReviewNavigation';
 import { useReviewNavigation } from './ReviewNavigation.hooks';
 
@@ -28,6 +36,8 @@ function comment(id: string, blockId: string, resolved = false) {
   };
 }
 
+/** Con esto, la revisión trae además un hilo abierto de un párrafo que ya no existe. */
+let withOrphan = false;
 const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 const disposers: (() => void)[] = [];
 let navigation!: ReturnType<typeof useReviewNavigation>;
@@ -62,6 +72,14 @@ beforeEach(() => {
               comment('c2', 'b2'),
               comment('c1', 'b1'),
               comment('c3', 'b3', true),
+              ...(withOrphan
+                ? [
+                    {
+                      ...comment('c4', 'borrado'),
+                      blockExcerpt: 'Párrafo que ya no está',
+                    },
+                  ]
+                : []),
             ],
             approvals: [
               {
@@ -93,6 +111,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  withOrphan = false;
   for (const dispose of disposers.splice(0)) dispose();
   document.body.innerHTML = '';
   localStorage.clear();
@@ -181,5 +200,29 @@ describe('recorrer hilos abiertos', () => {
     void navigation.openList('approved');
     await wait();
     expect(listed()).toEqual(['Tercer bloque1. Plazos · ✓ 1']);
+  });
+
+  describe('con un hilo de un párrafo que ya no existe', () => {
+    beforeAll(() => {
+      withOrphan = true;
+    });
+
+    it('sale al final de la lista, sin sección, y se abre su hoja en vez de la barra', async () => {
+      await wait();
+      const opened = navigation.openList('threads');
+      await wait();
+      const items = listed();
+      expect(items).toHaveLength(3);
+      expect(items[2]).toContain('Párrafo que ya no está');
+      expect(items[2]).toContain('Párrafo eliminado');
+      choose('Párrafo que ya no está');
+      await opened;
+      await wait(120);
+      expect(bar()).toBeNull();
+      expect(overlay.isOpen()).toBe(true);
+      expect(document.querySelector('dialog')?.textContent).toContain(
+        'Párrafo que ya no está',
+      );
+    });
   });
 });

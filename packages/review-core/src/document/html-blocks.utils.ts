@@ -88,7 +88,9 @@ function collect(node: HtmlNode, found: string[]) {
 }
 
 /** Id → texto normalizado de cada bloque revisable del documento. */
-export function documentBlocks(content: DocumentContent): Map<string, string> {
+export function documentBlocks(
+  content: Pick<DocumentContent, 'sections'>,
+): Map<string, string> {
   const blocks = new Map<string, string>();
   for (const section of content.sections) {
     const texts: string[] = [];

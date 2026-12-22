@@ -256,7 +256,7 @@ Los PIN en claro quedan en `packages/review-worker/pins.private.txt` (gitignored
 ## Decisiones
 
 - **Un solo Worker** sirve la página y la API: sin CORS, un solo deploy.
-- **Ids de bloque = sección + hash del texto.** Si se edita un párrafo, sus OK dejan de aplicar (a propósito). Sus comentarios pasan al párrafo nuevo de la misma sección que más se le parece (`remapBlocks`); si ninguno se parece lo bastante, o hay dos parecidos, quedan huérfanos. Cada comentario guarda un extracto del bloque para reconocerlos. El Worker saca los bloques sin DOM (`documentBlocks`) y una prueba de la web comprueba que den lo mismo que la página.
+- **Ids de bloque = sección + hash del texto.** Si se edita un párrafo, sus OK dejan de aplicar (a propósito). Sus comentarios pasan al párrafo nuevo de la misma sección que más se le parece (`remapBlocks`); si ninguno se parece lo bastante, o hay dos parecidos, quedan huérfanos y salen al final de la lista «Hilos abiertos» del resumen de la revisión (como «Párrafo eliminado»), donde se abren para responder o resolverlos. Cada comentario guarda un extracto del bloque para reconocerlos. El Worker saca los bloques sin DOM (`documentBlocks`) y una prueba de la web comprueba que den lo mismo que la página.
 - **Borrado suave:** un comentario borrado queda con texto `null` para no romper el hilo.
 - **Imports relativos en `packages/*`:** el alias `@/` rompe cuando otro paquete consume el código fuente. En las apps sí se usa `@/`.
 - `@cloudflare/vitest-pool-workers` está deprecado; se usa `@cloudflare/vitest-plugin`.

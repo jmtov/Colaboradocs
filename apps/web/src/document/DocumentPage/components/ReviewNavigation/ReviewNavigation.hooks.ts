@@ -1,10 +1,11 @@
 import type { DocumentSection } from '@colaboradocs/review-core';
 import {
+  documentBlocks,
   groupApprovals,
   groupThreads,
   openThreadCount,
 } from '@colaboradocs/review-core';
-import { blockTextOf, useReview } from '@colaboradocs/review-ui';
+import { blockTextOf, ThreadSheet, useReview } from '@colaboradocs/review-ui';
 import { useOverlay } from '@enrique/ui';
 import {
   createEffect,
@@ -128,7 +129,35 @@ export function useReviewNavigation(
     return found ? sectionLabel(found) : '';
   }
 
+  /** Hilos abiertos de bloques que ya no están (se borraron o cambiaron al publicar): ninguna marca los lleva. */
+  function orphanItems(): NavItem[] {
+    const blocks = documentBlocks({ sections: sections() });
+    return [...threadsByBlock()]
+      .filter(
+        ([id, threads]) =>
+          !blocks.has(id) &&
+          !order().includes(id) &&
+          openThreadCount(threads) > 0,
+      )
+      .map(([id, threads]) => {
+        const open = openThreadCount(threads);
+        return {
+          id,
+          text: threads[0]?.root.blockExcerpt ?? '',
+          section: 'Párrafo eliminado',
+          meta: `${open} ${open === 1 ? 'hilo' : 'hilos'}`,
+          comment: lastCommentOf(id),
+          orphan: true,
+        };
+      });
+  }
+
   function itemsFor(kind: NavKind): NavItem[] {
+    const found = blockItemsFor(kind);
+    return kind === 'threads' ? [...found, ...orphanItems()] : found;
+  }
+
+  function blockItemsFor(kind: NavKind): NavItem[] {
     return blockIdsFor(kind).map((id) => {
       const element = findBlock(id);
       return {
@@ -192,7 +221,14 @@ export function useReviewNavigation(
         return itemsFor(kind);
       },
     });
-    if (id) showBar(kind, id);
+    if (!id) return;
+    const orphan = kind === 'threads' && orphanItems().find((o) => o.id === id);
+    // Sin párrafo no hay barra ni a dónde desplazarse: se abre el hilo.
+    if (orphan) {
+      void overlay.sheet(ThreadSheet, { blockId: id, blockText: orphan.text });
+    } else {
+      showBar(kind, id);
+    }
   }
 
   function openVersions() {
