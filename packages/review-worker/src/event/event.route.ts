@@ -12,6 +12,7 @@ import { type Context, Hono } from 'hono';
 import { requireReviewer } from '@/access/auth.middleware';
 import { resourceAccess, saveEditorsResponse } from '@/access/editors.handlers';
 import { canEdit } from '@/access/editors.queries';
+import { approveSignup } from '@/event/approve.queries';
 import { createDataCipher } from '@/event/data.crypto';
 import { eventToday } from '@/event/event.date.utils';
 import {
@@ -231,21 +232,17 @@ export const eventRoute = new Hono<AppEnv>()
         'Esa persona no tiene ese teléfono.',
       ]);
     }
-    const now = new Date().toISOString();
     const { name, phone, neighborhood, municipality } = signup;
-    const personId =
-      chosen ??
-      (await insertPerson(
-        c.env.DB,
-        cipher,
-        { name, phone, neighborhood, municipality },
-        null,
-        c.get('reviewer').id,
-        now,
-        signup.createdAt,
-      ));
-    await addGuest(c.env.DB, id, personId, false, c.get('reviewer').id, now);
-    await deleteSignup(c.env.DB, id, signupId);
+    const approved = await approveSignup(c.env.DB, cipher, {
+      eventId: id,
+      signupId,
+      personId: chosen,
+      person: { name, phone, neighborhood, municipality },
+      actorId: c.get('reviewer').id,
+      now: new Date().toISOString(),
+      grantedAt: signup.createdAt,
+    });
+    if (!approved) return errorResponse(c, 'not_found');
     return detailResponse(c, id);
   })
 

@@ -1,4 +1,4 @@
-import { env, SELF } from 'cloudflare:test';
+import { createExecutionContext, env, SELF } from 'cloudflare:test';
 import type {
   Candidate,
   EventDetail,
@@ -6,6 +6,7 @@ import type {
   PersonMatch,
 } from '@colaboradocs/review-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import app from '../src/index';
 import {
   authed,
   createReviewer,
@@ -34,6 +35,32 @@ const post = (token: string, path: string, body: unknown = {}) =>
 
 const addGuest = (token: string, body: unknown) =>
   post(token, `/events/${eventId}/guests`, body);
+
+/** La base, pero la lectura de una inscripción espera a que hayan llegado `readers` peticiones. */
+function holdSignupReads(db: D1Database, readers: number): D1Database {
+  let arrived = 0;
+  let release = () => {};
+  const allArrived = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const held = (statement: D1PreparedStatement): D1PreparedStatement =>
+    ({
+      bind: (...values: unknown[]) => held(statement.bind(...values)),
+      first: async () => {
+        const row = await statement.first();
+        if (++arrived === readers) release();
+        await allArrived;
+        return row;
+      },
+    }) as D1PreparedStatement;
+  return {
+    prepare: (sql: string) =>
+      sql.includes('created_at FROM event_signups WHERE id = ?')
+        ? held(db.prepare(sql))
+        : db.prepare(sql),
+    batch: db.batch.bind(db),
+  } as D1Database;
+}
 
 afterEach(expectFullTimestamps);
 
@@ -375,6 +402,37 @@ describe('inscripción pública', () => {
     expect(event.signups).toEqual([]);
     expect(event.guests.map((guest) => guest.name)).toEqual([person.name]);
     expect(await rows('people')).toHaveLength(1);
+  });
+
+  it('aprobarla dos veces a la vez crea una sola persona', async () => {
+    await open();
+    await signup();
+    const [pending] = (await detail()).signups;
+    const path = `/events/${eventId}/signups/${pending?.id}/approve`;
+    // Las dos leen la inscripción antes de que ninguna escriba.
+    const db = holdSignupReads(env.DB, 2);
+    const approveOnce = async () =>
+      app.fetch(
+        new Request(`https://example.com/api${path}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${markerToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        }),
+        { ...env, DB: db },
+        createExecutionContext(),
+      );
+    const statuses = (await Promise.all([approveOnce(), approveOnce()])).map(
+      (response) => response.status,
+    );
+    expect(statuses.sort()).toEqual([200, 404]);
+    expect(await rows('people')).toHaveLength(1);
+    expect(await rows('person_contacts')).toHaveLength(1);
+    expect(await rows('person_consents')).toHaveLength(1);
+    expect(await rows('event_guests')).toHaveLength(1);
+    expect(await rows('event_signups')).toEqual([]);
   });
 
   it('el enlace personal da el evento y deja de servir al anularlo', async () => {

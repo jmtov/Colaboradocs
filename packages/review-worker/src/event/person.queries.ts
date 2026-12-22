@@ -121,6 +121,58 @@ export async function linkPerson(
 }
 
 /** La persona, su contacto y la constancia de la autorización, en una transacción. */
+type NewPersonRows = {
+  person: PersonInput;
+  reviewerId: string | null;
+  actorId: string;
+  now: string;
+  /** Cuándo autorizó, si no fue ahora (quien se inscribió solo). */
+  grantedAt?: string;
+  /** Solo se escribe mientras esta inscripción siga pendiente. */
+  signupId?: string;
+};
+
+/** Las filas de una persona nueva, para escribirlas solas o dentro de otro `batch`. */
+export async function newPersonStatements(
+  db: D1Database,
+  cipher: DataCipher,
+  { person, reviewerId, actorId, now, grantedAt, signupId }: NewPersonRows,
+): Promise<{ id: string; statements: D1PreparedStatement[] }> {
+  const id = crypto.randomUUID();
+  const sealed = await sealPerson(cipher, id, person);
+  const insert = (table: string, columns: string[], values: unknown[]) => {
+    const marks = values.map((_, index) => `?${index + 1}`).join(', ');
+    const guard = `?${values.length + 1}`;
+    return db
+      .prepare(
+        `INSERT INTO ${table} (${columns.join(', ')})
+         SELECT ${marks}
+         WHERE ${guard} IS NULL OR EXISTS (SELECT 1 FROM event_signups WHERE id = ${guard})`,
+      )
+      .bind(...values, signupId ?? null);
+  };
+  return {
+    id,
+    statements: [
+      insert(
+        'people',
+        ['id', 'name_enc', 'reviewer_id', 'created_at'],
+        [id, sealed.name, reviewerId, now],
+      ),
+      insert(
+        'person_contacts',
+        ['person_id', 'data_enc', 'phone_hash'],
+        [id, sealed.data, sealed.phoneHash],
+      ),
+      insert(
+        'person_consents',
+        ['id', 'person_id', 'granted_at', 'recorded_by'],
+        [crypto.randomUUID(), id, grantedAt ?? now, actorId],
+      ),
+    ],
+  };
+}
+
 export async function insertPerson(
   db: D1Database,
   cipher: DataCipher,
@@ -128,28 +180,14 @@ export async function insertPerson(
   reviewerId: string | null,
   actorId: string,
   now: string,
-  /** Cuándo autorizó, si no fue ahora (quien se inscribió solo). */
-  grantedAt: string = now,
 ): Promise<string> {
-  const id = crypto.randomUUID();
-  const sealed = await sealPerson(cipher, id, person);
-  await db.batch([
-    db
-      .prepare(
-        'INSERT INTO people (id, name_enc, reviewer_id, created_at) VALUES (?, ?, ?, ?)',
-      )
-      .bind(id, sealed.name, reviewerId, now),
-    db
-      .prepare(
-        'INSERT INTO person_contacts (person_id, data_enc, phone_hash) VALUES (?, ?, ?)',
-      )
-      .bind(id, sealed.data, sealed.phoneHash),
-    db
-      .prepare(
-        'INSERT INTO person_consents (id, person_id, granted_at, recorded_by) VALUES (?, ?, ?, ?)',
-      )
-      .bind(crypto.randomUUID(), id, grantedAt, actorId),
-  ]);
+  const { id, statements } = await newPersonStatements(db, cipher, {
+    person,
+    reviewerId,
+    actorId,
+    now,
+  });
+  await db.batch(statements);
   return id;
 }
 

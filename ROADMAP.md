@@ -234,7 +234,7 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 
 - **Revisión independiente** de los endpoints sin sesión (`/api/public/*`) y del cifrado de datos personales (`/code-review` o alguien ajeno al código).
 - **Turnstile** en el formulario público: hoy un bot que cambie de red llena los 200 pendientes de un evento. Requiere crear el widget en Cloudflare; se hace si aparece abuso o antes de un evento delicado.
-- **Aprobar dos veces a la vez** la misma inscripción puede duplicar a la persona. Falta una guarda en el servidor (que la aprobación borre la inscripción en la misma operación y falle si ya no existe).
+- **Aprobar dos veces a la vez:** corregido (2026-12-22): todo va en un solo `batch` que depende de que la inscripción siga pendiente; la segunda recibe 404. Sin desplegar.
 - **Dirección legible adivinable:** `/inscripcion/<nombre>` se puede probar a ciegas. Solo muestra el nombre y el formulario, y todo exige aprobación, pero para un evento delicado conviene una dirección no obvia.
 - **Cifrado en producción:** comprobado en un nodo (2026-12-22): 19 personas y 19 contactos, ninguno sin formato cifrado. Sin revisar: inscripciones pendientes y los demás nodos.
 - **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Cada nodo tiene la suya (no se comparte). **Los dos nodos ya la tienen** (secreto del Worker y `colaboradocs/.prod.vars` de su carpeta de nodo, fuera de git). Copias guardadas en el gestor de contraseñas (2026-12-22).
