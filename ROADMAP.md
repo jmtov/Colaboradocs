@@ -93,11 +93,11 @@ Tablero por columnas, varias etiquetas por tarea (tabla de unión), ciclos o met
 - [ ] Ámbitos por etiqueta (`label_members`, `scope=team` filtrado, `tasks:assign` por etiqueta): no se construyó, solo el terreno.
 - [ ] Contar tareas por etiqueta en la pantalla de etiquetas y ordenar la lista a mano: sin disparador.
 - [ ] Quitar de las pruebas antiguas los nombres de municipios y de grupos reales que el repo ya tenía (`admin.test.ts`, `EditorPage.test.tsx`, `tasks.test.ts` y otras, unas 60 menciones). No se tocaron; las de los archivos que sí se editaron se neutralizaron.
-- [x] Descripción de tareas y tareas sin asignado: migraciones 0016 y 0017 (esta reconstruye `tasks`) aplicadas en remoto en las dos instancias el 2026-12-10, con respaldo antes. **Falta:** probar a mano el editor (barra, enlace, listas) en navegador y celular.
+- [x] Descripción de tareas y tareas sin asignado: migraciones 0016 y 0017 (esta reconstruye `tasks`) aplicadas en remoto en las dos instancias el 2026-12-10, con respaldo antes. Editor (barra, enlace, listas) probado a mano (2026-12-22).
 - [ ] Tareas sin fecha, tomarla/reasignar e historial (migraciones 0018 y 0019, aplicadas en remoto el 2026-12-10 en las dos instancias; 0018 reconstruye `tasks`). `due_date` acepta NULL (grupo «Sin fecha»). Asignársela a sí misma: cualquiera; pasarla a otra persona o dejarla sin asignar: quien la tiene (sin asignado, quien la creó) o un admin; crear ya asignada a otra sigue siendo de admins. Cada cambio escribe filas en `audit_events` (campo, antes, después, quién, cuándo; también `created` y `deleted`, que sobreviven al borrado). **Falta:** endpoint y pantalla del historial (`GET /api/tasks/:id/history`; la tabla es `audit_events`, con `entity_kind`), y la «planeación» donde ver las tareas sin fecha (hoy solo el grupo «Sin fecha» de la lista y las columnas); **definir qué es la «planeación»** (nunca se precisó).
 - [ ] **Crear documentos (regla C)**: hecho y probado; migración `0020` (`document_drafts.created_by`) aplicada en remoto el 2026-12-10. Permiso `documents:create`, borradores y publicación acotados por autor, «Nuevo documento» y «Mis borradores» en la home; `/` ya no salta al único documento. Se rompió el código a propósito en 5 puntos (empezar con id ocupado, tocar borrador ajeno, publicar con documento existente, filtrar la lista, la ruta) y falló la prueba correcta; la mutación de `force` sobrevive porque la ruta lo vuelve a comprobar (hay prueba unitaria aparte). **Falta:** prueba web de la lista «Mis borradores»; historial de borradores guardados (hoy solo se registra crear, publicar y archivar); que el autor reemplace uno suyo ya publicado con confirmación (decidido dejarlo fuera); crear con `id` generado por el servidor (hoy lo elige la persona y se rechaza si choca).
 - [x] **Selector y formularios unificados** (2026-12-10). Elegir de una lista es siempre `shared/ui/SelectSheet` + `ItemSelectField` (título, descripción, buscador con más de 5, grupos, check o casilla, «agregar» recursivo, opciones por fila en un ⋮, imagen de la persona en el slot `leading`, descripción bajo el título); **nada abre un `<select>` del navegador** (`ChoiceSheet` y `ChoiceRow` se borraron). Los formularios de entidad (etiqueta, grupo, tarea, documento, presentación, mención) son `XxxForm` + `XxxFormSheet` sobre `shared/form` (`useForm`) y `FormSheet`: botón nunca deshabilitado, errores por campo animados, aviso de éxito al pie y de fallo sin cerrar la hoja. Las personas de tareas y de documentos pasan por los adaptadores de `person/` (`personItems`, `namedPersonItems`); el servidor devuelve `avatarAt` para pedir la imagen. Los filtros por etiqueta agrupan por grupo. Reglas en `DESIGN.md` («Formularios»). **Falta:** los formularios de las hojas del editor (`LinkSheet`, `PublishSheet`, `TermSheet`, `SourceSheet`: validan sin deshabilitar el botón, pero no usan `useForm`/`FormSheet`; `SectionSheet` no valida nada); `OptionSheet` (acciones compactas del editor), `CitationSheet` e `ImageSheet` siguen con su botón deshabilitado y su propia hoja; «Eliminar sección» se deshabilita a propósito cuando no se puede; sin pruebas de la animación al cerrar una hoja apilada (happy-dom no soporta `:modal`) ni de `useLabelActions` a nivel de pantalla.
-- [ ] Probar la web a mano en el navegador y en el celular (solo hay pruebas automáticas).
+- [x] Web probada a mano (2026-12-22): OK.
 
 ### Despliegue
 
@@ -147,8 +147,8 @@ Meta: que cada etiqueta (eje, ciclo…) diga quién la cuida y de qué trata, y 
 **Falta:**
 
 - [x] Migrar y desplegar: `0023` y el código (`dcd9de6`) en las dos instancias el 2026-12-10, una tras otra, con respaldo antes (`<nodo>/colaboradocs/backups/*-antes-de-0023-*.sql`) y comprobación en verde. Sin pasos de por medio: solo `0023` estaba pendiente.
-- [ ] **Probar la web a mano** en el navegador y el celular: nadie la ha visto (la página, las hojas, el selector de responsables).
-- [ ] Entrada a la página para quien no es admin: solo el detalle de una tarea. Las tarjetas de la home son enlaces, así que `LabelTags` no puede llevar enlaces dentro. Falta decidir dónde (un índice de etiquetas, o un acceso desde el filtro).
+- [x] Web probada a mano (2026-12-22): página, hojas y selector de responsables.
+- [x] Entrada a la página para quien no es admin: probada a mano (2026-12-22).
 - [x] Capas de la web: `LabelPage` vive en `home/` (decidido 2026-12-10); no hace falta override de Biome.
 - [ ] Las tareas de la página salen de «Equipo» (`scope=team`) y se filtran en el cliente; sin enlace a la tarea (no hay página de tarea).
 - [ ] Confirmación al quitar al último responsable (decisión abierta de abajo): hoy no se pide.
@@ -187,10 +187,10 @@ Filtro por rango de fechas y recordatorios (decisión de Quique). Arrastrar para
 
 ### Estado
 
-- [x] 1. `label:tasks` y `useTaskPermissions` (2026-12-11; sin migración: los roles que ya existen no lo llevan hasta que un admin lo marque). Pruebas: 8 del Worker (`test/label-tasks.test.ts`), 3 de `review-core` y 1 de la web; se rompió `canManageTask` y `resolveNewTask` a propósito y fallan las correctas. **Falta** ver en el navegador el formulario de tarea con una persona que cuida una etiqueta (elegir otra persona con una etiqueta que no cuida da un 403 genérico).
+- [x] 1. `label:tasks` y `useTaskPermissions` (2026-12-11; sin migración: los roles que ya existen no lo llevan hasta que un admin lo marque). Pruebas: 8 del Worker (`test/label-tasks.test.ts`), 3 de `review-core` y 1 de la web; se rompió `canManageTask` y `resolveNewTask` a propósito y fallan las correctas. Formulario de tarea probado a mano con una persona que cuida una etiqueta (2026-12-22). Conocido: elegir otra persona con una etiqueta que no cuida da un 403 genérico.
 - [x] 2. Orden por etiqueta y «Reordenar» (2026-12-11). Migración `0025_task_label_position.sql` (aditiva; aplicada en remoto el 2026-12-11 en las dos instancias), `PUT /api/tasks/order`, `GET /api/tasks?label=` ordena por la lista, y «Opciones → Reordenar» en la página de la etiqueta (hoja `TaskOrderSheet`, subir/bajar). Reemplazar las etiquetas de una tarea ya no borra su lugar en las que conserva. 14 pruebas del Worker (se rompió a propósito el orden, el reemplazo de etiquetas y el permiso, y fallan las correctas) y 2 de la web. Además, la vista de tareas arranca **agrupada por estado y en columnas**; con cero tareas se ve el aviso «No tienes tareas», no columnas vacías.
 - [x] 3. Bloqueada y comentarios (2026-12-11). Migración `0026_task_blocked_comments.sql` (aditiva; aplicada en remoto el 2026-12-11 en las dos instancias): `tasks.blocked_reason` y `task_comments`. `TaskPatch.blockedReason` (texto o `null`; vacío quita el bloqueo; lo cambia quien puede cambiar el estado, entra al historial y a `update_task` del manual), «Marcar bloqueada / Cambiar el bloqueo» en el menú de la tarea (`TaskBlockedSheet`) y el motivo en la fila y el detalle. `GET/POST /api/tasks/:id/comments` y `DELETE …/comments/:id` (el suyo o admin); borrar la tarea borra sus comentarios; sección «Comentarios» en el detalle. 9 pruebas del Worker, 4 de core y 2 de la web, y se rompió el código a propósito en 5 puntos. Después: «Editar» pasó a la cabecera de la hoja (junto a «Cerrar»); los comentarios llevan foto y nombre (abre la tarjeta de la persona), y editar (solo quien lo escribió; migración `0027`, `edited_at`) y eliminar van en un menú de opciones. La página de una etiqueta pasó de secciones plegables a **tabs** (Documentos / Presentaciones / Tareas, con `?seccion=`; Personas queda de cabecera; el de Tareas es el mismo `TasksTab` de la home con la etiqueta fija: filtros, columnas, menú de cada tarea y la prioridad se cambia desde el menú de cada tarea, en el submenú «Prioridad»: al principio, subir, bajar, al final, dentro de su columna): los tabs vacíos se quedan y ofrecen crear (la tarea y, para admins, la presentación nacen con la etiqueta; el documento no, porque es un borrador hasta publicarse y la etiqueta se pone al publicar). En las columnas por estado la fila ya no lleva la marca de hecha (se cambia desde el menú). Los menús (`toggleMenuBelow`) usan anclaje CSS (`position-area` + `flip-block`) donde el navegador lo soporta y el posicionamiento a mano como respaldo. **Se dejó fuera:** prioridad en la lista de equipo (el orden es por etiqueta; sin etiqueta elegida no tiene sentido), el filtro «bloqueadas» (sin disparador: el motivo ya se ve en la lista) y comentar desde el agente (UTCP).
-- [x] Migraciones `0022` a `0028` aplicadas en remoto y código desplegado (`51b33af`) el 2026-12-11 en las dos instancias, con respaldo antes (`<nodo>/colaboradocs/backups/*-antes-de-0022-*.sql`) y comprobación en verde. **Falta:** probar a mano en navegador y celular (reordenar desde el menú de la tarea, bloqueo, comentarios, tabs de la etiqueta, Fijados).
+- [x] Migraciones `0022` a `0028` aplicadas en remoto y código desplegado (`51b33af`) el 2026-12-11 en las dos instancias, con respaldo antes (`<nodo>/colaboradocs/backups/*-antes-de-0022-*.sql`) y comprobación en verde. Reordenar, bloqueo, comentarios y tabs de la etiqueta probados a mano (2026-12-22).
 
 ## Plan: Fijados (2026-12-11)
 
@@ -199,7 +199,7 @@ Cada persona fija documentos, presentaciones y etiquetas, y los ve juntos en la 
 - [x] Migración `0028_pins.sql` (aditiva; aplicada en remoto el 2026-12-11 en las dos instancias): `pins (reviewer_id, kind, item_id, pinned_at)`. Rutas `GET /api/pins`, `PUT|DELETE /api/pins/:kind/:id` (cada persona solo ve y cambia las suyas; el elemento debe existir; tope `MAX_PINS` = 30; fijar dos veces es idempotente). El contenido se lee de su propia lista: si algo se archiva o se borra, el fijado se ignora al leer.
 - [x] «Fijar» / «Quitar de fijados» en el menú de la tarjeta (todas las personas; el resto del menú de documentos y presentaciones sigue siendo de admins); las etiquetas llevan un menú con solo eso.
 - [x] Pruebas: 6 del Worker y 3 de la web; se rompió el código a propósito (tope, existencia, aislamiento entre personas, alternar).
-- [x] Migración `0028` aplicada y desplegada (ver arriba). **Falta:** probar a mano.
+- [x] Migración `0028` aplicada y desplegada (ver arriba). Probado a mano (2026-12-22).
 - Fuera de alcance: orden manual (hoy, el más reciente primero), fijar tareas.
 
 ## Plan: eventos y asistencia (2026-12-21)
@@ -236,8 +236,8 @@ Meta: llevar en la app la asistencia a las reuniones, con las personas guardadas
 - **Turnstile** en el formulario público: hoy un bot que cambie de red llena los 200 pendientes de un evento. Requiere crear el widget en Cloudflare; se hace si aparece abuso o antes de un evento delicado.
 - **Aprobar dos veces a la vez** la misma inscripción puede duplicar a la persona. Falta una guarda en el servidor (que la aprobación borre la inscripción en la misma operación y falle si ya no existe).
 - **Dirección legible adivinable:** `/inscripcion/<nombre>` se puede probar a ciegas. Solo muestra el nombre y el formulario, y todo exige aprobación, pero para un evento delicado conviene una dirección no obvia.
-- **Comprobar el cifrado en producción** guardando una persona real y mirando que la base no tenga sus datos en claro.
-- **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Los otros nodos la necesitan *antes* de recibir las migraciones `0040` a `0045`.
+- **Cifrado en producción:** comprobado en un nodo (2026-12-22): 19 personas y 19 contactos, ninguno sin formato cifrado. Sin revisar: inscripciones pendientes y los demás nodos.
+- **`DATA_KEY`:** copia en el gestor de contraseñas. Perderla deja ilegibles los datos ya guardados. Cada nodo tiene la suya (no se comparte). **Los dos nodos ya la tienen** (secreto del Worker y `colaboradocs/.prod.vars` de su carpeta de nodo, fuera de git). Copias guardadas en el gestor de contraseñas (2026-12-22).
 - **Plazo de conservación:** hoy las inscripciones pendientes se borran pasada la fecha del evento; falta decidir cuánto se guardan las personas y la asistencia, y cómo se piden borrar.
 
 ## Plan: enlace compartido de presentaciones (aprobado 2026-12-21)
@@ -257,6 +257,38 @@ Ver una presentación sin PIN con un enlace aleatorio, que vence (7, 30 o 90 dí
 - **Temas de slides propios de cada persona** (a largo plazo). Que cualquier usuario configure su tema (las variables de `TOKEN_DEFAULTS`, ver `ESQUEMA.md`) y luego lo elija en sus presentaciones y en los demás lugares donde se use un tema. Hoy un tema es un archivo del repo (`themes/<id>/theme.json`) y el deck solo lo elige por id. Pide: guardar temas en la base de datos con dueño y permisos, una pantalla para editarlos (los valores ya se sanean en `deck-core`; habría que sanear también el nombre y los archivos de fuentes) y decidir si conviven con los archivos o los reemplazan. *Disparador:* más de una persona que necesite un tema distinto; mientras tanto basta `isabel-zuleta` y el `style` por deck/slide.
 - **Descartar borradores (`DELETE …/draft`) por el agente.** Hoy no, para no tirar el trabajo de un admin. *Disparador:* borradores que el propio agente crea y quiere rehacer; se limitaría a los suyos.
 
+## Plan: espacios sin cuenta, offline-first (idea acordada 2026-12-22; sin construir)
+
+Meta: cualquiera abre la web, crea un espacio sin login, hace sus documentos y lo comparte por QR o enlace. El servidor no puede leer el contenido.
+
+### Decidido
+- Los datos viven en cada dispositivo. Un **relay** guarda cambios cifrados y los entrega cuando cada quien abre; su dirección se puede cambiar.
+- La clave del espacio viaja en el enlace después del `#`: no llega al servidor.
+- El texto se edita a la vez y sin red: CRDT (candidato: Yjs).
+- Misma interfaz, dos fuentes de datos: las instancias con PIN siguen igual; los espacios sin cuenta usan el relay. Se asume mantener las dos.
+- El relay y el cifrado van en `@enrique/offline-kit`.
+
+### Límites aceptados
+- El relay ve IP, horas y tamaños.
+- Protege de filtraciones y curiosos, no de quien publica la web (podría servir código que robe la clave).
+- Sin la clave en ningún dispositivo, los datos se pierden.
+- Sacar a alguien es crear un espacio nuevo; lo ya descargado se lo queda.
+- Sin búsqueda en el servidor; un agente solo lee con la clave.
+
+### Paso 0: prueba pequeña (antes de tocar la app)
+*Terminado:* dos dispositivos editan sin red el mismo documento, se conectan a un relay que solo ve texto cifrado y quedan iguales, sin perder cambios de ninguno.
+
+Comprobar ahí si el relay encaja como `Remote` del `sync` del kit.
+
+### Primera versión
+*Terminado:* abro la web, creo un espacio sin cuenta, escribo un documento, muestro un QR y otra persona entra y comenta.
+
+### Por decidir
+- Si un solo usuario sin compartir usa el relay o solo su dispositivo.
+- Cuotas, abuso y borrado de espacios abandonados.
+- Nombres en los comentarios (autodeclarados) y qué pasa con roles, OK e historial.
+- Eventos y asistencia: fuera (datos personales).
+
 ## Pendientes ya conocidos
 
 - Esquema de presentaciones: iconos, énfasis dentro del texto, bloques fusionables, agenda enlazada. Ver «Pendiente» en [`ESQUEMA.md`](packages/deck-core/ESQUEMA.md).
@@ -270,7 +302,7 @@ Ver una presentación sin PIN con un enlace aleatorio, que vence (7, 30 o 90 dí
 ## Imágenes y tablas en el editor (pendiente de revisar en el navegador)
 
 - [x] Tablas simples e imágenes adjuntas en el editor, el limpiador, la página y la guía de formato (README, «Imágenes y tablas en documentos»). Migración `0021` aplicada en remoto el 2026-12-10 en las dos instancias.
-- [ ] **Falta:** probarlo en el navegador (nadie lo ha visto); editar el texto alternativo de una imagen ya puesta; limpiar imágenes huérfanas (se suben antes de guardar y no se borran si se quitan del texto); **SVG inline** (hoy solo como adjunto; el inline exige un sanitizador de SVG real y un nodo propio en el editor y la página; *disparador:* necesitar que el diagrama herede los colores del tema o que su texto se pueda comentar); que el agente suba imágenes por UTCP (el permiso ya lo permite, falta la herramienta). *Disparador:* la guía que se va a subir.
+- [ ] Probado a mano (2026-12-22). **Falta:** editar el texto alternativo de una imagen ya puesta; limpiar imágenes huérfanas (se suben antes de guardar y no se borran si se quitan del texto); **SVG inline** (hoy solo como adjunto; el inline exige un sanitizador de SVG real y un nodo propio en el editor y la página; *disparador:* necesitar que el diagrama herede los colores del tema o que su texto se pueda comentar); que el agente suba imágenes por UTCP (el permiso ya lo permite, falta la herramienta). *Disparador:* la guía que se va a subir.
 
 ## Plan: líderes de eje crean y gestionan contenido (2026-12-11)
 
@@ -279,10 +311,10 @@ Meta: quien cuida una etiqueta (un eje) crea documentos y presentaciones de su e
 - [x] 1. Permiso `label:content` («Gestionar los documentos») en los roles de etiqueta. Quien lo tiene crea un documento desde la página de la etiqueta y nace con ella: el borrador guarda `label_ids` (migración `0029`, aditiva; aplicada en remoto 2026-12-11) y se aplican al publicarlo, con su fila en el historial (`labels`). Se vuelve a revisar el permiso al publicar. `LabelDetail.canManageContent`; la hoja de «Nuevo documento» recibe `labelId`.
 - [ ] 2. Subir Word, Markdown y JSON (hoy solo admins) para quien tiene `label:content`, y presentaciones.
 - [x] 3. Quién puede editar cada documento (2026-12-11). **Solo se restringe la edición** (todas las personas siguen leyendo todo). Migración `0030_document_editors.sql` (aditiva; aplicada en remoto 2026-12-11): `document_editors (document_id, kind person|label, ref_id)`. Edita un documento publicado: un admin, quien lo creó (`documents.created_by`), las personas elegidas, y quien tiene `label:content` en una etiqueta elegida. La lista la cambia quien lo creó o un admin (`PUT /api/admin/documents/:id/editors`, `GET /api/documents/:id/access`); cada cambio deja una fila `editors` en el historial (con el antes y el después, por nombre). Un documento nuevo con etiquetas deja esas etiquetas como editoras. Quien edita usa el mismo flujo de borrador y publicación (sin forzar; si el documento cambió debajo, descarta y vuelve a empezar), y ve en «Mis borradores» los de lo que puede editar. Web: «Editar» en el menú del documento; el editor se abre según lo que diga el servidor, no por ser admin. En el editor, arriba, van «Datos» y «Configuración» («Quién puede editar»); el índice lateral queda solo junto al «Contenido». Quién y cuándo creó y editó por última vez sale en el detalle del documento (línea «Creado por», que abre las versiones: con foto de la persona, día y hora, y la fila de creación). Al tocar a una persona, en cualquier parte, se abre la misma hoja (imagen, nombre, rol y etiquetas con su rol: `GET /api/people/:id`).
-- [ ] Presentaciones con la misma regla de editores y creación desde la etiqueta: hecho en local (migraciones `0038` y `0039`, sin aplicar en remoto); **falta que Quique lo apruebe y actualizar las pruebas de la web**.
+- [x] Presentaciones con la misma regla de editores y creación desde la etiqueta: hecho (migraciones `0038` y `0039`); probado a mano, aprobado y con las pruebas de la web al día (2026-12-22).
 - [ ] 4. Reemplazar por archivo, archivar y etiquetar un documento ajeno siguen siendo de admins (el editor de arriba cubre cambiar el contenido). Decidir si quien edita puede archivar o etiquetar.
 - [x] Migraciones `0029` y `0030` aplicadas en remoto y código desplegado en las dos instancias (2026-12-11, `007fd9c`).
-- [ ] Probar a mano en producción.
+- [x] Probado a mano (2026-12-22).
 
 ## Ajustes de UI del detalle y la etiqueta (2026-12-11)
 
@@ -346,12 +378,12 @@ Meta: quien coordina comenta y etiqueta a `@claude`; una sesión concreta se ent
 - [x] Ticket de un solo uso para conectar, igual para web y daemon.
 - [x] La web vuelve a pedir lo que cambió; el daemon consulta al instante y deja el sondeo de respaldo.
 - [x] Indicador «Claude está escuchando» y presencia: quién está conectado en la plataforma y quién ve cada documento (caras con tooltip, hoja «Viendo este documento»/«Conectados», cuadrito verde en Configuración → Personas). El agente cuenta solo con una sesión escuchando (`listening`). Fuente intercambiable en `shared/presence`; caduca a los 75 s. Probado en local con personas reales (2026-12-18); sin desplegar.
-- [x] Desplegado con su configuración (2026-12-17); falta probar el canal en vivo en producción con sesión iniciada.
+- [x] Desplegado con su configuración (2026-12-17); canal en vivo probado en producción (2026-12-22).
 
 ### 4. Notificaciones (2026-12-17)
 - [x] Leído por persona y por hilo, en la base (migración `0033`); contador de sin leer en el encabezado.
 - [x] Lista con «Sin leer» y «Sin resolver»; incluye los hilos huérfanos.
-- [ ] Probar en el navegador y en el celular. Las presentaciones abren su página, no el hilo.
+- [x] Probado a mano (2026-12-22). Las presentaciones abren su página, no el hilo.
 
 ### 5. Un solo comentario para todo (2026-12-17)
 - [x] Una tabla `comments` (migración `0037`, **no aditiva**: se ensayó sobre una copia de cada base antes de aplicarla).

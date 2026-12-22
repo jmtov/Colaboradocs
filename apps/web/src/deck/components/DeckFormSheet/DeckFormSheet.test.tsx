@@ -158,3 +158,39 @@ describe('DeckFormSheet: validación', () => {
     expect(posts).toHaveLength(0);
   });
 });
+
+describe('DeckFormSheet: desde una etiqueta', () => {
+  it('crea la presentación con la etiqueta', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    disposers.push(
+      render(
+        () => (
+          <OverlayProvider>
+            <ReviewProvider>
+              <Probe />
+            </ReviewProvider>
+          </OverlayProvider>
+        ),
+        host,
+      ),
+    );
+    void overlay.sheet(DeckFormSheet, { labelId: 'eje-1' });
+    await wait();
+    const title = document.querySelector<HTMLInputElement>('label input');
+    if (!title) throw new Error('falta el título');
+    title.value = 'Mi charla';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    const create = [...document.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === 'Crear',
+    );
+    if (!create) throw new Error('falta «Crear»');
+    create.click();
+    await wait();
+    const puts = vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === 'PUT')
+      .map(([url]) => url);
+    expect(puts).toEqual(['/api/admin/decks/mi-charla?labelId=eje-1']);
+  });
+});
