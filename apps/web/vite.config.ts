@@ -31,6 +31,7 @@ export default defineConfig({
     host: process.env.DEV_HOST ?? '127.0.0.1',
     port: 4215,
     strictPort: true,
+    allowedHosts: ['docs.telar.test'],
     // En dev el API corre en `wrangler dev` (puerto 4216, fijado en su package.json).
     proxy: {
       // `ws`: el canal en vivo es un WebSocket bajo /api.
@@ -45,6 +46,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4215,
     strictPort: true,
+    allowedHosts: ['docs.telar.test'],
     proxy: { '/api': process.env.API_ORIGIN ?? 'http://localhost:4216' },
   },
   test: { environment: 'node' },
